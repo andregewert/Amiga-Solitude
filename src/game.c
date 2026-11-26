@@ -598,7 +598,11 @@ static int useful(const struct Game *g, int src, int index, int dst)
     case ENG_GAPS:
         return !(s->col == 0 && d->col == 0 && CARD_RANK(p->c[index]) == g->r->first);
     }
-    if (s->type == PT_FOUNDATION || d->type == PT_CELL) return 0;
+    if (s->type == PT_FOUNDATION) return 0;
+    if (d->type == PT_CELL)
+        /* into a cell only to free a card that is useful at once */
+        return s->type == PT_TABLEAU && index > 0 &&
+               (!(p->c[index - 1] & CARD_UP) || to_foundation(g, p->c[index - 1]));
     if (d->type == PT_FOUNDATION || s->type != PT_TABLEAU) return 1;
     if (index == 0) return g->p[dst].n > 0;     /* empties a pile */
     return !(p->c[index - 1] & CARD_UP) || to_foundation(g, p->c[index - 1]);
@@ -661,6 +665,24 @@ static int stock_helps(const struct Game *g)
             for (j = 0; j < g->r->npiles; j++)
                 if ((g->r->piles[j].type == PT_FOUNDATION || g->r->piles[j].type == PT_TABLEAU) &&
                     accepts(g, j, c[i] | CARD_UP, 1)) return 1;
+    }
+    return 0;
+}
+
+int game_cell_move(const struct Game *g, struct Hint *h)
+{
+    int i, j;
+    for (j = 0; j < g->r->npiles; j++) {
+        if (g->r->piles[j].type != PT_CELL || g->p[j].n) continue;
+        for (i = 0; i < g->r->npiles; i++)
+            if (g->r->piles[i].type == PT_TABLEAU && g->p[i].n > 1 &&
+                game_can_drop(g, i, g->p[i].n - 1, j)) {
+                h->kind = HINT_MOVE;
+                h->src = i;
+                h->index = g->p[i].n - 1;
+                h->dst = j;
+                return 1;
+            }
     }
     return 0;
 }

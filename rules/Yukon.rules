@@ -1,0 +1,52 @@
+; Yukon
+;
+; Like Klondike without a stock: all cards are dealt, the last five of
+; each pile face up. Any face-up card may be moved together with the
+; cards on it, even if they are not in sequence. Build down in
+; alternating colours, an empty pile takes a king. With the option
+; "Build" in the same suit, the game is Russian Solitaire.
+
+[Game]
+Name = Yukon
+Engine = Tableau
+
+[Foundation]
+Position = 3,0
+Count = 4
+
+[Tableau]
+Position = 0,1
+Deal = 1 up
+Move = Any
+Base = K
+
+[Tableau]
+Position = 1,1
+Count = 6
+Deal = 1+1 down, 5 up
+Move = Any
+Base = K
+
+[Score]
+*>Foundation = 10
+Foundation>Tableau = -15
+Flip = 5
+Min = 0
+
+[Option]
+Name = Build
+Name.deutsch = Bauen
+Choice = Alternating colours (Yukon)
+Choice.deutsch = Farben im Wechsel (Yukon)
+Choice = Same suit (Russian)
+Choice.deutsch = Gleiche Farbe (Russian)
+Set = Tableau.Suit = Same
+
+[Option]
+Name = Scoring
+Name.deutsch = Punkte
+Choice = On
+Choice.deutsch = Ein
+Choice = Off
+Choice.deutsch = Aus
+Set = Score.Enabled = no

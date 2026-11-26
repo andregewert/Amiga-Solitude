@@ -211,6 +211,21 @@ int game_undo(struct Game *g);
 int game_hint(const struct Game *g, struct Hint *h);
 
 /**
+ * @brief A card that may go into an empty free cell.
+ *
+ * game_hint() takes a card into a cell only when that frees a card that
+ * can be played at once. Digging deeper is up to the player, so while a
+ * cell is free the game is not stuck: the view offers this move as the
+ * last hint, and "no more moves" waits until it is gone. Cards from
+ * piles of one card are not offered.
+ *
+ * @param g The game.
+ * @param[out] h The move.
+ * @return Non-zero if there is one.
+ */
+int game_cell_move(const struct Game *g, struct Hint *h);
+
+/**
  * @brief Is the game won?
  * @param g The game.
  * @return Non-zero if so.

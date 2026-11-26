@@ -64,6 +64,31 @@ static int census(const struct Game *g, int hist[53])
 }
 
 /**
+ * @brief Every variant: each card of the decks is dealt exactly once
+ *        (Gaps: without the removed rank), face down only below others.
+ * @param name Name of the variant.
+ * @param r The variant.
+ */
+static void test_deal(const char *name, const struct Rules *r)
+{
+    struct Game g;
+    int hist[53], i, k, want = 52 * r->decks;
+    game_init(&g);
+    game_deal(&g, r, 99);
+    if (r->engine == ENG_GAPS && r->remove) want -= 4 * r->decks;
+    CHECK(census(&g, hist) == want, "number of cards dealt");
+    for (i = 1; i <= 52; i++)
+        if (!(r->engine == ENG_GAPS && CARD_RANK(i) == r->remove))
+            CHECK(hist[i] == r->decks, "each card once per deck");
+    for (i = 0; i < r->npiles; i++)
+        if (r->piles[i].type == PT_TABLEAU && g.p[i].n)
+            for (k = 0; k < g.p[i].n; k++)
+                if (!(g.p[i].c[k] & CARD_UP)) CHECK(k < g.p[i].n - 1, "no face-down top card");
+    printf("ok   %s: deal of %d cards\n", name, want);
+    game_free(&g);
+}
+
+/**
  * @brief Count the piles of a type and their cards.
  * @param g The game.
  * @param type The pile type.
@@ -247,6 +272,30 @@ static void test_hints(const char *text, long len, int engine)
         CHECK(game_hint(&g, &h) == HINT_NONE, "stock without use");
     }
     printf("ok   %s\n", name);
+    game_free(&g);
+}
+
+/**
+ * @brief Free cells: a card may go into an empty cell, not into a full one.
+ * @param name Name of the variant.
+ * @param r The variant (with cells).
+ */
+static void test_cells(const char *name, const struct Rules *r)
+{
+    struct Game g;
+    struct Hint h;
+    int i;
+    game_init(&g);
+    game_deal(&g, r, 11);
+    CHECK(game_cell_move(&g, &h) && game_can_drop(&g, h.src, h.index, h.dst) &&
+          r->piles[h.dst].type == PT_CELL, "card into a free cell");
+    for (i = 0; i < r->npiles; i++)
+        if (r->piles[i].type == PT_CELL) {
+            g.p[i].c[0] = CARD_MAKE(0, 13) | CARD_UP;
+            g.p[i].n = 1;
+        }
+    CHECK(!game_cell_move(&g, &h), "no cell move with full cells");
+    printf("ok   %s: free cells\n", name);
     game_free(&g);
 }
 
@@ -567,7 +616,7 @@ static void test_options(void)
  */
 int main(int argc, char **argv)
 {
-    int i, errline;
+    int i, k, errline, klondike;
     static struct Rules r;
     const char *name = "rules";
 
@@ -588,17 +637,22 @@ int main(int argc, char **argv)
         }
         name = r.name;
         printf("ok   %s: %d piles\n", name, r.npiles);
-        if (r.engine == ENG_TABLEAU) test_klondike(name, &r);
+        klondike = strstr(argv[i], "Klondike") != NULL;
+        test_deal(name, &r);
+        if (klondike) test_klondike(name, &r);
         else if (r.engine == ENG_PAIRS) test_pyramid(name, &r);
-        else test_gaps(name, &r);
+        else if (r.engine == ENG_GAPS) test_gaps(name, &r);
+        for (k = 0; k < r.npiles; k++)
+            if (r.piles[k].type == PT_CELL) break;
+        if (k < r.npiles) test_cells(name, &r);
         random_games(name, &r);
         hint_games(name, &r);
-        if (r.engine != ENG_PAIRS) test_hints(text, len, r.engine);
+        if (klondike || r.engine == ENG_GAPS) test_hints(text, len, r.engine);
         test_layout(name, &r, 40, 56);
         test_layout(name, &r, 40, 28);
         test_layout(name, &r, 64, 90);
         test_choices(text, len, &r);
-        if (!strcmp(r.name, "Klondike")) test_score(text, len);
+        if (klondike) test_score(text, len);
         free(text);
     }
     /* errors are found */

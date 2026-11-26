@@ -1,0 +1,42 @@
+; FreeCell
+;
+; All cards are dealt face up to eight piles. Build down in alternating
+; colours; the four free cells each hold one card. Cards are moved one
+; at a time (a sequence needs the cells and empty piles to pass through).
+; Bring all cards up to the foundations. With the option "Build" in the
+; same suit, the game is Baker's Game.
+
+[Game]
+Name = FreeCell
+Engine = Tableau
+
+[Cell]
+Position = 0,0
+Count = 4
+
+[Foundation]
+Position = 4,0
+Count = 4
+
+[Tableau]
+Position = 0,1
+Count = 4
+Deal = 7 up
+Move = Top
+Base = Any
+
+[Tableau]
+Position = 4,1
+Count = 4
+Deal = 6 up
+Move = Top
+Base = Any
+
+[Option]
+Name = Build
+Name.deutsch = Bauen
+Choice = Alternating colours (FreeCell)
+Choice.deutsch = Farben im Wechsel (FreeCell)
+Choice = Same suit (Baker's Game)
+Choice.deutsch = Gleiche Farbe (Baker's Game)
+Set = Tableau.Suit = Same

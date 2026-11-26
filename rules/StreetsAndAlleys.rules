@@ -1,0 +1,29 @@
+; Streets and Alleys
+;
+; All cards are dealt face up to eight piles. Build down regardless of
+; suit, one card at a time; an empty pile takes any card. Bring all cards
+; up to the foundations. There is no stock: plan ahead.
+
+[Game]
+Name = Streets and Alleys
+Engine = Tableau
+
+[Foundation]
+Position = 2,0
+Count = 4
+
+[Tableau]
+Position = 0,1
+Count = 4
+Deal = 7 up
+Suit = Any
+Move = Top
+Base = Any
+
+[Tableau]
+Position = 4,1
+Count = 4
+Deal = 6 up
+Suit = Any
+Move = Top
+Base = Any

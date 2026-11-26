@@ -406,7 +406,7 @@ static void update_status(void)
 static void game_changed(void)
 {
     struct Hint h;
-    nomoves = !game_won(&game) && game_hint(&game, &h) == HINT_NONE;
+    nomoves = !game_won(&game) && game_hint(&game, &h) == HINT_NONE && !game_cell_move(&game, &h);
     update_status();
 }
 
@@ -435,7 +435,8 @@ static void hint(void)
         view_hint(&view, h.src, -1, -1);
         break;
     default:
-        DisplayBeep(screen);
+        if (game_cell_move(&game, &h)) view_hint(&view, h.src, h.index, h.dst);
+        else DisplayBeep(screen);
     }
 }
 

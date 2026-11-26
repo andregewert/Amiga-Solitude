@@ -1,0 +1,56 @@
+; Forty Thieves (Napoleon at St Helena) - two decks
+;
+; Ten piles of four cards, all face up. Build the tableau down in the
+; same suit, one card at a time; an empty pile takes any card. Bring all
+; 104 cards up to the eight foundations. The stock is dealt one card at a
+; time and not turned over (option "Redeals").
+
+[Game]
+Name = Forty Thieves
+Name.deutsch = Vierzig Räuber
+Engine = Tableau
+Decks = 2
+
+[Stock]
+Position = 0,0
+Deal = rest
+Stack = 6
+Draw = 1
+Redeals = 0
+
+[Waste]
+Position = 1,0
+Stack = 6
+
+[Foundation]
+Position = 2,0
+Count = 8
+
+[Tableau]
+Position = 0,1
+Count = 10
+Deal = 4 up
+Suit = Same
+Move = Top
+Base = Any
+
+[Score]
+*>Foundation = 5
+
+[Option]
+Name = Redeals
+Name.deutsch = Neu geben
+Choice = Never
+Choice.deutsch = Nie
+Choice = Once
+Choice.deutsch = Einmal
+Set = Stock.Redeals = 1
+
+[Option]
+Name = Scoring
+Name.deutsch = Punkte
+Choice = On
+Choice.deutsch = Ein
+Choice = Off
+Choice.deutsch = Aus
+Set = Score.Enabled = no

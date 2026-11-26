@@ -2,7 +2,8 @@
 
 Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 
-- Klondike (eine oder drei Karten), Pyramide und Gaps (Montana)
+- Klondike (eine oder drei Karten), Yukon (auch Russian Solitaire), FreeCell (auch Baker's Game),
+  Vierzig Räuber, Streets and Alleys, Pyramide und Gaps (Montana)
 - Jede Variante ist eine kleine Textdatei in `Rules/`; neue Varianten brauchen keinen neuen Code
 - Spieloptionen aus der Regeldatei im Menü *Optionen* (Klondike: eine oder drei Karten, Neugeben, was ein leerer Stapel nimmt, Punkte)
 - Kartensätze sind einzelne Bilder in `Cards/`, geladen per Datatypes und an die Palette des

@@ -2,7 +2,8 @@
 
 Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
 
-- Klondike (one or three cards), Pyramid and Gaps (Montana)
+- Klondike (one or three cards), Yukon (also Russian Solitaire), FreeCell (also Baker's Game),
+  Forty Thieves, Streets and Alleys, Pyramid and Gaps (Montana)
 - Every variant is a small text file in `Rules/`; new variants need no new code
 - Game options from the rule file in the menu *Options* (Klondike: one or three cards, redeals, what an empty pile takes, scoring)
 - Card sets are single pictures in `Cards/`, loaded with datatypes and remapped to the
