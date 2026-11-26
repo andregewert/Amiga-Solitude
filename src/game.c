@@ -563,6 +563,152 @@ int game_dblclick(struct Game *g, int pile, int index)
 }
 
 /*****************************************************************************/
+/* hints                                                                     */
+
+/**
+ * @brief Could a card go on a foundation now?
+ * @param g The game.
+ * @param card The card.
+ * @return Non-zero if so.
+ */
+static int to_foundation(const struct Game *g, unsigned char card)
+{
+    int j;
+    for (j = 0; j < g->r->npiles; j++)
+        if (g->r->piles[j].type == PT_FOUNDATION && accepts(g, j, card, 1)) return 1;
+    return 0;
+}
+
+/**
+ * @brief Is a move worth making (see game_hint())?
+ * @param g The game.
+ * @param src From.
+ * @param index The lowest card.
+ * @param dst To.
+ * @return Non-zero if so.
+ */
+static int useful(const struct Game *g, int src, int index, int dst)
+{
+    const struct PileRule *s = &g->r->piles[src], *d = &g->r->piles[dst];
+    const struct Pile *p = &g->p[src];
+
+    switch (g->r->engine) {
+    case ENG_PAIRS:
+        return 1;
+    case ENG_GAPS:
+        return !(s->col == 0 && d->col == 0 && CARD_RANK(p->c[index]) == g->r->first);
+    }
+    if (s->type == PT_FOUNDATION || d->type == PT_CELL) return 0;
+    if (d->type == PT_FOUNDATION || s->type != PT_TABLEAU) return 1;
+    if (index == 0) return g->p[dst].n > 0;     /* empties a pile */
+    return !(p->c[index - 1] & CARD_UP) || to_foundation(g, p->c[index - 1]);
+}
+
+/**
+ * @brief The cards that would turn up on the waste by clicking the stock.
+ *
+ * Plays through the stock on copies, with the cards drawn per click; if
+ * a redeal is left, also one pass after turning the waste over (every
+ * further pass is the same, as nothing else changes).
+ *
+ * @param g The game.
+ * @param[out] out The cards (2 * MAXCARDS entries).
+ * @return Their number.
+ */
+static int stock_cards(const struct Game *g, unsigned char *out)
+{
+    unsigned char s[MAXCARDS], w[MAXCARDS];
+    int stock = first_of(g, PT_STOCK), waste = first_of(g, PT_WASTE), ns, nw, n = 0, pass, k, draw;
+
+    if (stock < 0 || waste < 0) return 0;
+    draw = g->r->piles[stock].draw;
+    ns = g->p[stock].n;
+    nw = g->p[waste].n;
+    memcpy(s, g->p[stock].c, ns);
+    memcpy(w, g->p[waste].c, nw);
+    for (pass = 0; pass < 2; pass++) {
+        while (ns) {
+            for (k = 0; k < draw && ns; k++) w[nw++] = s[--ns];
+            out[n++] = w[nw - 1];
+        }
+        if (pass || !nw || !game_redeals_left(g)) break;
+        while (nw) s[ns++] = w[--nw];
+    }
+    return n;
+}
+
+/**
+ * @brief Would clicking the stock bring a card into play?
+ * @param g The game.
+ * @return Non-zero if so.
+ */
+static int stock_helps(const struct Game *g)
+{
+    static unsigned char c[2 * MAXCARDS];
+    int stock = first_of(g, PT_STOCK), n, i, j;
+
+    if (stock < 0) return 0;
+    if (g->r->engine == ENG_GAPS) return game_redeals_left(g) != 0;
+    if (first_of(g, PT_WASTE) < 0) return g->p[stock].n > 0;    /* deals to the tableau */
+    n = stock_cards(g, c);
+    for (i = 0; i < n; i++) {
+        if (g->r->engine == ENG_PAIRS) {
+            if (CARD_RANK(c[i]) == g->r->sum) return 1;
+            for (j = 0; j < g->r->npiles; j++)
+                if (g->r->piles[j].type == PT_PYRAMID && game_playable(g, j) &&
+                    CARD_RANK(c[i]) + CARD_RANK(top(g, j)) == g->r->sum) return 1;
+        } else
+            for (j = 0; j < g->r->npiles; j++)
+                if ((g->r->piles[j].type == PT_FOUNDATION || g->r->piles[j].type == PT_TABLEAU) &&
+                    accepts(g, j, c[i] | CARD_UP, 1)) return 1;
+    }
+    return 0;
+}
+
+int game_hint(const struct Game *g, struct Hint *h)
+{
+    const struct Rules *r = g->r;
+    int pass, i, k, j;
+
+    /* moves of cards; pass 0: to the foundations (Tableau) */
+    for (pass = 0; pass < 2; pass++)
+        for (i = 0; i < r->npiles; i++)
+            for (k = 0; k < g->p[i].n; k++) {
+                if (!game_can_drag(g, i, k)) continue;
+                for (j = 0; j < r->npiles; j++) {
+                    if ((r->engine == ENG_TABLEAU && (r->piles[j].type == PT_FOUNDATION) != (pass == 0)) ||
+                        (r->engine != ENG_TABLEAU && pass == 0))
+                        continue;
+                    if (game_can_drop(g, i, k, j) && useful(g, i, k, j)) {
+                        h->kind = HINT_MOVE;
+                        h->src = i;
+                        h->index = k;
+                        h->dst = j;
+                        return HINT_MOVE;
+                    }
+                }
+            }
+    h->dst = -1;
+    h->index = -1;
+    /* a face-down top card to turn up */
+    if (r->engine == ENG_TABLEAU)
+        for (i = 0; i < r->npiles; i++)
+            if (r->piles[i].type == PT_TABLEAU && g->p[i].n && !(top(g, i) & CARD_UP)) {
+                h->kind = HINT_CLICK;
+                h->src = i;
+                return HINT_CLICK;
+            }
+    if (stock_helps(g)) {
+        h->kind = HINT_CLICK;
+        h->src = first_of(g, PT_STOCK);
+        return HINT_CLICK;
+    }
+    h->kind = HINT_NONE;
+    h->src = -1;
+    return HINT_NONE;
+}
+
+/*****************************************************************************/
 /* end of the game                                                           */
 
 int game_won(const struct Game *g)

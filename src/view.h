@@ -52,6 +52,7 @@ struct GameView {
     WORD drag_w;                    /**< size of the dragged cards */
     WORD drag_h;                    /**< size of the dragged cards */
     WORD drop_target;               /**< pile the dragged cards would land on, -1: none */
+    WORD hint_target;               /**< pile marked by view_hint(), -1: none */
     WORD status_h;                  /**< height of the status bar at the bottom */
     struct DrawInfo *dri;           /**< pens and font of the screen (status bar) */
     struct Region *clip;            /**< the table without the status bar (clip of work) */
@@ -174,7 +175,20 @@ void view_move(struct GameView *v, WORD mx, WORD my);
 void view_status(struct GameView *v, const char *left, const char *right);
 
 /**
- * @brief Forget selection and drag (after undo or a new game).
+ * @brief Show a hint: select the cards to move and mark the target.
+ *
+ * The cards are selected as by a click, so a click on the marked pile
+ * makes the move. The marks go with the next mouse button.
+ *
+ * @param v The view.
+ * @param src The pile to take from, or to click.
+ * @param index The lowest card to move, -1 for a click.
+ * @param dst The target pile, -1 for a click on src.
+ */
+void view_hint(struct GameView *v, int src, int index, int dst);
+
+/**
+ * @brief Forget selection, hint and drag (after undo or a new game).
  * @param v The view.
  */
 void view_reset(struct GameView *v);

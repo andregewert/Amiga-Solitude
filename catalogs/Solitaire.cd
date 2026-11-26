@@ -136,3 +136,16 @@ Changing an option deals a new game.
 ;
 MSG_OPTION_GADGETS (//)
 New game|Cancel
+;
+; hints and the end of the moves
+MSG_MENU_HINT (//)
+Hint
+;
+MSG_STATUS_NOMOVES (//)
+No more moves
+;
+MSG_LOST (//)
+No more useful moves.\n\nTake moves back or start a new game.
+;
+MSG_LOST_GADGETS (//)
+New game|Undo|Close

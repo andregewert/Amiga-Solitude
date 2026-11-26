@@ -39,7 +39,8 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 - Neue Regel-Schlüssel: Feld in `struct PileRule`/`struct Rules`, Vorgabe in
   `section_default()`, Auswertung in `pile_key()`/`game_key()`, Tabelle in beiden READMEs.
 - Neue Engine-Logik gehört in `game_can_drag()`, `game_can_drop()`, `game_move()`,
-  `game_click()`/`game_dblclick()` und `game_won()`; die Oberfläche fragt nur diese Funktionen.
+  `game_click()`/`game_dblclick()`, `game_won()` und für Hinweise in `useful()`/`stock_helps()`
+  (hinter `game_hint()`); die Oberfläche fragt nur diese Funktionen.
 - Kartensatz-Raster: 13 × 5, Zeile 4 = Rückseite und Marker (`CS_...` in `cardset.h`), Farbe
   des Pixels oben links ist transparent. Bei Änderungen `tools/mkcards.py` und den Kopf von
   `cardset.c` gemeinsam anpassen.

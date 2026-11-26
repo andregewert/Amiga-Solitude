@@ -9,6 +9,7 @@ Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
   screen's palette; three sets come along (HiRes for square pixels, LoRes for 640×256, Large for big RTG screens)
 - Resizable window: more room means wider gaps and longer fans, the cards are not scaled
 - Drag and drop with the target marked, click-click, double click to the foundation, undo of up to 500 moves
+- Hint for a useful move; a message when none is left
 - Stock and waste show roughly how many cards they hold
 - Points from the rule file: Klondike standard or Vegas scoring, Pyramid
 - Status bar with game, moves, redeals left, points and time played (pauses while the window is inactive)
@@ -29,6 +30,7 @@ Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
 | Click the stock | turn cards or turn the waste over (Gaps: reshuffle) |
 | Gaps | drag the card, or click it and then the gap |
 | Amiga+Z | undo |
+| Amiga+H | hint: marks a useful move (a click on the marked pile makes it) or the stock |
 
 ## Tool types
 

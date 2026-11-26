@@ -45,6 +45,21 @@ struct Snapshot {
     long score;                     /**< points */
 };
 
+/** Kinds of moves game_hint() finds. */
+enum HintKind {
+    HINT_NONE,      /**< no useful move is left */
+    HINT_CLICK,     /**< click the pile src: deal, redeal, reshuffle or turn a card up */
+    HINT_MOVE       /**< move the cards from src/index to dst */
+};
+
+/** A move found by game_hint(). */
+struct Hint {
+    short kind;     /**< #HintKind */
+    short src;      /**< the pile to take from or to click */
+    short index;    /**< the lowest card moved */
+    short dst;      /**< the target pile (HINT_MOVE) */
+};
+
 /** A game in progress. */
 struct Game {
     const struct Rules *r;          /**< the variant (not owned) */
@@ -175,6 +190,25 @@ int game_playable(const struct Game *g, int pile);
  * @return Non-zero if there was one.
  */
 int game_undo(struct Game *g);
+
+/**
+ * @brief Find a useful move.
+ *
+ * Moves that only shift cards without a gain do not count (Tableau: a
+ * sequence from one face-up card to another, a whole pile to an empty
+ * one, cards back from a foundation; Gaps: a first rank from one first
+ * column to another). Moves of cards come first (Tableau: to a
+ * foundation first), then a click on the stock if dealing (or
+ * redealing, or reshuffling) can bring a card into play: the cards
+ * that would turn up on the waste are checked without changing the
+ * game. With HINT_NONE only pointless moves or useless clicks on the
+ * stock are left.
+ *
+ * @param g The game.
+ * @param[out] h The move.
+ * @return Its kind, #HintKind.
+ */
+int game_hint(const struct Game *g, struct Hint *h);
 
 /**
  * @brief Is the game won?

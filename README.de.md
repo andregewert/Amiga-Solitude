@@ -10,6 +10,7 @@ Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 - Fenster in der Größe veränderbar: mehr Platz heißt breitere Abstände und längere Fächer,
   die Karten werden nicht skaliert
 - Ziehen und Ablegen mit Markierung des Ziels, Klick-Klick, Doppelklick legt auf die Ablage, Rückgängig über bis zu 500 Züge
+- Hinweis auf einen sinnvollen Zug; Meldung, wenn keiner mehr möglich ist
 - Talon und Abwurf deuten an, wie viele Karten sie enthalten
 - Punkte aus der Regeldatei: Klondike mit Standard- oder Vegas-Wertung, Pyramide
 - Statuszeile mit Spiel, Zügen, verbleibendem Neugeben, Punkten und Spielzeit (pausiert, solange das Fenster inaktiv ist)
@@ -30,6 +31,7 @@ Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 | Klick auf den Talon | Karten aufdecken bzw. den Abwurf zurücklegen (Gaps: neu mischen) |
 | Gaps | Karte ziehen oder anklicken und dann die Lücke anklicken |
 | Amiga+Z | Rückgängig |
+| Amiga+H | Hinweis: markiert einen sinnvollen Zug (ein Klick auf den markierten Stapel führt ihn aus) oder den Talon |
 
 ## Tooltypes
 

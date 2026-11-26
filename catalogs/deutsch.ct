@@ -167,3 +167,19 @@ Eine geänderte Option gibt ein neues Spiel.
 MSG_OPTION_GADGETS
 Neues Spiel|Abbrechen
 ; New game|Cancel
+;
+MSG_MENU_HINT
+Hinweis
+; Hint
+;
+MSG_STATUS_NOMOVES
+Keine Züge mehr
+; No more moves
+;
+MSG_LOST
+Keine sinnvollen Züge mehr.\n\nZüge zurücknehmen oder neues Spiel beginnen.
+; No more useful moves.\n\nTake moves back or start a new game.
+;
+MSG_LOST_GADGETS
+Neues Spiel|Rückgängig|Schließen
+; New game|Undo|Close

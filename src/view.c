@@ -335,15 +335,15 @@ static void draw_selection(struct GameView *v, struct RastPort *rp)
 
 /**
  * @brief Frame around the top card (or the empty place) of the pile the
- *        dragged cards would be dropped on.
+ *        dragged cards would be dropped on, or of the pile of a hint.
  * @param v The view.
  * @param rp Target.
  */
 static void draw_target(struct GameView *v, struct RastPort *rp)
 {
-    int x, y;
-    if (!v->dragging || v->drop_target < 0) return;
-    layout_card_pos(&v->lay, v->g, v->drop_target, v->g->p[v->drop_target].n - 1, &x, &y);
+    int x, y, t = v->dragging ? v->drop_target : v->hint_target;
+    if (t < 0) return;
+    layout_card_pos(&v->lay, v->g, t, v->g->p[t].n - 1, &x, &y);
     draw_frame(v, rp, x, y, x + v->cs->cw - 1, y + v->cs->ch - 1);
 }
 
@@ -456,9 +456,18 @@ void view_refresh(struct GameView *v)
     EndRefresh(v->win, TRUE);
 }
 
+void view_hint(struct GameView *v, int src, int index, int dst)
+{
+    v->sel_pile = dst >= 0 ? src : -1;
+    v->sel_index = index;
+    v->hint_target = dst >= 0 ? dst : src;
+    view_redraw(v);
+}
+
 void view_reset(struct GameView *v)
 {
     v->sel_pile = -1;
+    v->hint_target = -1;
     v->pressed = v->dragging = FALSE;
     v->click_pile = -1;
 }
@@ -669,8 +678,10 @@ BOOL view_button(struct GameView *v, UWORD code, WORD mx, WORD my, ULONG secs, U
     BOOL changed = FALSE, dbl;
 
     if (code == SELECTDOWN) {
+        BOOL hint = v->hint_target >= 0;
+        v->hint_target = -1;
         if (!layout_hit(&v->lay, v->g, x, y, &pile, &idx)) {
-            if (v->sel_pile >= 0) {
+            if (v->sel_pile >= 0 || hint) {
                 v->sel_pile = -1;
                 view_redraw(v);
             }

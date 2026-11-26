@@ -68,7 +68,7 @@ struct Entry {
 /** Menu commands (user data of the menu items). */
 enum {
     CMD_NEW = 1, CMD_RESTART, CMD_UNDO, CMD_SAVE, CMD_ABOUT, CMD_QUIT,
-    CMD_TABLECOLOUR, CMD_LOADCARDS,
+    CMD_TABLECOLOUR, CMD_LOADCARDS, CMD_HINT,
     CMD_GAME = 0x100,       /**< + index of the game */
     CMD_CARDS = 0x200,      /**< + index of the card set */
     CMD_OPTION = 0x300      /**< + 16 * option + choice */
@@ -110,6 +110,7 @@ static ULONG clock_micros;                  /**< and microseconds */
 static ULONG clock_last_s;                  /**< time of the last tick, seconds */
 static ULONG clock_last_us;                 /**< and microseconds */
 static BOOL clock_running;                  /**< the clock runs */
+static BOOL nomoves;                        /**< no useful move left (game_hint()), set by game_changed() */
 /** @} */
 
 /**
@@ -392,7 +393,50 @@ static void update_status(void)
     arg = (LONG)time;
     str_format(part, sizeof(part), S(MSG_STATUS_TIME), &arg);
     status_add(part);
+    if (nomoves) status_add(S(MSG_STATUS_NOMOVES));
     view_status(&view, rules.name, status);
+}
+
+/**
+ * @brief After any change of the game: look for moves, then the status bar.
+ *
+ * game_hint() runs here and not in update_status(), which the clock
+ * calls every second.
+ */
+static void game_changed(void)
+{
+    struct Hint h;
+    nomoves = !game_won(&game) && game_hint(&game, &h) == HINT_NONE;
+    update_status();
+}
+
+/**
+ * @brief Take back the last move and show it.
+ */
+static void undo(void)
+{
+    if (!game_undo(&game)) return;
+    view_reset(&view);
+    game_changed();
+    view_redraw(&view);
+}
+
+/**
+ * @brief Show a useful move, or flash the screen if there is none.
+ */
+static void hint(void)
+{
+    struct Hint h;
+    switch (game_hint(&game, &h)) {
+    case HINT_MOVE:
+        view_hint(&view, h.src, h.index, h.dst);
+        break;
+    case HINT_CLICK:
+        view_hint(&view, h.src, -1, -1);
+        break;
+    default:
+        DisplayBeep(screen);
+    }
 }
 
 /**
@@ -433,6 +477,7 @@ static BOOL make_menu(void)
     ITEM(NM_ITEM, S(MSG_MENU_NEW), "N", 0, 0, CMD_NEW);
     ITEM(NM_ITEM, S(MSG_MENU_RESTART), "R", 0, 0, CMD_RESTART);
     ITEM(NM_ITEM, S(MSG_MENU_UNDO), "Z", 0, 0, CMD_UNDO);
+    ITEM(NM_ITEM, S(MSG_MENU_HINT), "H", 0, 0, CMD_HINT);
     ITEM(NM_ITEM, NM_BARLABEL, NULL, 0, 0, 0);
     ITEM(NM_ITEM, S(MSG_MENU_TABLECOLOUR), "T", 0, 0, CMD_TABLECOLOUR);
     ITEM(NM_ITEM, S(MSG_MENU_SAVESETTINGS), "S", 0, 0, CMD_SAVE);
@@ -494,7 +539,7 @@ static void deal(ULONG seed)
     game_deal(&game, &rules, seed);
     clock_reset();
     view_reset(&view);
-    update_status();
+    game_changed();
     view_redraw(&view);
 }
 
@@ -523,7 +568,7 @@ static void select_game(int index)
     game_deal(&game, &rules, new_seed());
     clock_reset();
     view_set_game(&view, &game, &cards);
-    update_status();
+    game_changed();
     rebuild_menu();
 }
 
@@ -570,7 +615,7 @@ static void select_option(int opt, int ch)
     game_deal(&game, &rules, new_seed());
     clock_reset();
     view_set_game(&view, &game, &cards);
-    update_status();
+    game_changed();
     rebuild_menu();
 }
 
@@ -702,17 +747,17 @@ static void choose_colour(void)
 
 /**
  * @brief After a change of the game: start or stop the clock, status bar,
- *        and the requester when won.
+ *        and the requester when won or when no useful move is left.
  */
 static void after_move(void)
 {
-    BOOL won = game_won(&game);
+    BOOL won = game_won(&game), stuck = nomoves;
     if (won) {
         clock_update();
         clock_running = FALSE;
     } else if (game.moves > 0)
         clock_start();
-    update_status();
+    game_changed();
     if (won) {
         struct EasyStruct es = { sizeof(struct EasyStruct), 0, (UBYTE *)APPNAME, NULL, NULL };
         char time[12];
@@ -722,6 +767,18 @@ static void after_move(void)
         if (EasyRequest(view.win, &es, NULL, (ULONG)rules.name, (ULONG)game.moves, (ULONG)time,
                         game.score) == 1)
             deal(new_seed());
+    } else if (nomoves && !stuck) {     /* only when it becomes so */
+        struct EasyStruct es = { sizeof(struct EasyStruct), 0, (UBYTE *)APPNAME, NULL, NULL };
+        es.es_TextFormat = (UBYTE *)S(MSG_LOST);
+        es.es_GadgetFormat = (UBYTE *)S(MSG_LOST_GADGETS);
+        switch (EasyRequest(view.win, &es, NULL)) {
+        case 1:
+            deal(new_seed());
+            break;
+        case 2:
+            undo();
+            break;
+        }
     }
 }
 
@@ -743,11 +800,10 @@ static BOOL command(ULONG cmd)
         deal(game.seed);
         break;
     case CMD_UNDO:
-        if (game_undo(&game)) {
-            view_reset(&view);
-            update_status();
-            view_redraw(&view);
-        }
+        undo();
+        break;
+    case CMD_HINT:
+        hint();
         break;
     case CMD_TABLECOLOUR:
         choose_colour();
@@ -881,7 +937,7 @@ static BOOL start(void)
         message(MSG_ERR_WINDOW, 0, 0);
         return FALSE;
     }
-    update_status();
+    game_changed();
     return TRUE;
 }
 

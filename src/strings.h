@@ -43,7 +43,11 @@
 #define MSG_MENU_NOOPTIONS           38
 #define MSG_OPTION_ASK               39
 #define MSG_OPTION_GADGETS           40
-#define MSG_COUNT                    41
+#define MSG_MENU_HINT                41
+#define MSG_STATUS_NOMOVES           42
+#define MSG_LOST                     43
+#define MSG_LOST_GADGETS             44
+#define MSG_COUNT                    45
 
 /* the built-in (English) strings, defined where SOLITAIRE_STRINGS is set */
 #ifdef SOLITAIRE_STRINGS
@@ -89,6 +93,10 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "No options",
     "Changing an option deals a new game.",
     "New game|Cancel",
+    "Hint",
+    "No more moves",
+    "No more useful moves.\n\nTake moves back or start a new game.",
+    "New game|Undo|Close",
 };
 #endif
 

@@ -147,6 +147,110 @@ static void random_games(const char *name, const struct Rules *r)
 }
 
 /**
+ * @brief Games played by the hints alone: every hint can be carried out,
+ *        and the games end (won or no hint left) in reasonable time.
+ * @param name Name of the variant.
+ * @param r The variant.
+ */
+static void hint_games(const char *name, const struct Rules *r)
+{
+    struct Game g;
+    struct Hint h;
+    int game, step, won = 0, stuck = 0;
+    game_init(&g);
+    for (game = 0; game < 100; game++) {
+        game_deal(&g, r, 5000 + game);
+        for (step = 0; step < 5000 && !game_won(&g); step++) {
+            int kind = game_hint(&g, &h);
+            if (kind == HINT_NONE) break;
+            if (kind == HINT_MOVE) {
+                CHECK(game_can_drop(&g, h.src, h.index, h.dst), "hint is a legal move");
+                CHECK(game_move(&g, h.src, h.index, h.dst), "hint move");
+            } else
+                CHECK(game_click(&g, h.src, g.p[h.src].n - 1), "hint click changes the game");
+        }
+        CHECK(step < 5000, "hints end");
+        if (game_won(&g)) won++;
+        else stuck++;
+        CHECK(game_won(&g) || game_hint(&g, &h) == HINT_NONE, "no hint when stuck");
+    }
+    printf("ok   %s: 100 games by hints (%d won, %d stuck)\n", name, won, stuck);
+    game_free(&g);
+}
+
+/**
+ * @brief Positions with and without useful moves.
+ * @param text The rule file (Klondike or Gaps).
+ * @param len Its length.
+ * @param engine Its engine.
+ */
+static void test_hints(const char *text, long len, int engine)
+{
+    static struct Rules r;
+    struct Game g;
+    struct Hint h;
+    unsigned char choice[MAXOPTIONS] = { 0 };
+    const char *name = engine == ENG_GAPS ? "Gaps: hints" : "Klondike: hints";
+    int errline, i, k;
+
+    if (engine == ENG_GAPS) choice[1] = 2;  /* reshuffles: never */
+    CHECK(rules_parse(text, len, &r, &errline, NULL, choice), "parse");
+    game_init(&g);
+    game_deal(&g, &r, 7);
+    for (i = 0; i < r.npiles; i++) g.p[i].n = 0;
+    if (engine == ENG_GAPS) {
+        /* each row: ten cards, the king, a gap: nothing fits */
+        int n = 0, row;
+        unsigned char c[44];
+        for (k = 0; k < 4; k++)
+            for (i = 2; i <= 12; i++) c[n++] = CARD_MAKE(k, i) | CARD_UP;
+        n = 0;
+        for (row = 0; row < 4; row++) {
+            for (i = 0; i < 11; i++) {
+                g.p[row * 13 + i].c[0] = c[n++];
+                g.p[row * 13 + i].n = 1;
+            }
+            g.p[row * 13 + 11].c[0] = CARD_MAKE(row, 13) | CARD_UP;
+            g.p[row * 13 + 11].n = 1;
+        }
+        CHECK(game_hint(&g, &h) == HINT_NONE, "gaps behind kings, no reshuffle");
+        choice[1] = 0;
+        rules_parse(text, len, &r, &errline, NULL, choice);
+        CHECK(game_hint(&g, &h) == HINT_CLICK && r.piles[h.src].type == PT_STOCK, "reshuffle left");
+        /* a gap after the jack of clubs (row 0, column 9 is the jack) */
+        g.p[12].c[0] = g.p[10].c[0];     /* the queen moves on, column 10 is a gap */
+        g.p[12].n = 1;
+        g.p[10].n = 0;
+        CHECK(game_hint(&g, &h) == HINT_MOVE && h.dst == 10 && h.src == 12, "queen into the gap");
+    } else {
+        /* tableau 0: black seven, red six on it; tableau 1: another black seven */
+        int t0 = 6, t1 = 7;
+        g.p[t0].c[0] = CARD_MAKE(3, 7) | CARD_UP;
+        g.p[t0].c[1] = CARD_MAKE(2, 6) | CARD_UP;
+        g.p[t0].n = 2;
+        g.p[t1].c[0] = CARD_MAKE(0, 7) | CARD_UP;
+        g.p[t1].n = 1;
+        CHECK(game_can_drop(&g, t0, 1, t1), "the six may move");
+        CHECK(game_hint(&g, &h) == HINT_NONE, "six between sevens is pointless");
+        g.p[t0].c[0] = CARD_MAKE(3, 7);    /* now it lies on a face-down card */
+        CHECK(game_hint(&g, &h) == HINT_MOVE && h.src == t0 && h.index == 1 && h.dst == t1, "uncovering move");
+        g.p[t0].c[0] = CARD_MAKE(3, 7) | CARD_UP;
+        g.p[1].c[0] = CARD_MAKE(1, 1) | CARD_UP;   /* an ace on the waste */
+        g.p[1].n = 1;
+        CHECK(game_hint(&g, &h) == HINT_MOVE && h.src == 1 && r.piles[h.dst].type == PT_FOUNDATION, "ace first");
+        g.p[1].n = 0;
+        g.p[0].c[0] = CARD_MAKE(1, 1);             /* the ace in the stock */
+        g.p[0].c[1] = CARD_MAKE(1, 9);
+        g.p[0].n = 2;
+        CHECK(game_hint(&g, &h) == HINT_CLICK && h.src == 0, "dealing brings the ace");
+        g.p[0].c[0] = CARD_MAKE(1, 9);
+        CHECK(game_hint(&g, &h) == HINT_NONE, "stock without use");
+    }
+    printf("ok   %s\n", name);
+    game_free(&g);
+}
+
+/**
  * @brief Checks of Klondike.
  * @param name Name of the variant.
  * @param r The variant.
@@ -488,6 +592,8 @@ int main(int argc, char **argv)
         else if (r.engine == ENG_PAIRS) test_pyramid(name, &r);
         else test_gaps(name, &r);
         random_games(name, &r);
+        hint_games(name, &r);
+        if (r.engine != ENG_PAIRS) test_hints(text, len, r.engine);
         test_layout(name, &r, 40, 56);
         test_layout(name, &r, 40, 28);
         test_layout(name, &r, 64, 90);
