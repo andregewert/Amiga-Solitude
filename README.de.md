@@ -5,7 +5,7 @@ Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 - Klondike (eine oder drei Karten), Pyramide und Gaps (Montana)
 - Jede Variante ist eine kleine Textdatei in `Rules/`; neue Varianten brauchen keinen neuen Code
 - Kartensätze sind einzelne Bilder in `Cards/`, geladen per Datatypes und an die Palette des
-  Bildschirms angepasst; zwei Sätze liegen bei (HiRes für quadratische Pixel, LoRes für 640×256)
+  Bildschirms angepasst; drei Sätze liegen bei (HiRes für quadratische Pixel, LoRes für 640×256, Large für große RTG-Bildschirme)
 - Fenster in der Größe veränderbar: mehr Platz heißt breitere Abstände und längere Fächer,
   die Karten werden nicht skaliert
 - Ziehen und Ablegen mit Markierung des Ziels, Klick-Klick, Doppelklick legt auf die Ablage, Rückgängig über bis zu 500 Züge
@@ -33,7 +33,7 @@ Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 | Tooltype | Bedeutung |
 |---|---|
 | `GAME=<Name>` | Spiel beim Start (Datei in `Rules/` ohne `.rules`), Vorgabe `Klondike` |
-| `CARDS=<Name>` | Kartensatz (Datei in `Cards/` ohne Endung, oder ein vollständiger Pfad); ohne Angabe nach dem Bildschirm |
+| `CARDS=<Name>` | Kartensatz (Datei in `Cards/` ohne Endung, oder ein vollständiger Pfad); ohne Angabe nach dem Bildschirm (`Large` ab 1200×900) |
 | `TABLECOLOR=RRGGBB` | Farbe des Tisches (auch `#RRGGBB`, `$RRGGBB` oder drei Stellen `RGB`), Vorgabe `006A2A` |
 | `PUBSCREEN=<Name>` | öffentlicher Bildschirm, Vorgabe der Standard-Bildschirm |
 | `LEFT=`, `TOP=` | Fensterposition |

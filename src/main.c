@@ -228,7 +228,8 @@ static BOOL load_cards(const char *path, struct CardSet *cs)
 
 /**
  * @brief The card set for the screen when none is set: LoRes for pixels
- *        of half height, HiRes otherwise; else the first one.
+ *        of half height, Large for screens of at least 1200 x 900, HiRes
+ *        otherwise; else the first one.
  * @return Index of the card set.
  */
 static int default_cards(void)
@@ -239,6 +240,8 @@ static int default_cards(void)
     if (mode != (ULONG)INVALID_ID && GetDisplayInfoData(NULL, (UBYTE *)&di, sizeof(di), DTAG_DISP, mode) &&
         di.Resolution.x && di.Resolution.y > di.Resolution.x * 3 / 2)
         i = find_entry(sets, nsets, "LoRes");
+    else if (screen->Width >= 1200 && screen->Height >= 900)
+        i = find_entry(sets, nsets, "Large");
     if (i < 0) i = find_entry(sets, nsets, "HiRes");
     return i < 0 ? 0 : i;
 }

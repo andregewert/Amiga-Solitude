@@ -5,7 +5,7 @@ Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
 - Klondike (one or three cards), Pyramid and Gaps (Montana)
 - Every variant is a small text file in `Rules/`; new variants need no new code
 - Card sets are single pictures in `Cards/`, loaded with datatypes and remapped to the
-  screen's palette; two sets come along (HiRes for square pixels, LoRes for 640×256)
+  screen's palette; three sets come along (HiRes for square pixels, LoRes for 640×256, Large for big RTG screens)
 - Resizable window: more room means wider gaps and longer fans, the cards are not scaled
 - Drag and drop with the target marked, click-click, double click to the foundation, undo of up to 500 moves
 - Status bar with game, moves and redeals left
@@ -32,7 +32,7 @@ Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
 | Tool type | Meaning |
 |---|---|
 | `GAME=<name>` | game at start (file in `Rules/` without `.rules`), default `Klondike` |
-| `CARDS=<name>` | card set (file in `Cards/` without extension, or a full path); chosen by the screen if not set |
+| `CARDS=<name>` | card set (file in `Cards/` without extension, or a full path); chosen by the screen if not set (`Large` from 1200×900) |
 | `TABLECOLOR=RRGGBB` | colour of the table (also `#RRGGBB`, `$RRGGBB` or three digits `RGB`), default `006A2A` |
 | `PUBSCREEN=<name>` | public screen, default the default one |
 | `LEFT=`, `TOP=` | window position |

@@ -17,9 +17,10 @@ ILBM files are written with an own encoder (ByteRun1), so no Python
 packages are needed. With Pillow installed, --preview also writes PNG
 previews (pixel aspect applied) next to the pictures.
 
-Sets: HiRes (40x56, square pixels) and LoRes (40x28, for screens with
-pixels of half height such as 640x256). Further sizes are one line in
-SETS below.
+Sets: HiRes (40x56, square pixels), LoRes (40x28, for screens with
+pixels of half height such as 640x256) and Large (64x90, high
+resolution RTG screens: font and corners at twice the size, smooth
+suit symbols). Further sizes are one line in SETS below.
 
 Usage: tools/mkcards.py [outdir] [--preview]   (default: bin/Cards)
 """
@@ -166,8 +167,8 @@ def inside(suit, x, y):
 class Sheet:
     """The picture of one card set, colour indices row by row."""
 
-    def __init__(self, cw, ch):
-        self.cw, self.ch = cw, ch
+    def __init__(self, cw, ch, k=1):
+        self.cw, self.ch, self.k = cw, ch, k
         self.w, self.h = cw * 13, ch * 5
         self.px = [KEY] * (self.w * self.h)
 
@@ -181,28 +182,49 @@ class Sheet:
                 self.put(x, y, c)
 
     def bitmap(self, x0, y0, rows, c, flip=False):
+        """Pixel bitmap, each pixel k x k (the scale of the set)."""
+        k = self.k
         h, w = len(rows), len(rows[0])
         for y, row in enumerate(rows):
             for x, ch in enumerate(row):
                 if ch == "#":
-                    if flip:
-                        self.put(x0 + w - 1 - x, y0 + h - 1 - y, c)
-                    else:
-                        self.put(x0 + x, y0 + y, c)
+                    px, py = (w - 1 - x, h - 1 - y) if flip else (x, y)
+                    self.rect(x0 + px * k, y0 + py * k, x0 + px * k + k - 1, y0 + py * k + k - 1, c)
 
-    def shape(self, suit, x0, y0, w, h, c):
-        """Suit symbol of w x h pixels, 4x4 supersampled."""
+    def shape(self, suit, x0, y0, w, h, c, flip=False):
+        """Suit symbol of w x h pixels, 4x4 supersampled; flip: upside down."""
         for y in range(h):
             for x in range(w):
-                hits = sum(inside(suit, (x + (i + 0.5) / 4) / w, (y + (j + 0.5) / 4) / h)
+                hits = sum(inside(suit, (x + (i + 0.5) / 4) / w,
+                                  (1 - (y + (j + 0.5) / 4) / h) if flip else (y + (j + 0.5) / 4) / h)
                            for i in range(4) for j in range(4))
                 if hits >= 8:
                     self.put(x0 + x, y0 + y, c)
+
+    # top left corner of the bigger sets: T transparent, B border, " " inside
+    CORNER = ["TTTB", "TBB ", "TB  ", "B   "]
 
     def frame(self, x0, y0, fill, border):
         """Card outline with rounded corners (corners stay transparent)."""
         cw, ch = self.cw, self.ch
         x1, y1 = x0 + cw - 1, y0 + ch - 1
+        if self.k > 1:
+            if fill is not None:
+                self.rect(x0 + 1, y0 + 1, x1 - 1, y1 - 1, fill)
+            for x in range(x0, x1 + 1):
+                self.put(x, y0, border)
+                self.put(x, y1, border)
+            for y in range(y0, y1 + 1):
+                self.put(x0, y, border)
+                self.put(x1, y, border)
+            for dy, row in enumerate(self.CORNER):
+                for dx, t in enumerate(row):
+                    for x, y in ((x0 + dx, y0 + dy), (x1 - dx, y0 + dy), (x0 + dx, y1 - dy), (x1 - dx, y1 - dy)):
+                        if t == "T":
+                            self.put(x, y, KEY)
+                        elif t == "B":
+                            self.put(x, y, border)
+            return
         if fill is not None:
             self.rect(x0 + 1, y0 + 1, x1 - 1, y1 - 1, fill)
         for x in range(x0 + 2, x1 - 1):
@@ -219,30 +241,35 @@ class Sheet:
             self.put(cx, cy + dy, border)
 
 
-def draw_face(s, col, row, suit, rank):
-    cw, ch = s.cw, s.ch
+def draw_face(s, col, row, suit, rank, big):
+    """big: (width, height, frame margin x, frame margin y) of the centre symbol"""
+    cw, ch, k = s.cw, s.ch, s.k
     x0, y0 = col * cw, row * ch
     half = ch < cw                  # pixels of half height
     colour = SUIT_COLOUR[suit]
     s.frame(x0, y0, WHITE, BLACK)
     glyph = FONT[rank]
-    small = SMALL[3 if half else 5][suit]
-    gy = 2
-    sy = gy + 8
-    s.bitmap(x0 + 3, y0 + gy, glyph, colour)
-    s.bitmap(x0 + 3, y0 + sy, small, colour)
+    gw = len(glyph[0]) * k
+    m, gy = 3 * k, 2 * k
+    sy = gy + 8 * k
+    s.bitmap(x0 + m, y0 + gy, glyph, colour)
     # the same index upside down in the opposite corner
-    gw = len(glyph[0])
-    s.bitmap(x0 + cw - 3 - gw, y0 + ch - gy - 7, glyph, colour, flip=True)
-    s.bitmap(x0 + cw - 3 - 5, y0 + ch - sy - len(small), small, colour, flip=True)
+    s.bitmap(x0 + cw - m - gw, y0 + ch - gy - 7 * k, glyph, colour, flip=True)
+    if k == 1:
+        small = SMALL[3 if half else 5][suit]
+        s.bitmap(x0 + m, y0 + sy, small, colour)
+        s.bitmap(x0 + cw - m - 5, y0 + ch - sy - len(small), small, colour, flip=True)
+    else:
+        n = 5 * k
+        s.shape(suit, x0 + m, y0 + sy, n, n, colour)
+        s.shape(suit, x0 + cw - m - n, y0 + ch - sy - n, n, n, colour, flip=True)
     # centre: big symbol, court cards in a gold frame
-    bw = 18
-    bh = 9 if half else 20
-    bx = x0 + (cw - bw) // 2 + 1
+    bw, bh, mx, my = big
+    bx = x0 + (cw - bw) // 2 + (1 if k == 1 else 0)
     by = y0 + (ch - bh) // 2
     if rank in ("J", "Q", "K"):
-        fx0, fy0 = bx - 3, by - (2 if half else 4)
-        fx1, fy1 = bx + bw + 2, by + bh - 1 + (2 if half else 4)
+        fx0, fy0 = bx - mx, by - my
+        fx1, fy1 = bx + bw - 1 + mx, by + bh - 1 + my
         s.rect(fx0, fy0, fx1, fy1, GOLD)
         for x in range(fx0, fx1 + 1):
             s.put(x, fy0, BLACK)
@@ -254,47 +281,50 @@ def draw_face(s, col, row, suit, rank):
 
 
 def draw_back(s, col, row):
-    cw, ch = s.cw, s.ch
+    cw, ch, k = s.cw, s.ch, s.k
     x0, y0 = col * cw, row * ch
     half = ch < cw
     s.frame(x0, y0, WHITE, BLACK)
-    s.rect(x0 + 3, y0 + 2 if half else y0 + 3, x0 + cw - 4, y0 + ch - (3 if half else 4), BLUE)
-    for y in range(y0 + (2 if half else 3), y0 + ch - (2 if half else 3)):
-        for x in range(x0 + 3, x0 + cw - 3):
+    mx, my = 3 * k, (2 if half else 3) * k
+    step = 6 if k == 1 else 8
+    s.rect(x0 + mx, y0 + my, x0 + cw - 1 - mx, y0 + ch - 1 - my, BLUE)
+    for y in range(y0 + my, y0 + ch - my):
+        for x in range(x0 + mx, x0 + cw - mx):
             yy = (y - y0) * (2 if half else 1)
-            if (x - x0 + yy) % 6 == 0 or (x - x0 - yy) % 6 == 0:
+            if (x - x0 + yy) % step == 0 or (x - x0 - yy) % step == 0:
                 s.put(x, y, LBLUE)
 
 
 def draw_marker(s, col, row, kind):
-    cw, ch = s.cw, s.ch
+    cw, ch, k = s.cw, s.ch, s.k
     x0, y0 = col * cw, row * ch
     half = ch < cw
     s.frame(x0, y0, None, GREY)
     cx, cy = x0 + cw // 2, y0 + ch // 2
     if kind == "foundation":
-        s.bitmap(cx - 2, cy - 3, FONT["A"], GREY)
+        s.bitmap(cx - 2 * k - k // 2, cy - 3 * k - k // 2, FONT["A"], GREY)
     elif kind == "redeal":
         # a ring
-        r = 8
+        r = 8 * k
         for y in range(-r, r + 1):
             for x in range(-r, r + 1):
                 d = x * x + (y * (2 if half else 1)) ** 2
-                if (r - 2) ** 2 <= d <= r * r and (y * (2 if half else 1)) % 1 == 0:
+                if (r - 2 * k) ** 2 <= d <= r * r:
                     s.put(cx + x, cy + y, GREY)
     elif kind == "empty":
-        r = 7
+        r = 7 * k
         for i in range(-r, r + 1):
             y = i // 2 if half else i
-            s.put(cx + i, cy + y, GREY)
-            s.put(cx + i, cy - y, GREY)
+            for t in range(k):
+                s.put(cx + i + t, cy + y, GREY)
+                s.put(cx + i + t, cy - y, GREY)
 
 
-def make_set(cw, ch):
-    s = Sheet(cw, ch)
+def make_set(cw, ch, k, big):
+    s = Sheet(cw, ch, k)
     for row, suit in enumerate(SUITS):
         for col, rank in enumerate(RANKS):
-            draw_face(s, col, row, suit, rank)
+            draw_face(s, col, row, suit, rank, big)
     draw_back(s, 0, 4)
     draw_marker(s, 1, 4, "slot")
     draw_marker(s, 2, 4, "foundation")
@@ -303,10 +333,12 @@ def make_set(cw, ch):
     return s
 
 
-# name, card width, card height, pixel aspect (x, y) for BMHD
+# name, card width, card height, pixel aspect (x, y) for BMHD, scale of
+# font and corners, centre symbol (width, height, frame margins x and y)
 SETS = [
-    ("HiRes", 40, 56, (44, 44)),
-    ("LoRes", 40, 28, (22, 44)),
+    ("HiRes", 40, 56, (44, 44), 1, (18, 20, 3, 4)),
+    ("LoRes", 40, 28, (22, 44), 1, (18, 9, 3, 2)),
+    ("Large", 64, 90, (44, 44), 2, (24, 28, 3, 4)),
 ]
 
 
@@ -324,8 +356,8 @@ def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     out = args[0] if args else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "bin", "Cards")
     os.makedirs(out, exist_ok=True)
-    for name, cw, ch, aspect in SETS:
-        s = make_set(cw, ch)
+    for name, cw, ch, aspect, k, big in SETS:
+        s = make_set(cw, ch, k, big)
         write_ilbm(os.path.join(out, name + ".iff"), s.w, s.h, PALETTE, s.px, aspect, transparent=KEY)
         if "--preview" in sys.argv:
             preview(os.path.join(out, name + ".png"), s, aspect)
