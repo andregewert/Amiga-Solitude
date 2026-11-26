@@ -92,6 +92,19 @@ static APTR visual;                         /**< gadtools visual info */
 static struct Menu *menu;                   /**< the menu strip */
 static char status[96];                     /**< right text of the status bar */
 static char cardpath[PATHLEN];              /**< file of the card set in use */
+
+/*
+ * The play clock runs from the first move until the game is won. It is
+ * advanced by IDCMP_INTUITICKS, which only the active window gets, and a
+ * gap of more than a second between two ticks counts as a pause: so the
+ * clock stands still while the window is inactive, a requester or the
+ * colour window is open or a menu is shown, with no further bookkeeping.
+ */
+static ULONG clock_secs;                    /**< time played, seconds */
+static ULONG clock_micros;                  /**< and microseconds */
+static ULONG clock_last_s;                  /**< time of the last tick, seconds */
+static ULONG clock_last_us;                 /**< and microseconds */
+static BOOL clock_running;                  /**< the clock runs */
 /** @} */
 
 /**
@@ -258,16 +271,90 @@ static ULONG new_seed(void)
 }
 
 /**
- * @brief Show the game, the moves and the redeals left in the status bar.
+ * @brief Stop the clock and set it to zero (a new deal).
+ */
+static void clock_reset(void)
+{
+    clock_secs = clock_micros = 0;
+    clock_running = FALSE;
+}
+
+/**
+ * @brief Advance the running clock to now.
+ *
+ * Gaps of more than a second since the last call are not counted (see
+ * the comment at clock_secs).
+ *
+ * @return TRUE if the whole seconds changed.
+ */
+static BOOL clock_update(void)
+{
+    ULONG s, us, old = clock_secs;
+    if (!clock_running) return FALSE;
+    CurrentTime(&s, &us);
+    if (s > clock_last_s + 1 || s < clock_last_s ||
+        (s == clock_last_s + 1 && us >= clock_last_us) || (s == clock_last_s && us < clock_last_us)) {
+        /* a pause, or the system time was set */
+    } else {
+        clock_micros += s > clock_last_s ? us + 1000000 - clock_last_us : us - clock_last_us;
+        if (clock_micros >= 1000000) {
+            clock_micros -= 1000000;
+            clock_secs++;
+        }
+    }
+    clock_last_s = s;
+    clock_last_us = us;
+    return clock_secs != old;
+}
+
+/**
+ * @brief Start the clock, if it does not run yet.
+ */
+static void clock_start(void)
+{
+    if (clock_running) return;
+    CurrentTime(&clock_last_s, &clock_last_us);
+    clock_running = TRUE;
+}
+
+/**
+ * @brief Write the time played as m:ss, or h:mm:ss from an hour on.
+ * @param[out] out The text, at least 12 bytes.
+ */
+static void clock_text(char *out)
+{
+    ULONG t = clock_secs, part[3];
+    int i, n = 0;
+    part[0] = t / 3600;
+    part[1] = t / 60 % 60;
+    part[2] = t % 60;
+    for (i = part[0] ? 0 : 1; i < 3; i++) {
+        ULONG v = part[i];
+        if (n) out[n++] = ':';
+        if (n || v >= 10) {
+            if (v >= 100) v %= 100;  /* more than 99 hours: never mind */
+            out[n++] = '0' + v / 10;
+        }
+        out[n++] = '0' + v % 10;
+    }
+    out[n] = 0;
+}
+
+/**
+ * @brief Show the game, the moves, the redeals left and the time played
+ *        in the status bar.
  */
 static void update_status(void)
 {
-    LONG args[2];
+    LONG args[3];
+    char time[12];
     int i, limited = 0;
     for (i = 0; i < rules.npiles; i++)
         if (rules.piles[i].type == PT_STOCK && rules.piles[i].redeals != REDEALS_UNLIMITED) limited = 1;
+    clock_text(time);
     args[0] = game.moves;
-    args[1] = game_redeals_left(&game);
+    args[1] = limited ? game_redeals_left(&game) : (LONG)time;
+    args[2] = (LONG)time;
     str_format(status, sizeof(status), S(limited ? MSG_STATUS_REDEALS : MSG_STATUS), args);
     view_status(&view, rules.name, status);
 }
@@ -342,6 +429,7 @@ static BOOL make_menu(void)
 static void deal(ULONG seed)
 {
     game_deal(&game, &rules, seed);
+    clock_reset();
     view_reset(&view);
     update_status();
     view_redraw(&view);
@@ -370,6 +458,7 @@ static void select_game(int index)
     curgame = index;
     strcpy(set.game, games[index].name);
     game_deal(&game, &rules, new_seed());
+    clock_reset();
     view_set_game(&view, &game, &cards);
     update_status();
     check_item(1, ngames, curgame);
@@ -502,16 +591,25 @@ static void choose_colour(void)
 }
 
 /**
- * @brief After a change of the game: title, and the requester when won.
+ * @brief After a change of the game: start or stop the clock, status bar,
+ *        and the requester when won.
  */
 static void after_move(void)
 {
+    BOOL won = game_won(&game);
+    if (won) {
+        clock_update();
+        clock_running = FALSE;
+    } else if (game.moves > 0)
+        clock_start();
     update_status();
-    if (game_won(&game)) {
+    if (won) {
         struct EasyStruct es = { sizeof(struct EasyStruct), 0, (UBYTE *)APPNAME, NULL, NULL };
+        char time[12];
+        clock_text(time);
         es.es_TextFormat = (UBYTE *)S(MSG_WON);
         es.es_GadgetFormat = (UBYTE *)S(MSG_WON_GADGETS);
-        if (EasyRequest(view.win, &es, NULL, (ULONG)rules.name, (ULONG)game.moves) == 1)
+        if (EasyRequest(view.win, &es, NULL, (ULONG)rules.name, (ULONG)game.moves, (ULONG)time) == 1)
             deal(new_seed());
     }
 }
@@ -711,6 +809,9 @@ static void run(void)
                 break;
             case IDCMP_REFRESHWINDOW:
                 view_refresh(&view);
+                break;
+            case IDCMP_INTUITICKS:
+                if (clock_update()) update_status();
                 break;
             case IDCMP_MENUPICK:
                 while (code != MENUNULL && !done) {

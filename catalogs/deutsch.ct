@@ -49,20 +49,20 @@ Kartensatz laden...
 ; Load card set...
 ;
 MSG_STATUS
-Züge: %ld
-; Moves: %ld
+Züge: %ld    Zeit: %s
+; Moves: %ld    Time: %s
 ;
 MSG_STATUS_REDEALS
-Züge: %ld    Neu geben: %ld
-; Moves: %ld    Redeals: %ld
+Züge: %ld    Neu geben: %ld    Zeit: %s
+; Moves: %ld    Redeals: %ld    Time: %s
 ;
 MSG_OK
 OK
 ; OK
 ;
 MSG_WON
-Herzlichen Glückwunsch, gewonnen!\n\n%s in %ld Zügen.
-; Congratulations, you won!\n\n%s in %ld moves.
+Herzlichen Glückwunsch, gewonnen!\n\n%s in %ld Zügen, Zeit %s.
+; Congratulations, you won!\n\n%s in %ld moves, time %s.
 ;
 MSG_WON_GADGETS
 Neues Spiel|Schließen

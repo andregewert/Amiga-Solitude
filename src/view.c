@@ -506,7 +506,8 @@ BOOL view_open(struct GameView *v, struct Screen *scr, struct Game *g, struct Ca
                             WA_Activate, TRUE,
                             WA_NewLookMenus, TRUE,
                             WA_IDCMP, IDCMP_CLOSEWINDOW | IDCMP_MOUSEBUTTONS | IDCMP_MOUSEMOVE |
-                                      IDCMP_NEWSIZE | IDCMP_REFRESHWINDOW | IDCMP_MENUPICK,
+                                      IDCMP_NEWSIZE | IDCMP_REFRESHWINDOW | IDCMP_MENUPICK |
+                                      IDCMP_INTUITICKS,
                             TAG_END);
     if (!v->win) return FALSE;
     v->dri = GetScreenDrawInfo(scr);

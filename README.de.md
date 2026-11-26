@@ -9,7 +9,7 @@ Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 - Fenster in der Größe veränderbar: mehr Platz heißt breitere Abstände und längere Fächer,
   die Karten werden nicht skaliert
 - Ziehen und Ablegen mit Markierung des Ziels, Klick-Klick, Doppelklick legt auf die Ablage, Rückgängig über bis zu 500 Züge
-- Statuszeile mit Spiel, Zügen und verbleibendem Neugeben
+- Statuszeile mit Spiel, Zügen, verbleibendem Neugeben und Spielzeit (pausiert, solange das Fenster inaktiv ist)
 - Läuft auf jedem öffentlichen Bildschirm, auch RTG; Deutsch und Englisch
 
 ## Voraussetzungen

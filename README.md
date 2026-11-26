@@ -8,7 +8,7 @@ Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
   screen's palette; three sets come along (HiRes for square pixels, LoRes for 640×256, Large for big RTG screens)
 - Resizable window: more room means wider gaps and longer fans, the cards are not scaled
 - Drag and drop with the target marked, click-click, double click to the foundation, undo of up to 500 moves
-- Status bar with game, moves and redeals left
+- Status bar with game, moves, redeals left and time played (pauses while the window is inactive)
 - Runs on any public screen, RTG included; English and German
 
 ## Requirements
