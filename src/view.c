@@ -8,7 +8,8 @@
  * "scene" holds the table without them and "work" what is shown: each
  * pointer move copies the area of the old and new position from scene
  * to work, draws the dragged cards into work and blits that area to the
- * window. Both bitmaps carry a layer, which clips all drawing to them.
+ * window. Both bitmaps carry a layer, which clips all drawing to them;
+ * each layer needs a Layer_Info of its own (see alloc_buffers()).
  *
  * Mouse: a press on a card that may be taken starts a drag after the
  * pointer moved a few pixels; otherwise the release is a click. A click
@@ -165,11 +166,15 @@ static BOOL alloc_buffers(struct GameView *v)
     if (h < 1) h = 1;
     if (v->scene && w == v->bw && h == v->bh) return TRUE;
     free_buffers(v);
-    if (!v->li && !(v->li = NewLayerInfo())) return FALSE;
+    /* one Layer_Info per bitmap: layers of one Layer_Info share a display,
+     * so the layer on work would hide the one on scene completely, and a
+     * LAYERSIMPLE layer drops all drawing in its hidden parts            */
+    if (!v->sli && !(v->sli = NewLayerInfo())) return FALSE;
+    if (!v->wli && !(v->wli = NewLayerInfo())) return FALSE;
     if (!(v->scene = AllocBitMap(w, h, depth, BMF_MINPLANES, friend)) ||
         !(v->work = AllocBitMap(w, h, depth, BMF_MINPLANES, friend)) ||
-        !(v->slayer = CreateUpfrontLayer(v->li, v->scene, 0, 0, w - 1, h - 1, LAYERSIMPLE, NULL)) ||
-        !(v->wlayer = CreateUpfrontLayer(v->li, v->work, 0, 0, w - 1, h - 1, LAYERSIMPLE, NULL))) {
+        !(v->slayer = CreateUpfrontLayer(v->sli, v->scene, 0, 0, w - 1, h - 1, LAYERSIMPLE, NULL)) ||
+        !(v->wlayer = CreateUpfrontLayer(v->wli, v->work, 0, 0, w - 1, h - 1, LAYERSIMPLE, NULL))) {
         free_buffers(v);
         return FALSE;
     }
@@ -387,8 +392,9 @@ BOOL view_open(struct GameView *v, struct Screen *scr, struct Game *g, struct Ca
 void view_close(struct GameView *v)
 {
     free_buffers(v);
-    if (v->li) DisposeLayerInfo(v->li);
-    v->li = NULL;
+    if (v->sli) DisposeLayerInfo(v->sli);
+    if (v->wli) DisposeLayerInfo(v->wli);
+    v->sli = v->wli = NULL;
     if (v->win) {
         ClearMenuStrip(v->win);
         CloseWindow(v->win);

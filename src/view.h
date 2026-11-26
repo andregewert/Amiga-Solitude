@@ -23,7 +23,8 @@ struct GameView {
     struct Layout lay;              /**< positions for the current size */
     struct BitMap *scene;           /**< the table without dragged cards */
     struct BitMap *work;            /**< what the window shows */
-    struct Layer_Info *li;          /**< layers of the buffers (they clip the drawing) */
+    struct Layer_Info *sli;         /**< layer info of scene (its layer clips the drawing) */
+    struct Layer_Info *wli;         /**< layer info of work; one per bitmap, see view.c */
     struct Layer *slayer;           /**< layer on scene */
     struct Layer *wlayer;           /**< layer on work */
     WORD bw;                        /**< buffer width */
