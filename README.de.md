@@ -33,11 +33,12 @@ Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 |---|---|
 | `GAME=<Name>` | Spiel beim Start (Datei in `Rules/` ohne `.rules`), Vorgabe `Klondike` |
 | `CARDS=<Name>` | Kartensatz (Datei in `Cards/` ohne Endung); ohne Angabe nach dem Bildschirm |
-| `TABLECOLOR=RRGGBB` | Farbe des Tisches, Vorgabe `006A2A` |
+| `TABLECOLOR=RRGGBB` | Farbe des Tisches (auch `#RRGGBB`, `$RRGGBB` oder drei Stellen `RGB`), Vorgabe `006A2A` |
 | `PUBSCREEN=<Name>` | öffentlicher Bildschirm, Vorgabe der Standard-Bildschirm |
 | `LEFT=`, `TOP=` | Fensterposition |
+| `WIDTH=`, `HEIGHT=` | Größe der Spielfläche (Fensterinneres), innerhalb der Grenzen des Spiels |
 
-*Projekt → Einstellungen speichern* schreibt Spiel, Kartensatz und Fensterposition ins Icon.
+*Projekt → Einstellungen speichern* schreibt Spiel, Kartensatz, Tischfarbe, Fensterposition und -größe ins Icon.
 Aus der Shell: `Solitaire [GAME] [CARDS=<Name>] [PUBSCREEN=<Name>]`.
 
 ## Regeldateien

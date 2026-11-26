@@ -54,8 +54,14 @@ void view_pens(struct GameView *v, struct Screen *scr, ULONG table)
 {
     struct ColorMap *cm = scr->ViewPort.ColorMap;
     v->scr = scr;
+    /* the exact colour if a free pen is left, else the nearest one: with
+     * PRECISION_IMAGE alone, a colour close to one already on the screen
+     * gets that pen instead of a new one                                */
     v->tablepen = ObtainBestPen(cm, c32(table >> 16), c32(table >> 8), c32(table),
-                                OBP_Precision, PRECISION_IMAGE, TAG_END);
+                                OBP_Precision, PRECISION_EXACT, OBP_FailIfBad, TRUE, TAG_END);
+    if (v->tablepen == -1)
+        v->tablepen = ObtainBestPen(cm, c32(table >> 16), c32(table >> 8), c32(table),
+                                    OBP_Precision, PRECISION_IMAGE, TAG_END);
     v->own_table = v->tablepen != -1;
     if (!v->own_table) v->tablepen = 0;
     v->selpen = ObtainBestPen(cm, c32(255), c32(204), c32(0), OBP_Precision, PRECISION_GUI, TAG_END);
@@ -332,7 +338,7 @@ void view_reset(struct GameView *v)
 }
 
 BOOL view_open(struct GameView *v, struct Screen *scr, struct Game *g, struct CardSet *cs,
-               ULONG table, WORD left, WORD top, struct Menu *menu)
+               WORD left, WORD top, WORD width, WORD height, struct Menu *menu)
 {
     int prefw, prefh;
     WORD w, h, maxh;
@@ -346,8 +352,9 @@ BOOL view_open(struct GameView *v, struct Screen *scr, struct Game *g, struct Ca
     v->cs = cs;
     view_reset(v);
     compute_limits(v, g, cs, &prefw, &prefh);
-    w = prefw;
-    h = prefh;
+    w = width > 0 ? width : prefw;
+    h = height > 0 ? height : prefh;
+    if (w > v->maxw) w = v->maxw;
     maxh = scr->Height - scr->BarHeight - 1 - border_h(v);
     if (w > scr->Width - border_w(v)) w = scr->Width - border_w(v);
     if (h > maxh) h = maxh;

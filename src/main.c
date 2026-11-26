@@ -421,6 +421,8 @@ static BOOL command(ULONG cmd)
     case CMD_SAVE:
         set.left = view.win->LeftEdge;
         set.top = view.win->TopEdge;
+        set.width = view.bw;
+        set.height = view.bh;
         if (!settings_save(&set, (CONST_STRPTR)iconname))
             message(MSG_ERR_SAVE, (ULONG)iconname, 0);
         break;
@@ -524,7 +526,7 @@ static BOOL start(void)
         return FALSE;
     }
     if (!(visual = GetVisualInfo(screen, TAG_END)) || !make_menu()) return FALSE;
-    if (!view_open(&view, screen, &game, &cards, set.table, set.left, set.top, menu)) {
+    if (!view_open(&view, screen, &game, &cards, set.left, set.top, set.width, set.height, menu)) {
         message(MSG_ERR_WINDOW, 0, 0);
         return FALSE;
     }

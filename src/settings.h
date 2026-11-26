@@ -22,6 +22,8 @@ struct Settings {
     ULONG table;            /**< TABLECOLOR: colour of the table, 0xRRGGBB */
     WORD left;              /**< LEFT: window position, -1: centred */
     WORD top;               /**< TOP: window position, -1: centred */
+    WORD width;             /**< WIDTH: table width (inner window size), 0: preferred */
+    WORD height;            /**< HEIGHT: table height, 0: preferred */
 };
 
 /**

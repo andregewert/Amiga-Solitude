@@ -23,7 +23,8 @@
 #include "solitaire.h"
 
 /** Our keys, also used to recognise our tool types when writing. */
-static const char *const keys[] = { "GAME", "CARDS", "PUBSCREEN", "TABLECOLOR", "LEFT", "TOP", NULL };
+static const char *const keys[] = { "GAME", "CARDS", "PUBSCREEN", "TABLECOLOR", "LEFT", "TOP",
+                                     "WIDTH", "HEIGHT", NULL };
 
 void settings_default(struct Settings *s)
 {
@@ -46,22 +47,31 @@ static void copy_str(char *dst, ULONG size, CONST_STRPTR src)
 }
 
 /**
- * @brief Parse "RRGGBB" or "#RRGGBB".
+ * @brief Parse a colour: "RRGGBB" or "RGB" (12 bits, as in the Amiga
+ *        palette), each optionally after "#", "$" or "0x"; blanks around
+ *        it are allowed.
  * @param v The text.
- * @param[out] rgb The colour.
+ * @param[out] rgb The colour, 0xRRGGBB.
  * @return TRUE if valid.
  */
 static BOOL parse_colour(CONST_STRPTR v, ULONG *rgb)
 {
     ULONG c = 0;
-    int i;
-    if (*v == '#') v++;
-    for (i = 0; i < 6; i++) {
-        char d = v[i] | 0x20;
-        if (v[i] >= '0' && v[i] <= '9') c = c << 4 | (v[i] - '0');
+    int n = 0;
+    while (*v == ' ') v++;
+    if (*v == '#' || *v == '$') v++;
+    else if (v[0] == '0' && (v[1] | 0x20) == 'x') v += 2;
+    for (; *v && *v != ' '; v++, n++) {
+        char d = *v | 0x20;
+        if (n == 6) return FALSE;
+        if (*v >= '0' && *v <= '9') c = c << 4 | (*v - '0');
         else if (d >= 'a' && d <= 'f') c = c << 4 | (d - 'a' + 10);
         else return FALSE;
     }
+    while (*v == ' ') v++;
+    if (*v) return FALSE;
+    if (n == 3) c = (c & 0xf00) * 0x1100 | (c & 0x0f0) * 0x110 | (c & 0x00f) * 0x11;
+    else if (n != 6) return FALSE;
     *rgb = c;
     return TRUE;
 }
@@ -82,6 +92,8 @@ BOOL settings_load(struct Settings *s, CONST_STRPTR icon)
         if ((v = FindToolType(tt, (STRPTR)"TABLECOLOR"))) parse_colour(v, &s->table);
         if ((v = FindToolType(tt, (STRPTR)"LEFT")) && StrToLong(v, &n) > 0 && n >= 0) s->left = n;
         if ((v = FindToolType(tt, (STRPTR)"TOP")) && StrToLong(v, &n) > 0 && n >= 0) s->top = n;
+        if ((v = FindToolType(tt, (STRPTR)"WIDTH")) && StrToLong(v, &n) > 0 && n > 0 && n < 0x7fff) s->width = n;
+        if ((v = FindToolType(tt, (STRPTR)"HEIGHT")) && StrToLong(v, &n) > 0 && n > 0 && n < 0x7fff) s->height = n;
     }
     FreeDiskObject(dob);
     return TRUE;
@@ -118,7 +130,7 @@ static void entry(char *buf, const char *key, const char *value)
 
 BOOL settings_save(const struct Settings *s, CONST_STRPTR icon)
 {
-    enum { ENTRY = NAMELEN + 16, OWN = 6 };
+    enum { ENTRY = NAMELEN + 16, OWN = 8 };
     struct DiskObject *dob;
     STRPTR *old, *tt;
     char *mine;
@@ -149,6 +161,14 @@ BOOL settings_save(const struct Settings *s, CONST_STRPTR icon)
         args[0] = s->top;
         str_format(num, sizeof(num), "%ld", args);
         entry(mine + k * ENTRY, "TOP", num), tt[k] = (STRPTR)(mine + k * ENTRY), k++;
+    }
+    if (s->width > 0 && s->height > 0) {
+        args[0] = s->width;
+        str_format(num, sizeof(num), "%ld", args);
+        entry(mine + k * ENTRY, "WIDTH", num), tt[k] = (STRPTR)(mine + k * ENTRY), k++;
+        args[0] = s->height;
+        str_format(num, sizeof(num), "%ld", args);
+        entry(mine + k * ENTRY, "HEIGHT", num), tt[k] = (STRPTR)(mine + k * ENTRY), k++;
     }
     for (i = 0; i < nold; i++)
         if (!ours((const char *)old[i])) tt[k++] = old[i];

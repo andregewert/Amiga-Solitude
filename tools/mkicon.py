@@ -19,6 +19,8 @@ TOOLTYPES = (
     "(CARDS=HiRes)",
     "(TABLECOLOR=006A2A)",
     "(PUBSCREEN=Workbench)",
+    "(WIDTH=480)",
+    "(HEIGHT=360)",
 )
 
 

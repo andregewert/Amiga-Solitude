@@ -63,14 +63,16 @@ struct GameView {
  * @param scr The screen.
  * @param g The game.
  * @param cs The card set.
- * @param table Colour of the table, 0xRRGGBB.
  * @param left Window position, -1: centred.
  * @param top Window position, -1: centred.
+ * @param width Table width (inner window width), 0: preferred; kept
+ *        within the size limits and the screen.
+ * @param height Table height, 0: preferred.
  * @param menu The menu strip or NULL.
  * @return TRUE on success.
  */
 BOOL view_open(struct GameView *v, struct Screen *scr, struct Game *g, struct CardSet *cs,
-               ULONG table, WORD left, WORD top, struct Menu *menu);
+               WORD left, WORD top, WORD width, WORD height, struct Menu *menu);
 
 /**
  * @brief Close the window and free the buffers.

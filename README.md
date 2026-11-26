@@ -32,11 +32,12 @@ Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
 |---|---|
 | `GAME=<name>` | game at start (file in `Rules/` without `.rules`), default `Klondike` |
 | `CARDS=<name>` | card set (file in `Cards/` without extension); chosen by the screen if not set |
-| `TABLECOLOR=RRGGBB` | colour of the table, default `006A2A` |
+| `TABLECOLOR=RRGGBB` | colour of the table (also `#RRGGBB`, `$RRGGBB` or three digits `RGB`), default `006A2A` |
 | `PUBSCREEN=<name>` | public screen, default the default one |
 | `LEFT=`, `TOP=` | window position |
+| `WIDTH=`, `HEIGHT=` | size of the table (inside of the window), within the limits of the game |
 
-*Project → Save settings* writes game, card set and window position into the icon.
+*Project → Save settings* writes game, card set, table colour, window position and size into the icon.
 From the Shell: `Solitaire [GAME] [CARDS=<name>] [PUBSCREEN=<name>]`.
 
 ## Rule files
