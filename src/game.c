@@ -1,0 +1,557 @@
+/**
+ * @file game.c
+ * @brief Dealing, moves, undo and the three engines (plain ANSI C).
+ *
+ * Tableau: cards are built on piles by the rules of the target pile and
+ * end on the foundations. Pairs: two playable cards whose ranks give the
+ * sum go to the discard pile (the first foundation); a pyramid place is
+ * playable when both places lying on it are empty. Gaps: a card goes into
+ * a gap if it follows the card left of the gap in the same suit; the
+ * first column takes the rank "First"; the stock reshuffles.
+ *
+ * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
+ * Released under the MIT License, see LICENSE.
+ */
+#include <stdlib.h>
+#include <string.h>
+
+#include "game.h"
+
+/** Most undo steps kept; older ones are dropped. */
+#define MAXUNDO 500
+
+/**
+ * @brief Next random number (xorshift32).
+ * @param g The game.
+ * @param n Upper limit.
+ * @return A number from 0 to n-1.
+ */
+static unsigned long rnd(struct Game *g, unsigned long n)
+{
+    unsigned long x = g->rng;
+    x ^= (x << 13) & 0xffffffffUL;
+    x ^= x >> 17;
+    x ^= (x << 5) & 0xffffffffUL;
+    g->rng = x;
+    return x % n;
+}
+
+/**
+ * @brief Shuffle cards (Fisher-Yates).
+ * @param g The game (random numbers).
+ * @param c The cards.
+ * @param n Their number.
+ */
+static void shuffle(struct Game *g, unsigned char *c, int n)
+{
+    int i;
+    for (i = n - 1; i > 0; i--) {
+        int j = (int)rnd(g, (unsigned long)i + 1);
+        unsigned char t = c[i];
+        c[i] = c[j];
+        c[j] = t;
+    }
+}
+
+/**
+ * @brief Index of the first pile of a type.
+ * @param g The game.
+ * @param type The #PileType.
+ * @return The pile or -1.
+ */
+static int first_of(const struct Game *g, int type)
+{
+    int i;
+    for (i = 0; i < g->r->npiles; i++)
+        if (g->r->piles[i].type == type) return i;
+    return -1;
+}
+
+/**
+ * @brief Top card of a pile.
+ * @param g The game.
+ * @param pile The pile.
+ * @return The card or 0.
+ */
+static unsigned char top(const struct Game *g, int pile)
+{
+    const struct Pile *p = &g->p[pile];
+    return p->n ? p->c[p->n - 1] : 0;
+}
+
+void game_init(struct Game *g)
+{
+    memset(g, 0, sizeof(*g));
+}
+
+void game_free(struct Game *g)
+{
+    free(g->undo);
+    g->undo = NULL;
+    g->nundo = g->maxundo = 0;
+}
+
+/*****************************************************************************/
+/* undo                                                                      */
+
+/**
+ * @brief Save the current state as an undo step.
+ * @param g The game.
+ */
+static void save(struct Game *g)
+{
+    struct Snapshot *s;
+    int i, k = 0;
+
+    if (g->nundo == g->maxundo) {
+        if (g->maxundo >= MAXUNDO) {
+            memmove(g->undo, g->undo + 1, (g->nundo - 1) * sizeof(*g->undo));
+            g->nundo--;
+        } else {
+            int m = g->maxundo ? g->maxundo * 2 : 32;
+            struct Snapshot *u;
+            if (m > MAXUNDO) m = MAXUNDO;
+            if (!(u = realloc(g->undo, m * sizeof(*u)))) return;    /* no undo then */
+            g->undo = u;
+            g->maxundo = m;
+        }
+    }
+    s = &g->undo[g->nundo++];
+    for (i = 0; i < g->r->npiles; i++) {
+        s->len[i] = (unsigned char)g->p[i].n;
+        memcpy(s->cards + k, g->p[i].c, g->p[i].n);
+        k += g->p[i].n;
+    }
+    s->redeals = g->redeals;
+    s->moves = g->moves;
+}
+
+int game_undo(struct Game *g)
+{
+    struct Snapshot *s;
+    int i, k = 0;
+
+    if (!g->nundo) return 0;
+    s = &g->undo[--g->nundo];
+    for (i = 0; i < g->r->npiles; i++) {
+        g->p[i].n = s->len[i];
+        memcpy(g->p[i].c, s->cards + k, s->len[i]);
+        k += s->len[i];
+    }
+    g->redeals = s->redeals;
+    g->moves = s->moves;
+    return 1;
+}
+
+/*****************************************************************************/
+/* dealing                                                                   */
+
+void game_deal(struct Game *g, const struct Rules *r, unsigned long seed)
+{
+    unsigned char deck[MAXCARDS];
+    int n = 0, i, k, s, rk;
+
+    g->r = r;
+    g->seed = seed ? seed : 1;
+    g->rng = g->seed;
+    g->redeals = g->moves = 0;
+    g->nundo = 0;
+    memset(g->p, 0, sizeof(g->p));
+
+    for (k = 0; k < r->decks; k++)
+        for (s = 0; s < 4; s++)
+            for (rk = 1; rk <= 13; rk++) deck[n++] = CARD_MAKE(s, rk);
+    /* a few rounds of warming up, small seeds give poor first numbers */
+    for (i = 0; i < 8; i++) rnd(g, 2);
+    shuffle(g, deck, n);
+
+    k = 0;
+    for (i = 0; i < r->npiles; i++) {
+        const struct PileRule *pr = &r->piles[i];
+        struct Pile *p = &g->p[i];
+        for (s = 0; s < pr->deal_down && k < n; s++) p->c[p->n++] = deck[k++];
+        for (s = 0; s < pr->deal_up && k < n; s++) p->c[p->n++] = deck[k++] | CARD_UP;
+    }
+    for (i = 0; i < r->npiles && k < n; i++)
+        if (r->piles[i].deal_rest) {
+            struct Pile *p = &g->p[i];
+            int up = r->piles[i].type != PT_STOCK;
+            while (k < n) p->c[p->n++] = deck[k++] | (up ? CARD_UP : 0);
+        }
+
+    if (r->engine == ENG_GAPS && r->remove)
+        for (i = 0; i < r->npiles; i++)
+            if (r->piles[i].type == PT_GAP && g->p[i].n && CARD_RANK(g->p[i].c[0]) == r->remove)
+                g->p[i].n = 0;
+
+    g->total = 0;
+    for (i = 0; i < r->npiles; i++) g->total += g->p[i].n;
+}
+
+/*****************************************************************************/
+/* rules of building                                                         */
+
+/**
+ * @brief May a card lie on another by a pile's build and suit rules?
+ * @param pr The rules of the pile.
+ * @param below The card below.
+ * @param card The card put on it.
+ * @return Non-zero if so.
+ */
+static int fits(const struct PileRule *pr, unsigned char below, unsigned char card)
+{
+    int a = CARD_RANK(below), b = CARD_RANK(card);
+    switch (pr->build) {
+    case BUILD_DOWN:   if (b != a - 1) return 0; break;
+    case BUILD_UP:     if (b != a + 1) return 0; break;
+    case BUILD_UPDOWN: if (b != a - 1 && b != a + 1) return 0; break;
+    case BUILD_ANY:    break;
+    default:           return 0;
+    }
+    switch (pr->suit) {
+    case SUIT_SAME:      return CARD_SUIT(below) == CARD_SUIT(card);
+    case SUIT_ALTERNATE: return CARD_RED(below) != CARD_RED(card);
+    case SUIT_DIFFERENT: return CARD_SUIT(below) != CARD_SUIT(card);
+    default:             return 1;
+    }
+}
+
+/**
+ * @brief May count cards starting with card go on a pile (Tableau)?
+ * @param g The game.
+ * @param dst The pile.
+ * @param card The lowest card moved.
+ * @param count Number of cards moved.
+ * @return Non-zero if so.
+ */
+static int accepts(const struct Game *g, int dst, unsigned char card, int count)
+{
+    const struct PileRule *pr = &g->r->piles[dst];
+    const struct Pile *p = &g->p[dst];
+
+    if (pr->type == PT_STOCK || pr->type == PT_WASTE) return 0;
+    if (pr->max && p->n + count > pr->max) return 0;
+    if (count > 1 && pr->type == PT_FOUNDATION) return 0;
+    if (!p->n) {
+        if (pr->base == BASE_NONE) return 0;
+        return pr->base == BASE_ANY || CARD_RANK(card) == pr->base;
+    }
+    if (!(top(g, dst) & CARD_UP)) return 0;
+    return fits(pr, top(g, dst), card);
+}
+
+int game_playable(const struct Game *g, int pile)
+{
+    const struct PileRule *pr = &g->r->piles[pile];
+    if (!g->p[pile].n) return 0;
+    if (pr->type == PT_WASTE) return 1;
+    if (pr->type != PT_PYRAMID) return 0;
+    if (pr->cover[0] >= 0 && g->p[pr->cover[0]].n) return 0;
+    if (pr->cover[1] >= 0 && g->p[pr->cover[1]].n) return 0;
+    return 1;
+}
+
+int game_can_drag(const struct Game *g, int pile, int index)
+{
+    const struct PileRule *pr = &g->r->piles[pile];
+    const struct Pile *p = &g->p[pile];
+    int i;
+
+    if (index < 0 || index >= p->n || !(p->c[index] & CARD_UP)) return 0;
+    switch (g->r->engine) {
+    case ENG_PAIRS:
+        return index == p->n - 1 && game_playable(g, pile);
+    case ENG_GAPS:
+        return pr->type == PT_GAP;
+    }
+    switch (pr->move) {
+    case MOVE_TOP:
+        return index == p->n - 1;
+    case MOVE_SEQUENCE:
+        for (i = index; i < p->n - 1; i++)
+            if (!(p->c[i + 1] & CARD_UP) || !fits(pr, p->c[i], p->c[i + 1])) return 0;
+        return 1;
+    case MOVE_ANY:
+        return 1;
+    }
+    return 0;
+}
+
+/**
+ * @brief Does a card fit into a gap of the grid (Gaps)?
+ * @param g The game.
+ * @param gap The empty grid place.
+ * @param card The card.
+ * @return Non-zero if so.
+ */
+static int gap_fits(const struct Game *g, int gap, unsigned char card)
+{
+    const struct PileRule *pr = &g->r->piles[gap];
+    unsigned char left;
+    if (pr->type != PT_GAP || g->p[gap].n) return 0;
+    if (pr->col == 0) return CARD_RANK(card) == g->r->first;
+    if (!(left = top(g, gap - 1))) return 0;
+    return CARD_SUIT(left) == CARD_SUIT(card) && CARD_RANK(card) == CARD_RANK(left) + 1;
+}
+
+int game_can_drop(const struct Game *g, int src, int index, int dst)
+{
+    unsigned char card;
+
+    if (src == dst || !game_can_drag(g, src, index)) return 0;
+    card = g->p[src].c[index];
+    switch (g->r->engine) {
+    case ENG_PAIRS:
+        if (g->r->piles[dst].type == PT_FOUNDATION) return CARD_RANK(card) == g->r->sum;
+        return game_playable(g, dst) && CARD_RANK(card) + CARD_RANK(top(g, dst)) == g->r->sum;
+    case ENG_GAPS:
+        return gap_fits(g, dst, card);
+    }
+    return accepts(g, dst, card, g->p[src].n - index);
+}
+
+/**
+ * @brief Move cards from one pile to another, no checks, no undo step.
+ * @param g The game.
+ * @param src From.
+ * @param index The lowest card moved.
+ * @param dst To.
+ * @param up Turn them face up.
+ */
+static void transfer(struct Game *g, int src, int index, int dst, int up)
+{
+    struct Pile *s = &g->p[src], *d = &g->p[dst];
+    int i;
+    for (i = index; i < s->n; i++) d->c[d->n++] = s->c[i] | (up ? CARD_UP : 0);
+    s->n = index;
+}
+
+/**
+ * @brief Turn up face-down top cards where the rules say so.
+ * @param g The game.
+ */
+static void autoflip(struct Game *g)
+{
+    int i;
+    for (i = 0; i < g->r->npiles; i++) {
+        struct Pile *p = &g->p[i];
+        if (g->r->piles[i].autoflip && p->n && !(p->c[p->n - 1] & CARD_UP))
+            p->c[p->n - 1] |= CARD_UP;
+    }
+}
+
+int game_move(struct Game *g, int src, int index, int dst)
+{
+    int discard;
+
+    if (!game_can_drop(g, src, index, dst)) return 0;
+    save(g);
+    if (g->r->engine == ENG_PAIRS) {
+        if ((discard = first_of(g, PT_FOUNDATION)) < 0) discard = dst;
+        transfer(g, src, g->p[src].n - 1, discard, 1);
+        if (dst != discard) transfer(g, dst, g->p[dst].n - 1, discard, 1);
+    } else
+        transfer(g, src, index, dst, 0);
+    autoflip(g);
+    g->moves++;
+    return 1;
+}
+
+int game_find_target(const struct Game *g, int src, int index, int foundations_only)
+{
+    int pass, i;
+    for (pass = 0; pass < (foundations_only ? 1 : 2); pass++)
+        for (i = 0; i < g->r->npiles; i++) {
+            int f = g->r->piles[i].type == PT_FOUNDATION;
+            if ((pass == 0) == f && game_can_drop(g, src, index, i)) return i;
+        }
+    return -1;
+}
+
+int game_redeals_left(const struct Game *g)
+{
+    int s = first_of(g, PT_STOCK);
+    if (s < 0) return 0;
+    if (g->r->piles[s].redeals == REDEALS_UNLIMITED) return REDEALS_UNLIMITED;
+    return g->r->piles[s].redeals > g->redeals ? g->r->piles[s].redeals - g->redeals : 0;
+}
+
+/*****************************************************************************/
+/* stock                                                                     */
+
+/**
+ * @brief Gaps: keep the sequences at the start of each row, shuffle the
+ *        other cards and deal them again with one gap after each sequence.
+ * @param g The game.
+ */
+static void reshuffle(struct Game *g)
+{
+    unsigned char rest[MAXCARDS];
+    int n = 0, row, col, k;
+    int base = first_of(g, PT_GAP), cols = g->r->gridcols;
+    int keep[MAXPILES];
+
+    for (row = 0; row < g->r->gridrows; row++) {
+        int start = base + row * cols;
+        for (k = 0; k < cols; k++) {
+            unsigned char c = top(g, start + k);
+            if (!c) break;
+            if (k == 0 ? CARD_RANK(c) != g->r->first
+                       : CARD_SUIT(c) != CARD_SUIT(top(g, start)) ||
+                         CARD_RANK(c) != g->r->first + k) break;
+        }
+        keep[row] = k;
+        for (col = k; col < cols; col++) {
+            struct Pile *p = &g->p[start + col];
+            if (p->n) rest[n++] = p->c[0];
+            p->n = 0;
+        }
+    }
+    shuffle(g, rest, n);
+    k = 0;
+    for (row = 0; row < g->r->gridrows; row++)
+        for (col = keep[row] + 1; col < cols && k < n; col++) {
+            struct Pile *p = &g->p[base + row * cols + col];
+            p->c[0] = rest[k++];
+            p->n = 1;
+        }
+}
+
+/**
+ * @brief Click on the stock: deal, turn the waste over or reshuffle.
+ * @param g The game.
+ * @param stock The stock pile.
+ * @return Non-zero if something changed.
+ */
+static int stock_click(struct Game *g, int stock)
+{
+    const struct PileRule *pr = &g->r->piles[stock];
+    struct Pile *s = &g->p[stock];
+    int waste = first_of(g, PT_WASTE), i, k;
+
+    if (g->r->engine == ENG_GAPS) {
+        if (!game_redeals_left(g)) return 0;
+        save(g);
+        reshuffle(g);
+        g->redeals++;
+        g->moves++;
+        return 1;
+    }
+    if (s->n) {
+        save(g);
+        if (waste >= 0) {
+            for (k = 0; k < pr->draw && s->n; k++) transfer(g, stock, s->n - 1, waste, 1);
+        } else {
+            /* no waste: one card to every tableau pile (Spider style) */
+            for (i = 0; i < g->r->npiles && s->n; i++)
+                if (g->r->piles[i].type == PT_TABLEAU) transfer(g, stock, s->n - 1, i, 1);
+        }
+        g->moves++;
+        return 1;
+    }
+    if (waste >= 0 && g->p[waste].n && game_redeals_left(g)) {
+        struct Pile *w = &g->p[waste];
+        save(g);
+        while (w->n) s->c[s->n++] = w->c[--w->n] & ~CARD_UP;
+        g->redeals++;
+        g->moves++;
+        return 1;
+    }
+    return 0;
+}
+
+/*****************************************************************************/
+/* clicks                                                                    */
+
+/**
+ * @brief Gaps: click on a gap or a card.
+ * @param g The game.
+ * @param pile The grid place.
+ * @return Non-zero if a card moved.
+ */
+static int gaps_click(struct Game *g, int pile)
+{
+    int i;
+    if (g->p[pile].n) {
+        /* the card: into the gap it fits; a first rank prefers a gap of a
+         * row it does not already start                                  */
+        if (g->r->piles[pile].col == 0 && CARD_RANK(top(g, pile)) == g->r->first) return 0;
+        for (i = 0; i < g->r->npiles; i++)
+            if (game_can_drop(g, pile, 0, i)) return game_move(g, pile, 0, i);
+        return 0;
+    }
+    /* the gap: fetch the card that fits */
+    for (i = 0; i < g->r->npiles; i++)
+        if (g->r->piles[i].type == PT_GAP && g->p[i].n &&
+            !(g->r->piles[i].col == 0 && CARD_RANK(top(g, i)) == g->r->first) &&
+            game_can_drop(g, i, 0, pile))
+            return game_move(g, i, 0, pile);
+    return 0;
+}
+
+int game_click(struct Game *g, int pile, int index)
+{
+    const struct PileRule *pr = &g->r->piles[pile];
+    struct Pile *p = &g->p[pile];
+
+    if (pr->type == PT_STOCK) return stock_click(g, pile);
+    if (g->r->engine == ENG_GAPS && pr->type == PT_GAP) return gaps_click(g, pile);
+    if (pr->type == PT_TABLEAU && index >= 0 && index == p->n - 1 && !(p->c[index] & CARD_UP)) {
+        save(g);
+        p->c[index] |= CARD_UP;
+        g->moves++;
+        return 1;
+    }
+    return 0;
+}
+
+int game_dblclick(struct Game *g, int pile, int index)
+{
+    const struct PileRule *pr = &g->r->piles[pile];
+    int t;
+
+    if (pr->type == PT_STOCK || g->r->engine == ENG_GAPS) return game_click(g, pile, index);
+    if (index < 0 || index != g->p[pile].n - 1) return 0;
+    if (g->r->engine == ENG_PAIRS) {
+        if ((t = first_of(g, PT_FOUNDATION)) < 0) return 0;
+        return game_move(g, pile, index, t);
+    }
+    if ((t = game_find_target(g, pile, index, 1)) < 0) return game_click(g, pile, index);
+    return game_move(g, pile, index, t);
+}
+
+/*****************************************************************************/
+/* end of the game                                                           */
+
+int game_won(const struct Game *g)
+{
+    const struct Rules *r = g->r;
+    int i, n = 0, row, k;
+
+    switch (r->win) {
+    case WIN_FOUNDATIONS:
+    case WIN_ALL:
+        for (i = 0; i < r->npiles; i++)
+            if (r->piles[i].type == PT_FOUNDATION) n += g->p[i].n;
+        return n == g->total;
+    case WIN_PYRAMID:
+        for (i = 0; i < r->npiles; i++)
+            if (r->piles[i].type == PT_PYRAMID && g->p[i].n) return 0;
+        return 1;
+    case WIN_GAPS: {
+        int base = first_of(g, PT_GAP), len = 14 - r->first;
+        if (base < 0) return 0;
+        if (len > r->gridcols) len = r->gridcols;
+        for (row = 0; row < r->gridrows; row++) {
+            int start = base + row * r->gridcols;
+            unsigned char c0 = top(g, start);
+            for (k = 0; k < len; k++) {
+                unsigned char c = top(g, start + k);
+                if (!c || CARD_SUIT(c) != CARD_SUIT(c0) || CARD_RANK(c) != r->first + k) return 0;
+            }
+        }
+        return 1;
+    }
+    }
+    return 0;
+}

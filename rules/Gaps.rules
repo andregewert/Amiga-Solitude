@@ -1,0 +1,24 @@
+; Gaps (also known as Montana or Addiction)
+;
+; The aces are taken out after the deal, leaving four gaps. Move a card
+; into a gap when it is one higher and of the same suit as the card left
+; of the gap; a gap in the first column takes any two. Click a gap to
+; fill it, or a card to move it into its gap.
+; Build every row from two to king in one suit. When you are stuck,
+; click the stock: the cards not yet in sequence are shuffled and dealt
+; again, with one gap after each sequence (two times).
+
+[Game]
+Name = Gaps
+Engine = Gaps
+Remove = A
+First = 2
+
+[Grid]
+Position = 0,0
+Rows = 4
+Columns = 13
+
+[Stock]
+Position = 0,4
+Redeals = 2

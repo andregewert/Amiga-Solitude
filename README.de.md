@@ -1,0 +1,93 @@
+# Solitaire
+
+Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
+
+- Klondike (eine oder drei Karten), Pyramide und Gaps (Montana)
+- Jede Variante ist eine kleine Textdatei in `Rules/`; neue Varianten brauchen keinen neuen Code
+- Kartensätze sind einzelne Bilder in `Cards/`, geladen per Datatypes und an die Palette des
+  Bildschirms angepasst; zwei Sätze liegen bei (HiRes für quadratische Pixel, LoRes für 640×256)
+- Fenster in der Größe veränderbar: mehr Platz heißt breitere Abstände und längere Fächer,
+  die Karten werden nicht skaliert
+- Ziehen und Ablegen, Klick-Klick, Doppelklick legt auf die Ablage, Rückgängig über bis zu 500 Züge
+- Läuft auf jedem öffentlichen Bildschirm, auch RTG; Deutsch und Englisch
+
+## Voraussetzungen
+
+- AmigaOS 3.2
+- Bildschirm mit mindestens 8 Farben (besser 16 oder mehr)
+
+## Bedienung
+
+| Aktion | Wirkung |
+|---|---|
+| Karte ziehen | auf einen anderen Stapel legen (Klondike: auch eine Folge) |
+| Klick, Klick | erste Karte wählen, dann den Zielstapel bzw. die Partnerkarte anklicken |
+| Doppelklick | Klondike: auf die Ablage; Pyramide: König entfernen |
+| Klick auf den Talon | Karten aufdecken bzw. den Abwurf zurücklegen (Gaps: neu mischen) |
+| Gaps: Klick auf eine Lücke | die passende Karte rückt hinein |
+| Amiga+Z | Rückgängig |
+
+## Tooltypes
+
+| Tooltype | Bedeutung |
+|---|---|
+| `GAME=<Name>` | Spiel beim Start (Datei in `Rules/` ohne `.rules`), Vorgabe `Klondike` |
+| `CARDS=<Name>` | Kartensatz (Datei in `Cards/` ohne Endung); ohne Angabe nach dem Bildschirm |
+| `TABLECOLOR=RRGGBB` | Farbe des Tisches, Vorgabe `006A2A` |
+| `PUBSCREEN=<Name>` | öffentlicher Bildschirm, Vorgabe der Standard-Bildschirm |
+| `LEFT=`, `TOP=` | Fensterposition |
+
+*Projekt → Einstellungen speichern* schreibt Spiel, Kartensatz und Fensterposition ins Icon.
+Aus der Shell: `Solitaire [GAME] [CARDS=<Name>] [PUBSCREEN=<Name>]`.
+
+## Regeldateien
+
+Eine Regeldatei hat einen Abschnitt `[Game]` und je Stapel(-gruppe) einen Abschnitt, dessen
+Name der Stapeltyp ist: `[Stock]`, `[Waste]`, `[Foundation]`, `[Tableau]`, `[Cell]`,
+`[Pyramid]`, `[Grid]`. Positionen in Rastereinheiten (Karte plus Abstand), halbe Werte
+erlaubt. Kommentare beginnen mit `;`. Beispiele in `Rules/`.
+
+| `[Game]` | Werte |
+|---|---|
+| `Name` | angezeigter Name |
+| `Engine` | `Tableau` (Bauen, Ablage), `Pairs` (Paare mit fester Summe), `Gaps` (Lücken im Raster) |
+| `Decks` | `1` oder `2` |
+| `Sum` | Pairs: Summe eines Paars (Vorgabe 13) |
+| `Remove`, `First` | Gaps: nach dem Geben entfernter Rang (`A`), Rang der ersten Spalte (`2`) |
+| `Win` | `Foundations`, `Pyramid`, `All`, `Gaps` (Vorgabe nach Engine) |
+
+| Stapel | Werte |
+|---|---|
+| `Position` | `x,y` |
+| `Count`, `Step` | mehrere Stapel nebeneinander, Abstand `dx,dy` (Vorgabe `1,0`) |
+| `Rows`, `Columns` | Pyramide: Reihen; Raster: Reihen und Spalten |
+| `Deal` | `rest`, `up`, `down` oder Liste wie `0+1 down, 1 up` (je Stapel eine verdeckte Karte mehr) |
+| `Fan`, `Show` | `None`, `Down`, `Right`; bei `Right` Zahl der gefächerten Karten |
+| `Build` | `None`, `Down`, `Up`, `UpDown`, `Any` |
+| `Suit` | `Any`, `Same`, `Alternate`, `Different` |
+| `Base` | Karte für einen leeren Stapel: `Any`, `None`, `A` … `K` |
+| `Move` | `None`, `Top`, `Sequence`, `Any` |
+| `Max`, `AutoFlip` | höchste Kartenzahl; oberste verdeckte Karte aufdecken (`yes`/`no`) |
+| `Draw`, `Redeals` | Talon: Karten je Klick; wie oft der Abwurf zurück darf (`unlimited`) |
+
+## Kartensätze
+
+Ein Kartensatz ist ein Bild (beliebiges Datatypes-Format) mit 13 Spalten und 5 Zeilen; die
+Kartengröße ergibt sich aus der Bildgröße. Zeilen 0–3: Kreuz, Karo, Herz, Pik von Ass bis
+König; Zeile 4: Rückseite, leerer Platz, Ablage, Talon (neu geben), Talon (leer). Die Farbe
+des Pixels oben links ist transparent.
+
+## Bauen
+
+Mit bebbos amiga-gcc unter `/opt/amiga`:
+
+```
+git submodule update --init
+make            # bin/ mit Programm, Icon, Regeln, Kartensätzen, Katalogen
+make check      # Host-Test der Spiellogik
+make cards      # Kartensätze neu zeichnen (Python)
+```
+
+## Lizenz
+
+MIT, © 2026 André Gewert. Siehe `LICENSE`.

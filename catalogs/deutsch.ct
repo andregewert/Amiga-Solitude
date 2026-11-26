@@ -1,0 +1,105 @@
+## version $VER: Solitaire.catalog 1.0 (26.11.2026)
+## codeset 0
+## language deutsch
+;
+; German translation of Solitaire (catalogs/Solitaire.cd)
+;
+MSG_MENU_PROJECT
+Projekt
+; Project
+;
+MSG_MENU_NEW
+Neues Spiel
+; New game
+;
+MSG_MENU_RESTART
+Spiel neu beginnen
+; Restart game
+;
+MSG_MENU_UNDO
+Rückgängig
+; Undo
+;
+MSG_MENU_SAVESETTINGS
+Einstellungen speichern
+; Save settings
+;
+MSG_MENU_ABOUT
+Über...
+; About...
+;
+MSG_MENU_QUIT
+Beenden
+; Quit
+;
+MSG_MENU_GAME
+Spiel
+; Game
+;
+MSG_MENU_CARDS
+Karten
+; Cards
+;
+MSG_TITLE
+%s - Züge: %ld
+; %s - Moves: %ld
+;
+MSG_TITLE_REDEALS
+%s - Züge: %ld - Neu geben: %ld
+; %s - Moves: %ld - Redeals: %ld
+;
+MSG_OK
+OK
+; OK
+;
+MSG_WON
+Herzlichen Glückwunsch, gewonnen!\n\n%s in %ld Zügen.
+; Congratulations, you won!\n\n%s in %ld moves.
+;
+MSG_WON_GADGETS
+Neues Spiel|Schließen
+; New game|Close
+;
+MSG_ABOUT
+%s %s\n\nPatiencen für die Workbench.\n\nCopyright (c) 2026 André Gewert\nVeröffentlicht unter der MIT-Lizenz.
+; %s %s\n\nSolitaire games for the Workbench.\n\nCopyright (c) 2026 Andr\xE9 Gewert\nReleased under the MIT License.
+;
+MSG_ERR_RULES
+Die Regeln "%s" können nicht gelesen werden.
+; Cannot read the rules "%s".
+;
+MSG_ERR_RULESLINE
+Fehler in Zeile %ld der Regeln "%s".
+; Error in line %ld of the rules "%s".
+;
+MSG_ERR_CARDS
+Der Kartensatz "%s" kann nicht geladen werden.
+; Cannot load the card set "%s".
+;
+MSG_ERR_TOOSMALL
+Der Bildschirm ist zu klein für %s mit dem Kartensatz "%s".
+; The screen is too small for %s with the card set "%s".
+;
+MSG_ERR_WINDOW
+Das Fenster kann nicht geöffnet werden.
+; Cannot open the window.
+;
+MSG_ERR_NOGAMES
+Keine Regeldateien in PROGDIR:Rules gefunden.
+; No rule files found in PROGDIR:Rules.
+;
+MSG_ERR_LIBRARY
+%s ab Version %ld kann nicht geöffnet werden.
+; Cannot open %s version %ld.
+;
+MSG_ERR_SCREEN
+Der öffentliche Bildschirm "%s" ist nicht verfügbar.
+; Cannot lock the public screen "%s".
+;
+MSG_SAVED
+Die Einstellungen wurden im Icon gespeichert.
+; The settings have been saved in the icon.
+;
+MSG_ERR_SAVE
+Die Einstellungen können nicht im Icon "%s" gespeichert werden.
+; Cannot save the settings in the icon "%s".

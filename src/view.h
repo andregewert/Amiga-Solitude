@@ -1,0 +1,156 @@
+/**
+ * @file view.h
+ * @brief The game window: drawing the table and handling the mouse.
+ *
+ * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
+ * Released under the MIT License, see LICENSE.
+ */
+#ifndef VIEW_H
+#define VIEW_H
+
+#include <exec/types.h>
+#include <intuition/intuition.h>
+
+#include "cardset.h"
+#include "layout.h"
+
+/** The window, its buffers and the state of the mouse. */
+struct GameView {
+    struct Window *win;             /**< the window */
+    struct Screen *scr;             /**< its screen */
+    struct Game *g;                 /**< the game shown (not owned) */
+    struct CardSet *cs;             /**< the card set (not owned) */
+    struct Layout lay;              /**< positions for the current size */
+    struct BitMap *scene;           /**< the table without dragged cards */
+    struct BitMap *work;            /**< what the window shows */
+    struct Layer_Info *li;          /**< layers of the buffers (they clip the drawing) */
+    struct Layer *slayer;           /**< layer on scene */
+    struct Layer *wlayer;           /**< layer on work */
+    WORD bw;                        /**< buffer width */
+    WORD bh;                        /**< buffer height */
+    LONG tablepen;                  /**< pen of the table */
+    LONG selpen;                    /**< pen of the selection frame */
+    BOOL own_table;                 /**< tablepen was obtained (release it) */
+    BOOL own_sel;                   /**< selpen was obtained (release it) */
+    BOOL limits_pending;            /**< set the size limits at the next IDCMP_NEWSIZE */
+    WORD minw;                      /**< smallest table size */
+    WORD minh;                      /**< smallest table size */
+    WORD maxw;                      /**< largest table width */
+    WORD sel_pile;                  /**< selected pile (click, click), -1: none */
+    WORD sel_index;                 /**< selected card */
+    BOOL pressed;                   /**< select button down on a card */
+    BOOL dragging;                  /**< cards are being dragged */
+    WORD press_pile;                /**< pile under the pointer at the press */
+    WORD press_index;               /**< card under the pointer at the press, -1: none */
+    WORD press_x;                   /**< pointer at the press */
+    WORD press_y;                   /**< pointer at the press */
+    WORD drag_x;                    /**< position of the dragged cards */
+    WORD drag_y;                    /**< position of the dragged cards */
+    WORD drag_dx;                   /**< pointer offset in the dragged cards */
+    WORD drag_dy;                   /**< pointer offset in the dragged cards */
+    WORD drag_w;                    /**< size of the dragged cards */
+    WORD drag_h;                    /**< size of the dragged cards */
+    ULONG click_secs;               /**< time of the last click (double click) */
+    ULONG click_micros;             /**< time of the last click */
+    WORD click_pile;                /**< pile of the last click */
+    WORD click_index;               /**< card of the last click */
+};
+
+/**
+ * @brief Open the window.
+ * @param v The view (cleared first).
+ * @param scr The screen.
+ * @param g The game.
+ * @param cs The card set.
+ * @param table Colour of the table, 0xRRGGBB.
+ * @param left Window position, -1: centred.
+ * @param top Window position, -1: centred.
+ * @param menu The menu strip or NULL.
+ * @return TRUE on success.
+ */
+BOOL view_open(struct GameView *v, struct Screen *scr, struct Game *g, struct CardSet *cs,
+               ULONG table, WORD left, WORD top, struct Menu *menu);
+
+/**
+ * @brief Close the window and free the buffers.
+ * @param v The view.
+ */
+void view_close(struct GameView *v);
+
+/**
+ * @brief Obtain the table pen before the window is open (also needed
+ *        to load a card set).
+ * @param v The view.
+ * @param scr The screen.
+ * @param table Colour, 0xRRGGBB.
+ */
+void view_pens(struct GameView *v, struct Screen *scr, ULONG table);
+
+/**
+ * @brief Release the pens.
+ * @param v The view.
+ */
+void view_release_pens(struct GameView *v);
+
+/**
+ * @brief Can the game be shown on the screen with the card set?
+ * @param v The view (screen and pens set).
+ * @param g The game.
+ * @param cs The card set.
+ * @return TRUE if the smallest window fits on the screen.
+ */
+BOOL view_fits(struct GameView *v, const struct Game *g, const struct CardSet *cs);
+
+/**
+ * @brief Show another game or card set: new limits, preferred size.
+ * @param v The view.
+ * @param g The game.
+ * @param cs The card set.
+ */
+void view_set_game(struct GameView *v, struct Game *g, struct CardSet *cs);
+
+/**
+ * @brief Draw everything again (after a move or a new deal).
+ * @param v The view.
+ */
+void view_redraw(struct GameView *v);
+
+/**
+ * @brief The window size changed: new buffers, new layout.
+ * @param v The view.
+ */
+void view_newsize(struct GameView *v);
+
+/**
+ * @brief Repair damage of the simple refresh window.
+ * @param v The view.
+ */
+void view_refresh(struct GameView *v);
+
+/**
+ * @brief A mouse button.
+ * @param v The view.
+ * @param code SELECTDOWN or SELECTUP (others are ignored).
+ * @param mx Pointer, window coordinates.
+ * @param my Pointer, window coordinates.
+ * @param secs Time of the event.
+ * @param micros Time of the event.
+ * @return TRUE if the game changed.
+ */
+BOOL view_button(struct GameView *v, UWORD code, WORD mx, WORD my, ULONG secs, ULONG micros);
+
+/**
+ * @brief The pointer moved.
+ * @param v The view.
+ * @param mx Pointer, window coordinates.
+ * @param my Pointer, window coordinates.
+ */
+void view_move(struct GameView *v, WORD mx, WORD my);
+
+/**
+ * @brief Forget selection and drag (after undo or a new game).
+ * @param v The view.
+ */
+void view_reset(struct GameView *v);
+
+#endif

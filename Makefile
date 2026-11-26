@@ -1,0 +1,91 @@
+# Amiga-Solitaire - solitaire games for the Workbench
+# Cross build with bebbo's amiga-gcc (m68k-amigaos-gcc) and NDK 3.2.
+
+PREFIX  ?= /opt/amiga
+CC      := $(PREFIX)/bin/m68k-amigaos-gcc
+STRIP   := $(PREFIX)/bin/m68k-amigaos-strip
+CPU     ?= -m68000
+B       := build
+O       := bin
+
+# shared tools (git submodule): catalogs, charcheck, docs
+DEVKIT  := amiga-devkit
+ifeq ($(wildcard $(DEVKIT)/make/charcheck.mk),)
+$(error $(DEVKIT) is missing: git submodule update --init)
+endif
+CATCOMP := $(DEVKIT)/tools/catcomp.py
+
+CFLAGS  := $(CPU) -Os -noixemul -fno-common -Wall -Wextra -Wno-unused-parameter \
+           -Wno-pointer-sign -Isrc
+
+# portable modules (also in the host test) and the Amiga ones
+CORE    := rules game layout
+AMIGA   := main view cardset settings locale
+OBJS    := $(addprefix $(B)/,$(addsuffix .o,$(CORE) $(AMIGA)))
+HEADERS := $(wildcard src/*.h)
+
+# translations: catalogs/<language>.ct -> bin/Catalogs/<language>/Solitaire.catalog
+LANGUAGES := $(basename $(notdir $(wildcard catalogs/*.ct)))
+CATALOGS  := $(foreach l,$(LANGUAGES),$(O)/Catalogs/$(l)/Solitaire.catalog)
+
+# rule files and card sets next to the program
+RULES   := $(patsubst rules/%,$(O)/Rules/%,$(wildcard rules/*.rules))
+CARDS   := $(patsubst cards/%,$(O)/Cards/%,$(wildcard cards/*.iff))
+
+all: charcheck $(O)/Solitaire $(O)/Solitaire.info $(CATALOGS) $(RULES) $(CARDS)
+
+# the built-in strings; src/strings.h is in git, so building needs no
+# Python as long as catalogs/Solitaire.cd is not changed
+src/strings.h: catalogs/Solitaire.cd $(CATCOMP)
+	python3 $(CATCOMP) header $< $@
+
+$(O)/Catalogs/%/Solitaire.catalog: catalogs/%.ct catalogs/Solitaire.cd $(CATCOMP)
+	@mkdir -p $(dir $@)
+	python3 $(CATCOMP) catalog catalogs/Solitaire.cd $< $@
+
+$(B)/%.o: src/%.c $(HEADERS)
+	@mkdir -p $(B)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(O)/Solitaire: $(OBJS)
+	@mkdir -p $(O)
+	$(CC) $(CPU) -noixemul -Wl,-u,___stkinit -o $@.debug $(OBJS)
+	$(STRIP) -o $@ $@.debug
+
+$(O)/Solitaire.info: tools/mkicon.py
+	@mkdir -p $(O)
+	python3 tools/mkicon.py $(O)/Solitaire
+
+$(O)/Rules/%: rules/%
+	@mkdir -p $(dir $@)
+	cp $< $@
+
+$(O)/Cards/%: cards/%
+	@mkdir -p $(dir $@)
+	cp $< $@
+
+# the card sets are in git; "make cards" draws them again
+cards:
+	python3 tools/mkcards.py cards --preview
+
+# Amiga sources and texts must be ISO-8859-1 (amiga-devkit/make/charcheck.mk).
+# Not checked: README*.md, CLAUDE.md, TECHNICAL.md, tools/*.py (UTF-8).
+LATIN1  := $(wildcard src/*.c src/*.h catalogs/* rules/* test/*.c package/* LICENSE Makefile)
+include $(DEVKIT)/make/charcheck.mk
+
+# host test of the portable modules (rules, engines, layout)
+test/hosttest: test/hosttest.c $(addprefix src/,$(addsuffix .c,$(CORE))) src/rules.h src/game.h src/layout.h
+	cc -g -Wall -Wextra -fsanitize=address,undefined -Isrc -o $@ test/hosttest.c \
+		$(addprefix src/,$(addsuffix .c,$(CORE)))
+
+check: test/hosttest
+	./test/hosttest rules/*.rules
+
+# documentation comments (Doxygen), fails on warnings
+include $(DEVKIT)/make/docs.mk
+$(eval $(call DOXYGEN_DOCS,docs,Solitaire,0.1,src test,$(B)/docs))
+
+clean:
+	rm -rf $(B) $(O) dist test/hosttest
+
+.PHONY: all clean check cards

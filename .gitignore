@@ -1,0 +1,16 @@
+# build results
+build/
+bin/
+dist/
+test/hosttest
+*.o
+*.debug
+
+# card set previews (tools/mkcards.py --preview)
+cards/*.png
+
+# UAE files
+*.uaem
+
+# Python
+__pycache__/

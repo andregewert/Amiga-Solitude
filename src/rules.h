@@ -1,0 +1,152 @@
+/**
+ * @file rules.h
+ * @brief Description of a solitaire variant, read from a rule file.
+ *
+ * A rule file (Rules/\<name\>.rules) is a small INI-style text: a [Game]
+ * section chooses the engine and its parameters, every further section
+ * describes one pile or a group of piles (the section name is the pile
+ * type). Positions are given in grid units: one unit is a card plus the
+ * gap, halves are allowed ("3.5,0"). See the rule files and README for
+ * the keys. This module is plain ANSI C (host tests).
+ *
+ * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
+ * Released under the MIT License, see LICENSE.
+ */
+#ifndef RULES_H
+#define RULES_H
+
+/** Most piles a variant may have (a Gaps grid alone needs 52). */
+#define MAXPILES 64
+
+/** Most cards in play (two decks). */
+#define MAXCARDS 104
+
+/** Unlimited redeals. */
+#define REDEALS_UNLIMITED (-1)
+
+/** The engines: the move logic a variant is built on. */
+enum Engine {
+    ENG_TABLEAU,        /**< build on piles, cards end on foundations (Klondike) */
+    ENG_PAIRS,          /**< remove pairs of playable cards with a fixed sum (Pyramid) */
+    ENG_GAPS            /**< move cards into gaps of a grid (Gaps, Montana) */
+};
+
+/** Pile types (also the section names of a rule file). */
+enum PileType {
+    PT_STOCK,           /**< face-down cards, a click deals to the waste */
+    PT_WASTE,           /**< cards dealt from the stock */
+    PT_FOUNDATION,      /**< target piles (Pairs: the discard pile) */
+    PT_TABLEAU,         /**< the playing piles */
+    PT_CELL,            /**< free cells, usually one card */
+    PT_PYRAMID,         /**< one place of a pyramid (section [Pyramid]) */
+    PT_GAP              /**< one place of a grid (section [Grid]) */
+};
+
+/** How the cards of a pile are spread. */
+enum Fan {
+    FAN_NONE,           /**< stacked, only the top card shows */
+    FAN_DOWN,           /**< each card a bit lower */
+    FAN_RIGHT           /**< each card a bit to the right */
+};
+
+/** Rank sequence a pile is built in. */
+enum Build {
+    BUILD_NONE,         /**< nothing may be put on it */
+    BUILD_DOWN,         /**< one rank lower */
+    BUILD_UP,           /**< one rank higher */
+    BUILD_UPDOWN,       /**< one rank higher or lower */
+    BUILD_ANY           /**< any rank */
+};
+
+/** Suit condition for building. */
+enum SuitRule {
+    SUIT_ANY,           /**< any suit */
+    SUIT_SAME,          /**< the same suit */
+    SUIT_ALTERNATE,     /**< the other colour (red on black) */
+    SUIT_DIFFERENT      /**< any other suit */
+};
+
+/** Which cards may be taken from a pile. */
+enum MoveRule {
+    MOVE_NONE,          /**< none */
+    MOVE_TOP,           /**< only the top card */
+    MOVE_SEQUENCE,      /**< a face-up sequence built by the pile's own rules */
+    MOVE_ANY            /**< any face-up card with all cards on it */
+};
+
+/** Base rank of an empty pile: any card. */
+#define BASE_ANY 0
+
+/** Base rank of an empty pile: no card. */
+#define BASE_NONE (-1)
+
+/** One pile as the rule file describes it (after expanding Count/Rows). */
+struct PileRule {
+    unsigned char type;     /**< #PileType */
+    unsigned char fan;      /**< #Fan */
+    unsigned char build;    /**< #Build */
+    unsigned char suit;     /**< #SuitRule */
+    unsigned char move;     /**< #MoveRule */
+    unsigned char autoflip; /**< turn a face-down top card up after a move */
+    signed char base;       /**< rank an empty pile takes, #BASE_ANY, #BASE_NONE */
+    unsigned char max;      /**< most cards (0: no limit) */
+    unsigned char show;     /**< FAN_RIGHT: number of top cards spread (0: all) */
+    unsigned char deal_down;/**< face-down cards dealt to it */
+    unsigned char deal_up;  /**< face-up cards dealt to it */
+    unsigned char deal_rest;/**< gets the cards left after dealing */
+    unsigned char draw;     /**< stock: cards per click */
+    signed char redeals;    /**< stock: times the waste may go back, #REDEALS_UNLIMITED */
+    short x2;               /**< position, half grid units */
+    short y2;               /**< position, half grid units */
+    signed char row;        /**< pyramid/grid: row (-1 otherwise) */
+    signed char col;        /**< pyramid/grid: column in its row */
+    signed char cover[2];   /**< pyramid: the piles lying on this one (-1: none) */
+};
+
+/** Win conditions. */
+enum WinRule {
+    WIN_FOUNDATIONS,    /**< all cards on the foundations */
+    WIN_PYRAMID,        /**< the pyramid is cleared */
+    WIN_ALL,            /**< all cards are discarded */
+    WIN_GAPS            /**< every grid row is built from First up in one suit */
+};
+
+/** A complete variant. */
+struct Rules {
+    char name[32];          /**< display name */
+    unsigned char engine;   /**< #Engine */
+    unsigned char win;      /**< #WinRule */
+    unsigned char decks;    /**< 1 or 2 */
+    unsigned char sum;      /**< Pairs: rank sum of a pair */
+    unsigned char remove;   /**< Gaps: rank removed after the deal (0: none) */
+    unsigned char first;    /**< Gaps: rank for the first column */
+    unsigned char gridcols; /**< Gaps: columns of the grid */
+    unsigned char gridrows; /**< Gaps: rows of the grid */
+    short npiles;           /**< used entries of piles */
+    struct PileRule piles[MAXPILES]; /**< the piles in drawing order */
+};
+
+/**
+ * @brief Parse a rule file.
+ *
+ * @param text The file contents (need not be terminated).
+ * @param len Its length in bytes.
+ * @param[out] r The variant.
+ * @param[out] errline Line of the first error (0 if none).
+ * @return Non-zero on success.
+ */
+int rules_parse(const char *text, long len, struct Rules *r, int *errline);
+
+/**
+ * @brief Width and height of a variant's grid in half units.
+ *
+ * Covers the position of every pile plus one card; fans are not
+ * included (see layout.c).
+ *
+ * @param r The variant.
+ * @param[out] w2 Width in half grid units.
+ * @param[out] h2 Height in half grid units.
+ */
+void rules_extent(const struct Rules *r, int *w2, int *h2);
+
+#endif

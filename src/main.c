@@ -1,0 +1,622 @@
+/**
+ * @file main.c
+ * @brief Solitaire: start, menus, choosing games and card sets, event loop.
+ *
+ * The games are the rule files in PROGDIR:Rules (menu "Game"), the card
+ * sets the pictures in PROGDIR:Cards (menu "Cards"). Without the tool
+ * type CARDS the set is chosen by the pixel aspect of the screen: LoRes
+ * for pixels of half height (640x256), HiRes otherwise.
+ *
+ * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
+ * Released under the MIT License, see LICENSE.
+ */
+#include <exec/types.h>
+#include <exec/memory.h>
+#include <dos/dos.h>
+#include <dos/dosasl.h>
+#include <intuition/intuition.h>
+#include <libraries/gadtools.h>
+#include <graphics/displayinfo.h>
+#include <workbench/startup.h>
+#include <workbench/workbench.h>
+
+#include <proto/exec.h>
+#include <proto/dos.h>
+#include <proto/intuition.h>
+#include <proto/graphics.h>
+#include <proto/gadtools.h>
+#include <proto/icon.h>
+#include <proto/datatypes.h>
+#include <proto/utility.h>
+
+#include <string.h>
+
+#include "solitaire.h"
+#include "settings.h"
+#include "rules.h"
+#include "game.h"
+#include "cardset.h"
+#include "view.h"
+
+/** Stack of the program (the Workbench may give only 4 KB). */
+unsigned long __stack = 32768;
+
+/** Workbench start message (libnix), NULL from the Shell. */
+extern struct WBStartup *_WBenchMsg;
+
+/** @name Libraries opened here (initialised: no auto-open) */
+/** @{ */
+struct Library *DataTypesBase = NULL;   /**< datatypes.library */
+struct Library *GadToolsBase = NULL;    /**< gadtools.library (menus) */
+struct Library *IconBase = NULL;        /**< icon.library (tool types) */
+/** @} */
+
+/** Most games and card sets in the menus. */
+#define MAXENTRIES 32
+
+/** A file offered in a menu. */
+struct Entry {
+    char name[NAMELEN];     /**< shown name (file name without extension) */
+    char file[NAMELEN];     /**< file name */
+};
+
+/** Menu commands (user data of the menu items). */
+enum {
+    CMD_NEW = 1, CMD_RESTART, CMD_UNDO, CMD_SAVE, CMD_ABOUT, CMD_QUIT,
+    CMD_GAME = 0x100,       /**< + index of the game */
+    CMD_CARDS = 0x200       /**< + index of the card set */
+};
+
+/** @name Program state */
+/** @{ */
+static struct Settings set;                 /**< the settings */
+static char iconname[NAMELEN + 16];         /**< program icon, "PROGDIR:<name>" */
+static struct Entry games[MAXENTRIES];      /**< the rule files */
+static int ngames;                          /**< their number */
+static struct Entry sets[MAXENTRIES];       /**< the card sets */
+static int nsets;                           /**< their number */
+static int curgame = -1;                    /**< index of the game played */
+static int curset = -1;                     /**< index of the card set in use */
+static struct Rules rules;                  /**< rules of the game played */
+static struct Game game;                    /**< the game */
+static struct CardSet cards;                /**< the card set */
+static struct GameView view;                    /**< the window */
+static struct Screen *screen;               /**< the public screen */
+static APTR visual;                         /**< gadtools visual info */
+static struct Menu *menu;                   /**< the menu strip */
+static char title[96];                      /**< window title */
+/** @} */
+
+/**
+ * @brief Show a requester with one OK button.
+ * @param id MSG_... of the text (%s and %ld from args).
+ * @param a1 First argument.
+ * @param a2 Second argument.
+ */
+static void message(LONG id, ULONG a1, ULONG a2)
+{
+    struct EasyStruct es = { sizeof(struct EasyStruct), 0, (UBYTE *)APPNAME, NULL, NULL };
+    es.es_TextFormat = (UBYTE *)S(id);
+    es.es_GadgetFormat = (UBYTE *)S(MSG_OK);
+    EasyRequest(view.win, &es, NULL, a1, a2);
+}
+
+/**
+ * @brief Sort entries by name (insertion sort, few entries).
+ * @param e The entries.
+ * @param n Their number.
+ */
+static void sort_entries(struct Entry *e, int n)
+{
+    int i, j;
+    for (i = 1; i < n; i++) {
+        struct Entry t = e[i];
+        for (j = i; j > 0 && Stricmp((STRPTR)e[j - 1].name, (STRPTR)t.name) > 0; j--) e[j] = e[j - 1];
+        e[j] = t;
+    }
+}
+
+/**
+ * @brief Collect the files of a pattern.
+ * @param pattern Pattern with path, e.g. "PROGDIR:Rules/#?.rules".
+ * @param[out] e The entries.
+ * @return Their number.
+ */
+static int scan(CONST_STRPTR pattern, struct Entry *e)
+{
+    struct AnchorPath *ap;
+    int n = 0;
+    LONG err;
+
+    if (!(ap = AllocVec(sizeof(struct AnchorPath), MEMF_CLEAR))) return 0;
+    for (err = MatchFirst((STRPTR)pattern, ap); !err && n < MAXENTRIES; err = MatchNext(ap)) {
+        char *dot;
+        if (ap->ap_Info.fib_DirEntryType > 0) continue;
+        strncpy(e[n].file, (char *)ap->ap_Info.fib_FileName, NAMELEN - 1);
+        e[n].file[NAMELEN - 1] = 0;
+        strcpy(e[n].name, e[n].file);
+        if ((dot = strrchr(e[n].name, '.'))) *dot = 0;
+        n++;
+    }
+    MatchEnd(ap);
+    FreeVec(ap);
+    sort_entries(e, n);
+    return n;
+}
+
+/**
+ * @brief Index of an entry by name.
+ * @param e The entries.
+ * @param n Their number.
+ * @param name The name.
+ * @return The index or -1.
+ */
+static int find_entry(const struct Entry *e, int n, const char *name)
+{
+    int i;
+    for (i = 0; i < n; i++)
+        if (!Stricmp((STRPTR)e[i].name, (STRPTR)name)) return i;
+    return -1;
+}
+
+/**
+ * @brief Read and parse a rule file.
+ * @param index The game.
+ * @param[out] r The rules.
+ * @return TRUE on success; FALSE after a requester.
+ */
+static BOOL load_rules(int index, struct Rules *r)
+{
+    char path[NAMELEN + 24];
+    BPTR fh;
+    LONG len;
+    char *buf;
+    int errline;
+    BOOL ok = FALSE;
+
+    strcpy(path, "PROGDIR:Rules/");
+    strcat(path, games[index].file);
+    if (!(fh = Open((STRPTR)path, MODE_OLDFILE))) {
+        message(MSG_ERR_RULES, (ULONG)games[index].name, 0);
+        return FALSE;
+    }
+    Seek(fh, 0, OFFSET_END);
+    len = Seek(fh, 0, OFFSET_BEGINNING);
+    if (len >= 0 && (buf = AllocVec(len + 1, MEMF_ANY))) {
+        if (Read(fh, buf, len) == len) {
+            if (rules_parse(buf, len, r, &errline)) ok = TRUE;
+            else message(MSG_ERR_RULESLINE, errline, (ULONG)games[index].name);
+        } else
+            message(MSG_ERR_RULES, (ULONG)games[index].name, 0);
+        FreeVec(buf);
+    }
+    Close(fh);
+    return ok;
+}
+
+/**
+ * @brief Load a card set.
+ * @param index The card set.
+ * @param[out] cs The card set.
+ * @return TRUE on success; FALSE after a requester.
+ */
+static BOOL load_cards(int index, struct CardSet *cs)
+{
+    char path[NAMELEN + 24];
+    strcpy(path, "PROGDIR:Cards/");
+    strcat(path, sets[index].file);
+    if (cardset_load(cs, (CONST_STRPTR)path, screen, view.tablepen)) return TRUE;
+    message(MSG_ERR_CARDS, (ULONG)sets[index].name, 0);
+    return FALSE;
+}
+
+/**
+ * @brief The card set for the screen when none is set: LoRes for pixels
+ *        of half height, HiRes otherwise; else the first one.
+ * @return Index of the card set.
+ */
+static int default_cards(void)
+{
+    struct DisplayInfo di;
+    ULONG mode = GetVPModeID(&screen->ViewPort);
+    int i = -1;
+    if (mode != (ULONG)INVALID_ID && GetDisplayInfoData(NULL, (UBYTE *)&di, sizeof(di), DTAG_DISP, mode) &&
+        di.Resolution.x && di.Resolution.y > di.Resolution.x * 3 / 2)
+        i = find_entry(sets, nsets, "LoRes");
+    if (i < 0) i = find_entry(sets, nsets, "HiRes");
+    return i < 0 ? 0 : i;
+}
+
+/**
+ * @brief Random seed from the clock.
+ * @return The seed.
+ */
+static ULONG new_seed(void)
+{
+    ULONG secs, micros;
+    CurrentTime(&secs, &micros);
+    return secs ^ (micros << 12) ^ (micros >> 4);
+}
+
+/**
+ * @brief Show name, moves and redeals left in the window title.
+ */
+static void update_title(void)
+{
+    LONG args[3];
+    int i, limited = 0;
+    for (i = 0; i < rules.npiles; i++)
+        if (rules.piles[i].type == PT_STOCK && rules.piles[i].redeals != REDEALS_UNLIMITED) limited = 1;
+    args[0] = (LONG)rules.name;
+    args[1] = game.moves;
+    args[2] = game_redeals_left(&game);
+    str_format(title, sizeof(title), S(limited ? MSG_TITLE_REDEALS : MSG_TITLE), args);
+    if (view.win) SetWindowTitles(view.win, (UBYTE *)title, (UBYTE *)~0);
+}
+
+/**
+ * @brief Set the check mark of a menu item and clear the others.
+ * @param menunum Number of the menu.
+ * @param count Items in it.
+ * @param checked The item to check.
+ */
+static void check_item(int menunum, int count, int checked)
+{
+    int i;
+    if (!menu) return;
+    if (view.win) ClearMenuStrip(view.win);
+    for (i = 0; i < count; i++) {
+        struct MenuItem *it = ItemAddress(menu, FULLMENUNUM(menunum, i, NOSUB));
+        if (!it) continue;
+        if (i == checked) it->Flags |= CHECKED;
+        else it->Flags &= ~CHECKED;
+    }
+    if (view.win) ResetMenuStrip(view.win, menu);
+}
+
+/** Fill the next entry nm[k] of make_menu(). */
+#define ITEM(t, l, key, fl, mx, ud) \
+    (nm[k].nm_Type = (t), nm[k].nm_Label = (STRPTR)(l), nm[k].nm_CommKey = (STRPTR)(key), \
+     nm[k].nm_Flags = (fl), nm[k].nm_MutualExclude = (mx), nm[k].nm_UserData = (APTR)(ULONG)(ud), k++)
+
+/**
+ * @brief Build the menu strip (with the current game and card set checked).
+ * @return TRUE on success.
+ */
+static BOOL make_menu(void)
+{
+    static struct NewMenu nm[16 + 2 * MAXENTRIES];
+    int k = 0, i;
+
+    ITEM(NM_TITLE, S(MSG_MENU_PROJECT), NULL, 0, 0, 0);
+    ITEM(NM_ITEM, S(MSG_MENU_NEW), "N", 0, 0, CMD_NEW);
+    ITEM(NM_ITEM, S(MSG_MENU_RESTART), "R", 0, 0, CMD_RESTART);
+    ITEM(NM_ITEM, S(MSG_MENU_UNDO), "Z", 0, 0, CMD_UNDO);
+    ITEM(NM_ITEM, NM_BARLABEL, NULL, 0, 0, 0);
+    ITEM(NM_ITEM, S(MSG_MENU_SAVESETTINGS), "S", 0, 0, CMD_SAVE);
+    ITEM(NM_ITEM, NM_BARLABEL, NULL, 0, 0, 0);
+    ITEM(NM_ITEM, S(MSG_MENU_ABOUT), "?", 0, 0, CMD_ABOUT);
+    ITEM(NM_ITEM, S(MSG_MENU_QUIT), "Q", 0, 0, CMD_QUIT);
+    ITEM(NM_TITLE, S(MSG_MENU_GAME), NULL, 0, 0, 0);
+    for (i = 0; i < ngames; i++)
+        ITEM(NM_ITEM, games[i].name, NULL, CHECKIT | (i == curgame ? CHECKED : 0), ~(1UL << i), CMD_GAME + i);
+    ITEM(NM_TITLE, S(MSG_MENU_CARDS), NULL, 0, 0, 0);
+    for (i = 0; i < nsets; i++)
+        ITEM(NM_ITEM, sets[i].name, NULL, CHECKIT | (i == curset ? CHECKED : 0), ~(1UL << i), CMD_CARDS + i);
+    ITEM(NM_END, NULL, NULL, 0, 0, 0);
+
+    if (!(menu = CreateMenus(nm, GTMN_FrontPen, 0, TAG_END))) return FALSE;
+    if (!LayoutMenus(menu, visual, GTMN_NewLookMenus, TRUE, TAG_END)) {
+        FreeMenus(menu);
+        menu = NULL;
+        return FALSE;
+    }
+    return TRUE;
+}
+
+/**
+ * @brief Start a new deal of the current game.
+ * @param seed The seed (the old one to restart).
+ */
+static void deal(ULONG seed)
+{
+    game_deal(&game, &rules, seed);
+    view_reset(&view);
+    update_title();
+    view_redraw(&view);
+}
+
+/**
+ * @brief Switch to another game.
+ * @param index The game.
+ */
+static void select_game(int index)
+{
+    static struct Rules r;
+    struct Game test;
+
+    if (index == curgame || !load_rules(index, &r)) {
+        check_item(1, ngames, curgame);
+        return;
+    }
+    test.r = &r;
+    if (!view_fits(&view, &test, &cards)) {
+        message(MSG_ERR_TOOSMALL, (ULONG)r.name, (ULONG)sets[curset].name);
+        check_item(1, ngames, curgame);
+        return;
+    }
+    rules = r;
+    curgame = index;
+    strcpy(set.game, games[index].name);
+    game_deal(&game, &rules, new_seed());
+    view_set_game(&view, &game, &cards);
+    update_title();
+    check_item(1, ngames, curgame);
+}
+
+/**
+ * @brief Switch to another card set.
+ * @param index The card set.
+ */
+static void select_cards(int index)
+{
+    struct CardSet cs;
+
+    if (index == curset || !load_cards(index, &cs)) {
+        check_item(2, nsets, curset);
+        return;
+    }
+    if (!view_fits(&view, &game, &cs)) {
+        message(MSG_ERR_TOOSMALL, (ULONG)rules.name, (ULONG)sets[index].name);
+        cardset_free(&cs);
+        check_item(2, nsets, curset);
+        return;
+    }
+    cardset_free(&cards);
+    cards = cs;
+    curset = index;
+    strcpy(set.cards, sets[index].name);
+    view_set_game(&view, &game, &cards);
+    check_item(2, nsets, curset);
+}
+
+/**
+ * @brief After a change of the game: title, and the requester when won.
+ */
+static void after_move(void)
+{
+    update_title();
+    if (game_won(&game)) {
+        struct EasyStruct es = { sizeof(struct EasyStruct), 0, (UBYTE *)APPNAME, NULL, NULL };
+        es.es_TextFormat = (UBYTE *)S(MSG_WON);
+        es.es_GadgetFormat = (UBYTE *)S(MSG_WON_GADGETS);
+        if (EasyRequest(view.win, &es, NULL, (ULONG)rules.name, (ULONG)game.moves) == 1)
+            deal(new_seed());
+    }
+}
+
+/**
+ * @brief Carry out a menu command.
+ * @param cmd CMD_...
+ * @return FALSE to quit.
+ */
+static BOOL command(ULONG cmd)
+{
+    if (cmd >= CMD_CARDS) select_cards(cmd - CMD_CARDS);
+    else if (cmd >= CMD_GAME) select_game(cmd - CMD_GAME);
+    else switch (cmd) {
+    case CMD_NEW:
+        deal(new_seed());
+        break;
+    case CMD_RESTART:
+        deal(game.seed);
+        break;
+    case CMD_UNDO:
+        if (game_undo(&game)) {
+            view_reset(&view);
+            update_title();
+            view_redraw(&view);
+        }
+        break;
+    case CMD_SAVE:
+        set.left = view.win->LeftEdge;
+        set.top = view.win->TopEdge;
+        if (!settings_save(&set, (CONST_STRPTR)iconname))
+            message(MSG_ERR_SAVE, (ULONG)iconname, 0);
+        break;
+    case CMD_ABOUT:
+        message(MSG_ABOUT, (ULONG)APPNAME, (ULONG)VERSION_TEXT);
+        break;
+    case CMD_QUIT:
+        return FALSE;
+    }
+    return TRUE;
+}
+
+/**
+ * @brief Name of the program icon: "PROGDIR:" and the program's name.
+ * @param program Name or path of the program.
+ */
+static void set_iconname(CONST_STRPTR program)
+{
+    strcpy(iconname, "PROGDIR:");
+    AddPart((STRPTR)iconname, FilePart((STRPTR)program), sizeof(iconname));
+}
+
+/**
+ * @brief Settings from the icon and, from the Shell, the arguments.
+ * @return FALSE if the arguments are wrong.
+ */
+static BOOL read_options(void)
+{
+    enum { A_GAME, A_CARDS, A_PUBSCREEN, A_COUNT };
+    LONG args[A_COUNT] = { 0 };
+    char program[NAMELEN + 16];
+    struct RDArgs *rda;
+
+    if (_WBenchMsg) {
+        set_iconname(_WBenchMsg->sm_ArgList[0].wa_Name);
+        settings_load(&set, (CONST_STRPTR)iconname);
+        return TRUE;
+    }
+    if (!GetProgramName((STRPTR)program, sizeof(program))) strcpy(program, APPNAME);
+    set_iconname((CONST_STRPTR)program);
+    settings_load(&set, (CONST_STRPTR)iconname);
+    if (!(rda = ReadArgs((STRPTR)"GAME,CARDS/K,PUBSCREEN/K", args, NULL))) {
+        PrintFault(IoErr(), (STRPTR)APPNAME);
+        return FALSE;
+    }
+    if (args[A_GAME]) strncpy(set.game, (char *)args[A_GAME], NAMELEN - 1);
+    if (args[A_CARDS]) strncpy(set.cards, (char *)args[A_CARDS], NAMELEN - 1);
+    if (args[A_PUBSCREEN]) strncpy(set.pubscreen, (char *)args[A_PUBSCREEN], NAMELEN - 1);
+    FreeArgs(rda);
+    return TRUE;
+}
+
+/**
+ * @brief Open a library or tell the user.
+ * @param name The library.
+ * @param version Lowest version.
+ * @return The base or NULL.
+ */
+static struct Library *open_lib(CONST_STRPTR name, ULONG version)
+{
+    struct Library *base = OpenLibrary((STRPTR)name, version);
+    if (!base) message(MSG_ERR_LIBRARY, (ULONG)name, version);
+    return base;
+}
+
+/**
+ * @brief Choose and load game and card set, open the window.
+ * @return TRUE on success (else a requester was shown).
+ */
+static BOOL start(void)
+{
+    int i;
+
+    if (!(ngames = scan((CONST_STRPTR)"PROGDIR:Rules/#?.rules", games))) {
+        message(MSG_ERR_NOGAMES, 0, 0);
+        return FALSE;
+    }
+    nsets = scan((CONST_STRPTR)"PROGDIR:Cards/#?.(iff|ilbm|png|gif)", sets);
+    if (!nsets) {
+        message(MSG_ERR_CARDS, (ULONG)"PROGDIR:Cards", 0);
+        return FALSE;
+    }
+    view_pens(&view, screen, set.table);
+
+    /* the card set: the tool type, else by the screen */
+    curset = set.cards[0] ? find_entry(sets, nsets, set.cards) : -1;
+    if (curset < 0) curset = default_cards();
+    if (!load_cards(curset, &cards)) return FALSE;
+
+    /* the game: the tool type, else the first one that fits */
+    curgame = find_entry(games, ngames, set.game);
+    if (curgame < 0 || !load_rules(curgame, &rules)) {
+        for (i = 0; i < ngames; i++)
+            if (load_rules(i, &rules)) break;
+        if (i == ngames) return FALSE;
+        curgame = i;
+    }
+    game_deal(&game, &rules, new_seed());
+    if (!view_fits(&view, &game, &cards)) {
+        message(MSG_ERR_TOOSMALL, (ULONG)rules.name, (ULONG)sets[curset].name);
+        return FALSE;
+    }
+    if (!(visual = GetVisualInfo(screen, TAG_END)) || !make_menu()) return FALSE;
+    if (!view_open(&view, screen, &game, &cards, set.table, set.left, set.top, menu)) {
+        message(MSG_ERR_WINDOW, 0, 0);
+        return FALSE;
+    }
+    update_title();
+    return TRUE;
+}
+
+/**
+ * @brief The event loop.
+ */
+static void run(void)
+{
+    struct MsgPort *port = view.win->UserPort;
+    BOOL done = FALSE;
+
+    while (!done) {
+        struct IntuiMessage *msg;
+        ULONG sig = Wait(1UL << port->mp_SigBit | SIGBREAKF_CTRL_C);
+        if (sig & SIGBREAKF_CTRL_C) break;
+        while (!done && (msg = (struct IntuiMessage *)GetMsg(port))) {
+            ULONG class = msg->Class, secs = msg->Seconds, micros = msg->Micros;
+            UWORD code = msg->Code;
+            WORD mx = msg->MouseX, my = msg->MouseY;
+            ReplyMsg((struct Message *)msg);
+            switch (class) {
+            case IDCMP_CLOSEWINDOW:
+                done = TRUE;
+                break;
+            case IDCMP_MOUSEMOVE: {
+                /* only the last of several moves counts */
+                struct IntuiMessage *next = (struct IntuiMessage *)port->mp_MsgList.lh_Head;
+                if (next->ExecMessage.mn_Node.ln_Succ && next->Class == IDCMP_MOUSEMOVE) break;
+                view_move(&view, mx, my);
+                break;
+            }
+            case IDCMP_MOUSEBUTTONS:
+                if (view_button(&view, code, mx, my, secs, micros)) after_move();
+                break;
+            case IDCMP_NEWSIZE:
+                view_newsize(&view);
+                break;
+            case IDCMP_REFRESHWINDOW:
+                view_refresh(&view);
+                break;
+            case IDCMP_MENUPICK:
+                while (code != MENUNULL && !done) {
+                    struct MenuItem *it = ItemAddress(menu, code);
+                    if (!it) break;
+                    if (!command((ULONG)GTMENUITEM_USERDATA(it))) done = TRUE;
+                    code = it->NextSelect;
+                }
+                break;
+            }
+        }
+    }
+}
+
+/**
+ * @brief Start: options, libraries, screen, window, event loop.
+ * @return RETURN_OK or RETURN_FAIL.
+ */
+int main(void)
+{
+    int rc = RETURN_FAIL;
+
+    locale_open();
+    settings_default(&set);
+    IconBase = OpenLibrary((STRPTR)"icon.library", 44);
+    if (!read_options()) goto out;
+    if (!(DataTypesBase = open_lib((CONST_STRPTR)"datatypes.library", 44)) ||
+        !(GadToolsBase = open_lib((CONST_STRPTR)"gadtools.library", 39)))
+        goto out;
+    if (!(screen = LockPubScreen(set.pubscreen[0] ? (STRPTR)set.pubscreen : NULL))) {
+        message(MSG_ERR_SCREEN, (ULONG)set.pubscreen, 0);
+        goto out;
+    }
+    if (start()) {
+        run();
+        rc = RETURN_OK;
+    }
+
+out:
+    view_close(&view);
+    if (menu) FreeMenus(menu);
+    if (visual) FreeVisualInfo(visual);
+    cardset_free(&cards);
+    view_release_pens(&view);
+    game_free(&game);
+    if (screen) UnlockPubScreen(NULL, screen);
+    if (GadToolsBase) CloseLibrary(GadToolsBase);
+    if (DataTypesBase) CloseLibrary(DataTypesBase);
+    if (IconBase) CloseLibrary(IconBase);
+    locale_close();
+    return rc;
+}

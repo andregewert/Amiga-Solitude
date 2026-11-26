@@ -1,0 +1,85 @@
+; Solitaire.cd - catalog description of Solitaire (built-in language: english)
+;
+; Format of CatComp/FlexCat. tools/catcomp.py (amiga-devkit) makes
+; src/strings.h and the catalogs from it; translations are
+; catalogs/<language>.ct. Keep the format specifiers (%s, %ld) and their
+; order in translations.
+;
+; menus; the shortcuts are fixed
+MSG_MENU_PROJECT (//)
+Project
+;
+MSG_MENU_NEW (//)
+New game
+;
+MSG_MENU_RESTART (//)
+Restart game
+;
+MSG_MENU_UNDO (//)
+Undo
+;
+MSG_MENU_SAVESETTINGS (//)
+Save settings
+;
+MSG_MENU_ABOUT (//)
+About...
+;
+MSG_MENU_QUIT (//)
+Quit
+;
+MSG_MENU_GAME (//)
+Game
+;
+MSG_MENU_CARDS (//)
+Cards
+;
+; window title: name of the game, moves
+MSG_TITLE (//)
+%s - Moves: %ld
+;
+; window title with the redeals (or reshuffles) left
+MSG_TITLE_REDEALS (//)
+%s - Moves: %ld - Redeals: %ld
+;
+; requesters
+MSG_OK (//)
+OK
+;
+MSG_WON (//)
+Congratulations, you won!\n\n%s in %ld moves.
+;
+MSG_WON_GADGETS (//)
+New game|Close
+;
+MSG_ABOUT (//)
+%s %s\n\nSolitaire games for the Workbench.\n\nCopyright (c) 2026 Andr\xE9 Gewert\nReleased under the MIT License.
+;
+MSG_ERR_RULES (//)
+Cannot read the rules "%s".
+;
+MSG_ERR_RULESLINE (//)
+Error in line %ld of the rules "%s".
+;
+MSG_ERR_CARDS (//)
+Cannot load the card set "%s".
+;
+MSG_ERR_TOOSMALL (//)
+The screen is too small for %s with the card set "%s".
+;
+MSG_ERR_WINDOW (//)
+Cannot open the window.
+;
+MSG_ERR_NOGAMES (//)
+No rule files found in PROGDIR:Rules.
+;
+MSG_ERR_LIBRARY (//)
+Cannot open %s version %ld.
+;
+MSG_ERR_SCREEN (//)
+Cannot lock the public screen "%s".
+;
+MSG_SAVED (//)
+The settings have been saved in the icon.
+;
+MSG_ERR_SAVE (//)
+Cannot save the settings in the icon "%s".

@@ -1,0 +1,187 @@
+/**
+ * @file game.h
+ * @brief State and move logic of a game (plain ANSI C).
+ *
+ * The rules of a variant (rules.h) choose one of three engines; this
+ * module deals, checks and carries out moves, keeps the undo history and
+ * tells when the game is won. It knows nothing about graphics: the view
+ * asks it what may be dragged where and calls game_move().
+ *
+ * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
+ * Released under the MIT License, see LICENSE.
+ */
+#ifndef GAME_H
+#define GAME_H
+
+#include "rules.h"
+
+/**
+ * @name Cards
+ * A card is one byte: 1 + suit * 13 + rank - 1 (1-52), bit 7 set when it
+ * lies face up. Suits: 0 clubs, 1 diamonds, 2 hearts, 3 spades (the rows
+ * of a card set). 0 is no card.
+ * @{
+ */
+#define CARD_UP          0x80                               /**< face-up flag */
+#define CARD_ID(c)       ((c) & 0x3f)                       /**< 1-52 */
+#define CARD_SUIT(c)     ((CARD_ID(c) - 1) / 13)            /**< 0-3 */
+#define CARD_RANK(c)     ((CARD_ID(c) - 1) % 13 + 1)        /**< 1 (ace) - 13 (king) */
+#define CARD_RED(c)      (CARD_SUIT(c) == 1 || CARD_SUIT(c) == 2) /**< diamonds or hearts */
+#define CARD_MAKE(s, r)  (1 + (s) * 13 + (r) - 1)           /**< face-down card of suit s, rank r */
+/** @} */
+
+/** One pile: its cards from bottom to top. */
+struct Pile {
+    short n;                        /**< number of cards */
+    unsigned char c[MAXCARDS];      /**< the cards, c[n-1] is on top */
+};
+
+/** Everything an undo step restores. */
+struct Snapshot {
+    unsigned char len[MAXPILES];    /**< cards per pile */
+    unsigned char cards[MAXCARDS];  /**< the cards of all piles, one after the other */
+    short redeals;                  /**< redeals used */
+    short moves;                    /**< moves made */
+};
+
+/** A game in progress. */
+struct Game {
+    const struct Rules *r;          /**< the variant (not owned) */
+    struct Pile p[MAXPILES];        /**< the piles, as in r->piles */
+    unsigned long seed;             /**< seed of this deal */
+    unsigned long rng;              /**< state of the random numbers */
+    short redeals;                  /**< redeals (Gaps: reshuffles) used */
+    short moves;                    /**< moves made */
+    short total;                    /**< cards in the game after the deal */
+    struct Snapshot *undo;          /**< undo history (malloc) */
+    int nundo;                      /**< used entries */
+    int maxundo;                    /**< allocated entries */
+};
+
+/**
+ * @brief Start a game: shuffle with the seed and deal.
+ *
+ * Clears the undo history. The same seed gives the same deal.
+ *
+ * @param g The game (its undo history may be set or NULL, from game_init()).
+ * @param r The variant; must stay valid while the game uses it.
+ * @param seed Random seed (0 is replaced by 1).
+ */
+void game_deal(struct Game *g, const struct Rules *r, unsigned long seed);
+
+/**
+ * @brief Prepare a game structure before the first game_deal().
+ * @param g The game.
+ */
+void game_init(struct Game *g);
+
+/**
+ * @brief Free the undo history.
+ * @param g The game.
+ */
+void game_free(struct Game *g);
+
+/**
+ * @brief May cards be taken from a pile?
+ * @param g The game.
+ * @param pile The pile.
+ * @param index The lowest card to take (all cards above it come along).
+ * @return Non-zero if they may be dragged.
+ */
+int game_can_drag(const struct Game *g, int pile, int index);
+
+/**
+ * @brief May the cards from index up be put on another pile?
+ *
+ * Pairs: dst is the pile of the partner card, or the discard pile for a
+ * single card that is removed alone (a king).
+ *
+ * @param g The game.
+ * @param src The pile the cards come from.
+ * @param index The lowest card moved.
+ * @param dst The target pile.
+ * @return Non-zero if the move is allowed.
+ */
+int game_can_drop(const struct Game *g, int src, int index, int dst);
+
+/**
+ * @brief Carry out a move checked with game_can_drop().
+ *
+ * Saves an undo step, moves the cards (Pairs: both cards to the discard
+ * pile) and turns up uncovered cards where the rules say so.
+ *
+ * @param g The game.
+ * @param src The pile the cards come from.
+ * @param index The lowest card moved.
+ * @param dst The target pile.
+ * @return Non-zero if something changed.
+ */
+int game_move(struct Game *g, int src, int index, int dst);
+
+/**
+ * @brief Single click on a pile without dragging.
+ *
+ * Stock: deal to the waste or turn the waste over (Gaps: reshuffle).
+ * Gaps: a click on a gap fills it with the fitting card, a click on a
+ * card moves it into the gap it fits.
+ *
+ * @param g The game.
+ * @param pile The pile clicked.
+ * @param index The card clicked, -1 for the empty pile.
+ * @return Non-zero if something changed.
+ */
+int game_click(struct Game *g, int pile, int index);
+
+/**
+ * @brief Double click on a card: move it to a foundation (Tableau),
+ *        remove a king (Pairs) or as game_click() (Gaps).
+ * @param g The game.
+ * @param pile The pile.
+ * @param index The card, -1 for the empty pile.
+ * @return Non-zero if something changed.
+ */
+int game_dblclick(struct Game *g, int pile, int index);
+
+/**
+ * @brief Find a pile the top cards from index up may go to.
+ *
+ * Used for the automatic moves: foundations first.
+ *
+ * @param g The game.
+ * @param src The pile.
+ * @param index The lowest card.
+ * @param foundations_only Only consider foundations.
+ * @return The pile or -1.
+ */
+int game_find_target(const struct Game *g, int src, int index, int foundations_only);
+
+/**
+ * @brief Is the card in a pyramid place or on the waste free to play?
+ * @param g The game.
+ * @param pile The pile.
+ * @return Non-zero if its top card may be played.
+ */
+int game_playable(const struct Game *g, int pile);
+
+/**
+ * @brief Take back the last move.
+ * @param g The game.
+ * @return Non-zero if there was one.
+ */
+int game_undo(struct Game *g);
+
+/**
+ * @brief Is the game won?
+ * @param g The game.
+ * @return Non-zero if so.
+ */
+int game_won(const struct Game *g);
+
+/**
+ * @brief Redeals (Gaps: reshuffles) left at the first stock.
+ * @param g The game.
+ * @return The number, #REDEALS_UNLIMITED, or 0 if there is no stock.
+ */
+int game_redeals_left(const struct Game *g);
+
+#endif

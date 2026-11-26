@@ -1,0 +1,560 @@
+/**
+ * @file view.c
+ * @brief The game window: drawing the table and handling the mouse.
+ *
+ * The table is drawn into an off-screen bitmap ("scene", a friend of the
+ * window's bitmap) and blitted to the simple refresh window, so nothing
+ * flickers and refreshing is a single blit. While cards are dragged,
+ * "scene" holds the table without them and "work" what is shown: each
+ * pointer move copies the area of the old and new position from scene
+ * to work, draws the dragged cards into work and blits that area to the
+ * window. Both bitmaps carry a layer, which clips all drawing to them.
+ *
+ * Mouse: a press on a card that may be taken starts a drag after the
+ * pointer moved a few pixels; otherwise the release is a click. A click
+ * first completes a selection (click, click), then is passed to
+ * game_click() (stock, Gaps), and else selects the card. A double click
+ * goes to game_dblclick() (to the foundation, remove a king).
+ *
+ * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
+ * Released under the MIT License, see LICENSE.
+ */
+#include <exec/types.h>
+#include <intuition/intuition.h>
+#include <graphics/gfx.h>
+#include <graphics/layers.h>
+#include <graphics/clip.h>
+
+#include <proto/exec.h>
+#include <proto/intuition.h>
+#include <proto/graphics.h>
+#include <proto/layers.h>
+
+#include <string.h>
+
+#include "solitaire.h"
+#include "view.h"
+
+/** Pixels the pointer must move before a press becomes a drag. */
+#define DRAG_START 3
+
+/**
+ * @brief Expand 8 bits of colour to the 32 bits ObtainBestPen() wants.
+ * @param c The colour, 0-255.
+ * @return The 32-bit value.
+ */
+static ULONG c32(ULONG c)
+{
+    c &= 0xff;
+    return c << 24 | c << 16 | c << 8 | c;
+}
+
+void view_pens(struct GameView *v, struct Screen *scr, ULONG table)
+{
+    struct ColorMap *cm = scr->ViewPort.ColorMap;
+    v->scr = scr;
+    v->tablepen = ObtainBestPen(cm, c32(table >> 16), c32(table >> 8), c32(table),
+                                OBP_Precision, PRECISION_IMAGE, TAG_END);
+    v->own_table = v->tablepen != -1;
+    if (!v->own_table) v->tablepen = 0;
+    v->selpen = ObtainBestPen(cm, c32(255), c32(204), c32(0), OBP_Precision, PRECISION_GUI, TAG_END);
+    v->own_sel = v->selpen != -1;
+    if (!v->own_sel) v->selpen = 2;
+}
+
+void view_release_pens(struct GameView *v)
+{
+    struct ColorMap *cm;
+    if (!v->scr) return;
+    cm = v->scr->ViewPort.ColorMap;
+    if (v->own_table) ReleasePen(cm, v->tablepen);
+    if (v->own_sel) ReleasePen(cm, v->selpen);
+    v->own_table = v->own_sel = FALSE;
+}
+
+/**
+ * @brief Width of the left and right window borders together.
+ * @param v The view (window or screen set).
+ * @return The width.
+ */
+static WORD border_w(const struct GameView *v)
+{
+    if (v->win) return v->win->BorderLeft + v->win->BorderRight;
+    return v->scr->WBorLeft + v->scr->WBorRight + 14;    /* right border with the size gadget at most */
+}
+
+/**
+ * @brief Height of the top and bottom window borders together.
+ * @param v The view (window or screen set).
+ * @return The height (estimated before the window is open).
+ */
+static WORD border_h(const struct GameView *v)
+{
+    if (v->win) return v->win->BorderTop + v->win->BorderBottom;
+    return v->scr->WBorTop + v->scr->Font->ta_YSize + 1 + 11;   /* title bar, size gadget */
+}
+
+/**
+ * @brief Compute the size limits of a game with a card set.
+ * @param v The view.
+ * @param g The game.
+ * @param cs The card set.
+ * @param[out] prefw Preferred table width.
+ * @param[out] prefh Preferred table height.
+ */
+static void compute_limits(struct GameView *v, const struct Game *g, const struct CardSet *cs,
+                           int *prefw, int *prefh)
+{
+    int minw, minh, maxw;
+    layout_init(&v->lay, g->r, cs->cw, cs->ch);
+    layout_sizes(&v->lay, &minw, &minh, prefw, prefh, &maxw);
+    v->minw = minw;
+    v->minh = minh;
+    v->maxw = maxw;
+}
+
+BOOL view_fits(struct GameView *v, const struct Game *g, const struct CardSet *cs)
+{
+    struct Layout l;
+    int minw, minh, prefw, prefh, maxw;
+    layout_init(&l, g->r, cs->cw, cs->ch);
+    layout_sizes(&l, &minw, &minh, &prefw, &prefh, &maxw);
+    return minw + border_w(v) <= v->scr->Width && minh + border_h(v) <= v->scr->Height - v->scr->BarHeight - 1;
+}
+
+/**
+ * @brief Pass the size limits to Intuition.
+ * @param v The view (window open).
+ */
+static void apply_limits(struct GameView *v)
+{
+    WORD bw = border_w(v), bh = border_h(v);
+    WORD maxw = v->maxw + bw;
+    if (maxw > v->scr->Width) maxw = v->scr->Width;
+    if (maxw < v->minw + bw) maxw = v->minw + bw;
+    WindowLimits(v->win, v->minw + bw, v->minh + bh, maxw, v->scr->Height);
+}
+
+/**
+ * @brief Free the off-screen buffers and their layers.
+ * @param v The view.
+ */
+static void free_buffers(struct GameView *v)
+{
+    if (v->slayer) DeleteLayer(0, v->slayer);
+    if (v->wlayer) DeleteLayer(0, v->wlayer);
+    v->slayer = v->wlayer = NULL;
+    if (v->scene) FreeBitMap(v->scene);
+    if (v->work) FreeBitMap(v->work);
+    v->scene = v->work = NULL;
+    v->bw = v->bh = 0;
+}
+
+/**
+ * @brief Allocate the buffers for the window's inner size.
+ * @param v The view.
+ * @return TRUE on success.
+ */
+static BOOL alloc_buffers(struct GameView *v)
+{
+    struct BitMap *friend = v->win->RPort->BitMap;
+    ULONG depth = GetBitMapAttr(friend, BMA_DEPTH);
+    WORD w = v->win->Width - border_w(v), h = v->win->Height - border_h(v);
+
+    if (w < 1) w = 1;
+    if (h < 1) h = 1;
+    if (v->scene && w == v->bw && h == v->bh) return TRUE;
+    free_buffers(v);
+    if (!v->li && !(v->li = NewLayerInfo())) return FALSE;
+    if (!(v->scene = AllocBitMap(w, h, depth, BMF_MINPLANES, friend)) ||
+        !(v->work = AllocBitMap(w, h, depth, BMF_MINPLANES, friend)) ||
+        !(v->slayer = CreateUpfrontLayer(v->li, v->scene, 0, 0, w - 1, h - 1, LAYERSIMPLE, NULL)) ||
+        !(v->wlayer = CreateUpfrontLayer(v->li, v->work, 0, 0, w - 1, h - 1, LAYERSIMPLE, NULL))) {
+        free_buffers(v);
+        return FALSE;
+    }
+    v->bw = w;
+    v->bh = h;
+    return TRUE;
+}
+
+/**
+ * @brief Draw a card face up or down.
+ * @param v The view.
+ * @param rp Target.
+ * @param card The card.
+ * @param x Position.
+ * @param y Position.
+ */
+static void draw_card(struct GameView *v, struct RastPort *rp, unsigned char card, int x, int y)
+{
+    if (card & CARD_UP) cardset_draw(v->cs, rp, CARD_RANK(card) - 1, CARD_SUIT(card), x, y);
+    else cardset_draw(v->cs, rp, CS_BACK, 4, x, y);
+}
+
+/**
+ * @brief Draw a pile (without the cards being dragged from it).
+ * @param v The view.
+ * @param rp Target.
+ * @param i The pile.
+ */
+static void draw_pile(struct GameView *v, struct RastPort *rp, int i)
+{
+    const struct PileRule *pr = &v->g->r->piles[i];
+    const struct Pile *p = &v->g->p[i];
+    int n = p->n, start = 0, k, x, y;
+
+    if (v->dragging && i == v->press_pile) n = v->press_index;
+    if (!n) {
+        int cell = CS_SLOT;
+        if (pr->type == PT_PYRAMID) return;
+        if (pr->type == PT_STOCK) cell = game_redeals_left(v->g) ? CS_REDEAL : CS_NOREDEAL;
+        else if (pr->type == PT_FOUNDATION && pr->base == 1) cell = CS_FOUNDATION;
+        cardset_draw_cell(v->cs, rp, cell, 4, v->lay.x[i], v->lay.y[i]);
+        return;
+    }
+    if (pr->fan == FAN_NONE) start = n - 1;
+    else if (pr->fan == FAN_RIGHT) {
+        int first = pr->show && p->n > pr->show ? p->n - pr->show : 0;
+        start = first < n ? first : n - 1;
+    }
+    for (k = start; k < n; k++) {
+        layout_card_pos(&v->lay, v->g, i, k, &x, &y);
+        draw_card(v, rp, p->c[k], x, y);
+    }
+}
+
+/**
+ * @brief Draw the dragged cards.
+ * @param v The view.
+ * @param rp Target.
+ * @param x Position of the lowest dragged card.
+ * @param y Position of the lowest dragged card.
+ */
+static void draw_dragged(struct GameView *v, struct RastPort *rp, int x, int y)
+{
+    const struct Pile *p = &v->g->p[v->press_pile];
+    int k, x0, y0, cx, cy;
+    layout_card_pos(&v->lay, v->g, v->press_pile, v->press_index, &x0, &y0);
+    for (k = v->press_index; k < p->n; k++) {
+        layout_card_pos(&v->lay, v->g, v->press_pile, k, &cx, &cy);
+        draw_card(v, rp, p->c[k], x + cx - x0, y + cy - y0);
+    }
+}
+
+/**
+ * @brief Frame around the selected cards.
+ * @param v The view.
+ * @param rp Target.
+ */
+static void draw_selection(struct GameView *v, struct RastPort *rp)
+{
+    int x0, y0, x1, y1, i;
+    if (v->sel_pile < 0 || v->sel_index >= v->g->p[v->sel_pile].n) return;
+    layout_card_pos(&v->lay, v->g, v->sel_pile, v->sel_index, &x0, &y0);
+    layout_card_pos(&v->lay, v->g, v->sel_pile, v->g->p[v->sel_pile].n - 1, &x1, &y1);
+    x1 += v->cs->cw - 1;
+    y1 += v->cs->ch - 1;
+    SetAPen(rp, v->selpen);
+    for (i = 0; i < 2; i++) {
+        Move(rp, x0 + i, y0 + i);
+        Draw(rp, x1 - i, y0 + i);
+        Draw(rp, x1 - i, y1 - i);
+        Draw(rp, x0 + i, y1 - i);
+        Draw(rp, x0 + i, y0 + i);
+    }
+}
+
+/**
+ * @brief Draw the whole table into the scene buffer.
+ * @param v The view.
+ */
+static void draw_scene(struct GameView *v)
+{
+    struct RastPort *rp = v->slayer->rp;
+    int i;
+    SetAPen(rp, v->tablepen);
+    RectFill(rp, 0, 0, v->bw - 1, v->bh - 1);
+    for (i = 0; i < v->g->r->npiles; i++) draw_pile(v, rp, i);
+    draw_selection(v, rp);
+}
+
+/**
+ * @brief Blit an area of the work buffer to the window.
+ * @param v The view.
+ * @param x Area, buffer coordinates.
+ * @param y Area.
+ * @param w Area.
+ * @param h Area.
+ */
+static void show(struct GameView *v, int x, int y, int w, int h)
+{
+    if (w > 0 && h > 0)
+        BltBitMapRastPort(v->work, x, y, v->win->RPort, v->win->BorderLeft + x, v->win->BorderTop + y, w, h, 0xc0);
+}
+
+void view_redraw(struct GameView *v)
+{
+    if (!v->win || !v->scene) return;
+    layout_arrange(&v->lay, v->g, v->bw, v->bh);
+    draw_scene(v);
+    BltBitMap(v->scene, 0, 0, v->work, 0, 0, v->bw, v->bh, 0xc0, 0xff, NULL);
+    if (v->dragging) draw_dragged(v, v->wlayer->rp, v->drag_x, v->drag_y);
+    show(v, 0, 0, v->bw, v->bh);
+}
+
+void view_newsize(struct GameView *v)
+{
+    if (v->limits_pending) {
+        apply_limits(v);
+        v->limits_pending = FALSE;
+    }
+    if (alloc_buffers(v)) view_redraw(v);
+}
+
+void view_refresh(struct GameView *v)
+{
+    BeginRefresh(v->win);
+    if (v->work) show(v, 0, 0, v->bw, v->bh);
+    EndRefresh(v->win, TRUE);
+}
+
+void view_reset(struct GameView *v)
+{
+    v->sel_pile = -1;
+    v->pressed = v->dragging = FALSE;
+    v->click_pile = -1;
+}
+
+BOOL view_open(struct GameView *v, struct Screen *scr, struct Game *g, struct CardSet *cs,
+               ULONG table, WORD left, WORD top, struct Menu *menu)
+{
+    int prefw, prefh;
+    WORD w, h, maxh;
+    LONG tablepen = v->tablepen, selpen = v->selpen;
+    BOOL ownt = v->own_table, owns = v->own_sel;
+
+    memset(v, 0, sizeof(*v));
+    v->scr = scr;
+    v->tablepen = tablepen, v->selpen = selpen, v->own_table = ownt, v->own_sel = owns;
+    v->g = g;
+    v->cs = cs;
+    view_reset(v);
+    compute_limits(v, g, cs, &prefw, &prefh);
+    w = prefw;
+    h = prefh;
+    maxh = scr->Height - scr->BarHeight - 1 - border_h(v);
+    if (w > scr->Width - border_w(v)) w = scr->Width - border_w(v);
+    if (h > maxh) h = maxh;
+    if (w < v->minw) w = v->minw;
+    if (h < v->minh) h = v->minh;
+    if (left < 0) left = (scr->Width - w - border_w(v)) / 2;
+    if (top < 0) top = scr->BarHeight + 1 + (maxh - h) / 2;
+    if (left < 0) left = 0;
+    if (top < 0) top = 0;
+
+    v->win = OpenWindowTags(NULL,
+                            WA_PubScreen, (ULONG)scr,
+                            WA_Left, left,
+                            WA_Top, top,
+                            WA_InnerWidth, w,
+                            WA_InnerHeight, h,
+                            WA_Title, (ULONG)APPNAME,
+                            WA_ScreenTitle, (ULONG)APPNAME " " VERSION_TEXT,
+                            WA_DragBar, TRUE,
+                            WA_DepthGadget, TRUE,
+                            WA_CloseGadget, TRUE,
+                            WA_SizeGadget, TRUE,
+                            WA_SizeBBottom, TRUE,
+                            WA_SimpleRefresh, TRUE,
+                            WA_ReportMouse, TRUE,
+                            WA_Activate, TRUE,
+                            WA_NewLookMenus, TRUE,
+                            WA_IDCMP, IDCMP_CLOSEWINDOW | IDCMP_MOUSEBUTTONS | IDCMP_MOUSEMOVE |
+                                      IDCMP_NEWSIZE | IDCMP_REFRESHWINDOW | IDCMP_MENUPICK,
+                            TAG_END);
+    if (!v->win) return FALSE;
+    if (menu) SetMenuStrip(v->win, menu);
+    apply_limits(v);
+    if (!alloc_buffers(v)) {
+        view_close(v);
+        return FALSE;
+    }
+    view_redraw(v);
+    return TRUE;
+}
+
+void view_close(struct GameView *v)
+{
+    free_buffers(v);
+    if (v->li) DisposeLayerInfo(v->li);
+    v->li = NULL;
+    if (v->win) {
+        ClearMenuStrip(v->win);
+        CloseWindow(v->win);
+    }
+    v->win = NULL;
+}
+
+void view_set_game(struct GameView *v, struct Game *g, struct CardSet *cs)
+{
+    int prefw, prefh;
+    WORD w, h, maxh, left, top, ow, oh;
+
+    v->g = g;
+    v->cs = cs;
+    view_reset(v);
+    compute_limits(v, g, cs, &prefw, &prefh);
+    maxh = v->scr->Height - border_h(v);
+    w = prefw;
+    h = prefh;
+    if (w > v->scr->Width - border_w(v)) w = v->scr->Width - border_w(v);
+    if (h > maxh) h = maxh;
+    if (w < v->minw) w = v->minw;
+    if (h < v->minh) h = v->minh;
+    ow = w + border_w(v);
+    oh = h + border_h(v);
+    if (ow == v->win->Width && oh == v->win->Height) {
+        apply_limits(v);
+        view_newsize(v);
+        return;
+    }
+    /* keep the window on the screen */
+    left = v->win->LeftEdge;
+    top = v->win->TopEdge;
+    if (left + ow > v->scr->Width) left = v->scr->Width - ow;
+    if (top + oh > v->scr->Height) top = v->scr->Height - oh;
+    if (left < 0) left = 0;
+    if (top < 0) top = 0;
+    /* the old limits might not allow the new size; the real ones follow
+     * with IDCMP_NEWSIZE                                              */
+    WindowLimits(v->win, 40, 30, (UWORD)~0, (UWORD)~0);
+    v->limits_pending = TRUE;
+    ChangeWindowBox(v->win, left, top, ow, oh);
+}
+
+/**
+ * @brief Start dragging the pressed cards.
+ * @param v The view.
+ */
+static void start_drag(struct GameView *v)
+{
+    const struct Pile *p = &v->g->p[v->press_pile];
+    int x0, y0, x1, y1;
+    layout_card_pos(&v->lay, v->g, v->press_pile, v->press_index, &x0, &y0);
+    layout_card_pos(&v->lay, v->g, v->press_pile, p->n - 1, &x1, &y1);
+    v->dragging = TRUE;
+    v->sel_pile = -1;
+    v->drag_x = x0;
+    v->drag_y = y0;
+    v->drag_dx = v->press_x - x0;
+    v->drag_dy = v->press_y - y0;
+    v->drag_w = x1 - x0 + v->cs->cw;
+    v->drag_h = y1 - y0 + v->cs->ch;
+    view_redraw(v);
+}
+
+/**
+ * @brief Move the dragged cards.
+ * @param v The view.
+ * @param x Pointer, buffer coordinates.
+ * @param y Pointer, buffer coordinates.
+ */
+static void drag_to(struct GameView *v, int x, int y)
+{
+    int nx = x - v->drag_dx, ny = y - v->drag_dy, ux0, uy0, ux1, uy1;
+
+    if (nx > v->bw - v->drag_w) nx = v->bw - v->drag_w;
+    if (ny > v->bh - v->drag_h) ny = v->bh - v->drag_h;
+    if (nx < 0) nx = 0;
+    if (ny < 0) ny = 0;
+    if (nx == v->drag_x && ny == v->drag_y) return;
+    /* the area of the old and the new position, inside the buffer */
+    ux0 = nx < v->drag_x ? nx : v->drag_x;
+    uy0 = ny < v->drag_y ? ny : v->drag_y;
+    ux1 = (nx > v->drag_x ? nx : v->drag_x) + v->drag_w;
+    uy1 = (ny > v->drag_y ? ny : v->drag_y) + v->drag_h;
+    if (ux1 > v->bw) ux1 = v->bw;
+    if (uy1 > v->bh) uy1 = v->bh;
+    v->drag_x = nx;
+    v->drag_y = ny;
+    BltBitMap(v->scene, ux0, uy0, v->work, ux0, uy0, ux1 - ux0, uy1 - uy0, 0xc0, 0xff, NULL);
+    draw_dragged(v, v->wlayer->rp, nx, ny);
+    show(v, ux0, uy0, ux1 - ux0, uy1 - uy0);
+}
+
+void view_move(struct GameView *v, WORD mx, WORD my)
+{
+    int x = mx - v->win->BorderLeft, y = my - v->win->BorderTop;
+    if (!v->pressed) return;
+    if (v->dragging) {
+        drag_to(v, x, y);
+        return;
+    }
+    if (v->press_index >= 0 &&
+        (x - v->press_x > DRAG_START || v->press_x - x > DRAG_START ||
+         y - v->press_y > DRAG_START || v->press_y - y > DRAG_START) &&
+        game_can_drag(v->g, v->press_pile, v->press_index)) {
+        start_drag(v);
+        drag_to(v, x, y);
+    }
+}
+
+BOOL view_button(struct GameView *v, UWORD code, WORD mx, WORD my, ULONG secs, ULONG micros)
+{
+    int x = mx - v->win->BorderLeft, y = my - v->win->BorderTop, pile, idx, t;
+    BOOL changed = FALSE, dbl;
+
+    if (code == SELECTDOWN) {
+        if (!layout_hit(&v->lay, v->g, x, y, &pile, &idx)) {
+            if (v->sel_pile >= 0) {
+                v->sel_pile = -1;
+                view_redraw(v);
+            }
+            return FALSE;
+        }
+        v->pressed = TRUE;
+        v->press_pile = pile;
+        v->press_index = idx;
+        v->press_x = x;
+        v->press_y = y;
+        return FALSE;
+    }
+    if (code != SELECTUP || !v->pressed) return FALSE;
+    v->pressed = FALSE;
+
+    if (v->dragging) {
+        v->dragging = FALSE;
+        t = layout_drop_target(&v->lay, v->g, v->press_pile, v->press_index, v->drag_x, v->drag_y);
+        changed = t >= 0 && game_move(v->g, v->press_pile, v->press_index, t);
+        v->click_pile = -1;
+        view_redraw(v);
+        return changed;
+    }
+
+    pile = v->press_pile;
+    idx = v->press_index;
+    dbl = pile == v->click_pile && idx == v->click_index &&
+          DoubleClick(v->click_secs, v->click_micros, secs, micros);
+    v->click_pile = dbl ? -1 : pile;
+    v->click_index = idx;
+    v->click_secs = secs;
+    v->click_micros = micros;
+
+    if (dbl) {
+        changed = game_dblclick(v->g, pile, idx);
+        v->sel_pile = -1;
+    } else if (v->sel_pile >= 0 && v->sel_pile != pile &&
+               game_can_drop(v->g, v->sel_pile, v->sel_index, pile)) {
+        changed = game_move(v->g, v->sel_pile, v->sel_index, pile);
+        v->sel_pile = -1;
+    } else if ((changed = game_click(v->g, pile, idx))) {
+        v->sel_pile = -1;
+    } else if (game_can_drag(v->g, pile, idx) && !(v->sel_pile == pile && v->sel_index == idx)) {
+        v->sel_pile = pile;
+        v->sel_index = idx;
+    } else
+        v->sel_pile = -1;
+    view_redraw(v);
+    return changed;
+}

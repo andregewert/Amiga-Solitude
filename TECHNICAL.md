@@ -1,0 +1,36 @@
+# Technical notes
+
+What spans several modules. Things that concern one module only are in its `@file` comment.
+
+## Drawing and transparency
+
+- The card set is loaded by `cardset.c` with picture.datatype in V43 mode (`PDTA_DestMode
+  PMODE_V43`, `PDTA_Remap`, `PDTA_Screen`, friend bitmap), so the remapped bitmap matches the
+  screen: planar on native screens, chunky on RTG. The datatype object stays alive as long as
+  the set is used, because it owns the pens of the remapping.
+- No mask plane is used. `BltMaskBitMapRastPort()` takes the mask modulo from the source
+  bitmap, which does not fit interleaved or chunky bitmaps. Instead:
+  - the pixels of the transparent colour (top left pixel of the picture) are painted with
+    the table pen right after loading, which makes the markers of row 4 correct on the
+    table (they are only drawn on empty places);
+  - the transparent ends of the top and bottom rows of the first card are measured, and
+    `cardset_draw()` blits each card in bands that leave them out (rounded corners).
+  - The original colours come from `PDTM_READPIXELARRAY` (RGB), independent of the remap.
+- Consequence: changing the table colour needs a reload of the card set (`view_pens()`
+  before `cardset_load()`).
+- `view.c` draws into an off-screen friend bitmap with a layer (for clipping) and blits to
+  a simple refresh window. Dragging uses a second buffer, see the `@file` comment of
+  `view.c`.
+
+## Window size
+
+- `layout_sizes()` gives the smallest size (smallest gaps, fans pushed together), the
+  preferred size (full fans) and the largest useful width (gaps of half a card). The
+  height is limited by the screen only: more height means longer fans.
+- Cards are never scaled. `layout_arrange()` widens the gaps up to half a card and centres
+  the rest, and pushes a fan together when it does not fit (`up[]`/`down[]` per pile).
+- On a change of game or card set, `view_set_game()` first loosens the window limits, then
+  calls `ChangeWindowBox()`; the real limits are set with the following `IDCMP_NEWSIZE`
+  (`limits_pending`), because the old limits might not allow the new size.
+- `view_fits()` estimates the borders before the window is open (title bar from the screen
+  font, size gadget in the bottom border).

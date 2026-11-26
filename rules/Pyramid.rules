@@ -1,0 +1,32 @@
+; Pyramid
+;
+; Remove pairs of free cards that add up to 13 (jack 11, queen 12,
+; king 13 alone). A card is free when no card lies on it; the top card
+; of the waste is free as well. Clear the pyramid to win.
+; The waste may be turned over twice.
+
+[Game]
+Name = Pyramid
+Engine = Pairs
+Sum = 13
+Win = Pyramid
+
+[Stock]
+Position = 0,0
+Deal = rest
+Draw = 1
+Redeals = 2
+
+[Waste]
+Position = 0,1
+
+[Pyramid]
+Position = 4,0
+Rows = 7
+
+; the discard pile
+[Foundation]
+Position = 8,0
+Build = None
+Base = None
+Move = None

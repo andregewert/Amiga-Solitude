@@ -1,0 +1,92 @@
+# Solitaire
+
+Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
+
+- Klondike (one or three cards), Pyramid and Gaps (Montana)
+- Every variant is a small text file in `Rules/`; new variants need no new code
+- Card sets are single pictures in `Cards/`, loaded with datatypes and remapped to the
+  screen's palette; two sets come along (HiRes for square pixels, LoRes for 640×256)
+- Resizable window: more room means wider gaps and longer fans, the cards are not scaled
+- Drag and drop, click-click, double click to the foundation, undo of up to 500 moves
+- Runs on any public screen, RTG included; English and German
+
+## Requirements
+
+- AmigaOS 3.2
+- A screen with at least 8 colours (16 or more look better)
+
+## Playing
+
+| Action | Effect |
+|---|---|
+| Drag a card | put it on another pile (Klondike: a sequence too) |
+| Click, click | select a card, then click the target pile or the partner card |
+| Double click | Klondike: to the foundation; Pyramid: remove a king |
+| Click the stock | turn cards or turn the waste over (Gaps: reshuffle) |
+| Gaps: click a gap | the fitting card moves in |
+| Amiga+Z | undo |
+
+## Tool types
+
+| Tool type | Meaning |
+|---|---|
+| `GAME=<name>` | game at start (file in `Rules/` without `.rules`), default `Klondike` |
+| `CARDS=<name>` | card set (file in `Cards/` without extension); chosen by the screen if not set |
+| `TABLECOLOR=RRGGBB` | colour of the table, default `006A2A` |
+| `PUBSCREEN=<name>` | public screen, default the default one |
+| `LEFT=`, `TOP=` | window position |
+
+*Project → Save settings* writes game, card set and window position into the icon.
+From the Shell: `Solitaire [GAME] [CARDS=<name>] [PUBSCREEN=<name>]`.
+
+## Rule files
+
+A rule file has a `[Game]` section and one section per pile (or group of piles), named
+after the pile type: `[Stock]`, `[Waste]`, `[Foundation]`, `[Tableau]`, `[Cell]`,
+`[Pyramid]`, `[Grid]`. Positions are grid units (a card plus the gap), halves allowed.
+Comments start with `;`. See `Rules/` for examples.
+
+| `[Game]` | Values |
+|---|---|
+| `Name` | name shown |
+| `Engine` | `Tableau` (building, foundations), `Pairs` (pairs with a fixed sum), `Gaps` (gaps in a grid) |
+| `Decks` | `1` or `2` |
+| `Sum` | Pairs: sum of a pair (default 13) |
+| `Remove`, `First` | Gaps: rank removed after the deal (`A`), rank of the first column (`2`) |
+| `Win` | `Foundations`, `Pyramid`, `All`, `Gaps` (default by engine) |
+
+| Pile | Values |
+|---|---|
+| `Position` | `x,y` |
+| `Count`, `Step` | several piles in a row, distance `dx,dy` (default `1,0`) |
+| `Rows`, `Columns` | pyramid: rows; grid: rows and columns |
+| `Deal` | `rest`, `up`, `down` or a list like `0+1 down, 1 up` (one face-down card more per pile) |
+| `Fan`, `Show` | `None`, `Down`, `Right`; with `Right` the number of cards spread |
+| `Build` | `None`, `Down`, `Up`, `UpDown`, `Any` |
+| `Suit` | `Any`, `Same`, `Alternate`, `Different` |
+| `Base` | card for an empty pile: `Any`, `None`, `A` … `K` |
+| `Move` | `None`, `Top`, `Sequence`, `Any` |
+| `Max`, `AutoFlip` | most cards; turn up a face-down top card (`yes`/`no`) |
+| `Draw`, `Redeals` | stock: cards per click; how often the waste may go back (`unlimited`) |
+
+## Card sets
+
+A card set is a picture (any datatypes format) with 13 columns and 5 rows; the card size
+follows from the picture size. Rows 0–3: clubs, diamonds, hearts, spades from ace to king;
+row 4: back, empty place, foundation, stock (redeal), stock (empty). The colour of the top
+left pixel is transparent.
+
+## Building
+
+With bebbo's amiga-gcc in `/opt/amiga`:
+
+```
+git submodule update --init
+make            # bin/ with program, icon, rules, card sets, catalogs
+make check      # host test of the game logic
+make cards      # draw the card sets again (Python)
+```
+
+## License
+
+MIT, © 2026 André Gewert. See `LICENSE`.

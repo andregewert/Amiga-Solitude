@@ -1,0 +1,52 @@
+/**
+ * @file settings.h
+ * @brief Settings of Solitaire, kept as tool types of the program icon.
+ *
+ * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
+ * Released under the MIT License, see LICENSE.
+ */
+#ifndef SETTINGS_H
+#define SETTINGS_H
+
+#include <exec/types.h>
+#include <dos/dos.h>
+
+/** Longest name of a game, card set or screen. */
+#define NAMELEN 64
+
+/** The settings. */
+struct Settings {
+    char game[NAMELEN];     /**< GAME: rule file without ".rules" */
+    char cards[NAMELEN];    /**< CARDS: card set without ".iff", empty: chosen by the screen */
+    char pubscreen[NAMELEN];/**< PUBSCREEN: public screen, empty: the default one */
+    ULONG table;            /**< TABLECOLOR: colour of the table, 0xRRGGBB */
+    WORD left;              /**< LEFT: window position, -1: centred */
+    WORD top;               /**< TOP: window position, -1: centred */
+};
+
+/**
+ * @brief Default settings.
+ * @param s The settings.
+ */
+void settings_default(struct Settings *s);
+
+/**
+ * @brief Read the tool types of an icon.
+ * @param s The settings; keys not in the icon are left as they are.
+ * @param icon The icon name without ".info".
+ * @return TRUE if the icon was found.
+ */
+BOOL settings_load(struct Settings *s, CONST_STRPTR icon);
+
+/**
+ * @brief Write the settings into the tool types of an icon.
+ *
+ * Replaces only the keys of Solitaire, other tool types stay.
+ *
+ * @param s The settings.
+ * @param icon The icon name without ".info".
+ * @return TRUE on success.
+ */
+BOOL settings_save(const struct Settings *s, CONST_STRPTR icon);
+
+#endif

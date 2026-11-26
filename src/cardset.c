@@ -1,0 +1,146 @@
+/**
+ * @file cardset.c
+ * @brief Loading and drawing a card set with picture.datatype.
+ *
+ * The picture is remapped to the screen by the datatype (V43 mode, so
+ * it works on RTG screens of any depth as well). Transparency is done
+ * without a mask plane: BltMaskBitMapRastPort() expects the mask in the
+ * layout of a planar source bitmap, which an interleaved or chunky RTG
+ * bitmap does not have. Instead
+ *
+ * - the transparent pixels are painted with the table pen (for the
+ *   markers, which are only drawn on the empty table), and
+ * - a card is blitted in horizontal bands that leave out the
+ *   transparent pixels at the ends of its top and bottom rows (the
+ *   rounded corners). The bands are measured on the first card.
+ *
+ * Finding the transparent pixels needs the original colours:
+ * PDTM_READPIXELARRAY gives them as RGB, independent of the remapping.
+ *
+ * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
+ * Released under the MIT License, see LICENSE.
+ */
+#include <exec/types.h>
+#include <exec/memory.h>
+#include <datatypes/datatypes.h>
+#include <datatypes/datatypesclass.h>
+#include <datatypes/pictureclass.h>
+#include <graphics/gfx.h>
+#include <intuition/intuition.h>
+
+#include <proto/exec.h>
+#include <proto/graphics.h>
+#include <proto/intuition.h>
+#include <proto/datatypes.h>
+#include <clib/alib_protos.h>
+
+#include <string.h>
+
+#include "cardset.h"
+
+/**
+ * @brief Measure the corners and paint the transparent pixels.
+ *
+ * Reads the picture row by row as RGB. If the datatype cannot do that,
+ * the card set is used without transparency.
+ *
+ * @param cs The card set (dto, bm and the sizes set).
+ * @param tablepen Pen for the transparent pixels.
+ */
+static void find_transparency(struct CardSet *cs, LONG tablepen)
+{
+    UBYTE *row;
+    struct RastPort rp;
+    UBYTE key[3];
+    LONG x, y;
+
+    memset(cs->left, 0, sizeof(cs->left));
+    memset(cs->right, 0, sizeof(cs->right));
+    if (!(row = AllocVec(cs->w * 3, MEMF_ANY))) return;
+    InitRastPort(&rp);
+    rp.BitMap = cs->bm;
+    SetAPen(&rp, tablepen);
+
+    for (y = 0; y < cs->h; y++) {
+        if (!DoMethod(cs->dto, PDTM_READPIXELARRAY, (ULONG)row, PBPAFMT_RGB, cs->w * 3, 0, y, cs->w, 1))
+            break;
+        if (y == 0) memcpy(key, row, 3);
+        /* corners of the first card */
+        if (y < cs->ch && y < CS_MAXHEIGHT) {
+            for (x = 0; x < cs->cw && !memcmp(row + 3 * x, key, 3); x++) ;
+            cs->left[y] = x < 255 ? x : 255;
+            for (x = 0; x < cs->cw && !memcmp(row + 3 * (cs->cw - 1 - x), key, 3); x++) ;
+            cs->right[y] = x < 255 ? x : 255;
+        }
+        /* runs of the transparent colour in the table colour */
+        for (x = 0; x < cs->w; ) {
+            LONG start;
+            if (memcmp(row + 3 * x, key, 3)) {
+                x++;
+                continue;
+            }
+            for (start = x; x < cs->w && !memcmp(row + 3 * x, key, 3); x++) ;
+            RectFill(&rp, start, y, x - 1, y);
+        }
+    }
+    FreeVec(row);
+}
+
+BOOL cardset_load(struct CardSet *cs, CONST_STRPTR path, struct Screen *scr, LONG tablepen)
+{
+    struct BitMapHeader *bmhd = NULL;
+    struct BitMap *bm = NULL;
+
+    memset(cs, 0, sizeof(*cs));
+    cs->dto = NewDTObject((APTR)path,
+                          DTA_GroupID, GID_PICTURE,
+                          PDTA_Remap, TRUE,
+                          PDTA_Screen, (ULONG)scr,
+                          PDTA_DestMode, PMODE_V43,
+                          PDTA_UseFriendBitMap, TRUE,
+                          OBP_Precision, PRECISION_IMAGE,
+                          TAG_END);
+    if (!cs->dto) return FALSE;
+    if (!DoDTMethod(cs->dto, NULL, NULL, DTM_PROCLAYOUT, 0, TRUE)) goto fail;
+    GetDTAttrs(cs->dto, PDTA_BitMapHeader, (ULONG)&bmhd, PDTA_DestBitMap, (ULONG)&bm, TAG_END);
+    if (!bm) GetDTAttrs(cs->dto, PDTA_BitMap, (ULONG)&bm, TAG_END);
+    if (!bm || !bmhd) goto fail;
+    cs->bm = bm;
+    cs->w = bmhd->bmh_Width;
+    cs->h = bmhd->bmh_Height;
+    cs->cw = cs->w / 13;
+    cs->ch = cs->h / 5;
+    if (cs->cw < 8 || cs->ch < 8) goto fail;
+    find_transparency(cs, tablepen);
+    return TRUE;
+
+fail:
+    cardset_free(cs);
+    return FALSE;
+}
+
+void cardset_free(struct CardSet *cs)
+{
+    if (cs->dto) DisposeDTObject(cs->dto);
+    cs->dto = NULL;
+    cs->bm = NULL;
+}
+
+void cardset_draw(const struct CardSet *cs, struct RastPort *rp, int col, int row, int x, int y)
+{
+    int sx = col * cs->cw, sy = row * cs->ch, r = 0, n = cs->ch < CS_MAXHEIGHT ? cs->ch : CS_MAXHEIGHT;
+
+    /* bands of rows with the same transparent ends */
+    while (r < n) {
+        int l = cs->left[r], rt = cs->right[r], k = r + 1;
+        while (k < n && cs->left[k] == l && cs->right[k] == rt) k++;
+        if (l + rt < cs->cw)
+            BltBitMapRastPort(cs->bm, sx + l, sy + r, rp, x + l, y + r, cs->cw - l - rt, k - r, 0xc0);
+        r = k;
+    }
+}
+
+void cardset_draw_cell(const struct CardSet *cs, struct RastPort *rp, int col, int row, int x, int y)
+{
+    BltBitMapRastPort(cs->bm, col * cs->cw, row * cs->ch, rp, x, y, cs->cw, cs->ch, 0xc0);
+}

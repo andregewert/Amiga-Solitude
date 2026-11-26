@@ -1,0 +1,358 @@
+/**
+ * @file hosttest.c
+ * @brief Host test of rules.c, game.c and layout.c (ASan/UBSan).
+ *
+ * Reads the rule files given on the command line, checks the deal of
+ * each variant, a few hand-made situations, and plays many random games:
+ * after every move the cards must still be the same set, and undoing all
+ * moves must give back the deal. Prints "ok"/"FAIL" lines; exits with 1
+ * on a failure.
+ *
+ * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
+ * Released under the MIT License, see LICENSE.
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "rules.h"
+#include "game.h"
+#include "layout.h"
+
+/** Failures so far. */
+static int failures;
+
+/** Report a check. */
+#define CHECK(cond, what) do { if (!(cond)) { printf("FAIL %s: %s (line %d)\n", name, what, __LINE__); failures++; } } while (0)
+
+/**
+ * @brief Read a whole file.
+ * @param path The file.
+ * @param[out] len Its length.
+ * @return The contents (malloc) or NULL.
+ */
+static char *load(const char *path, long *len)
+{
+    FILE *f = fopen(path, "rb");
+    char *buf;
+    if (!f) return NULL;
+    fseek(f, 0, SEEK_END);
+    *len = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    buf = malloc(*len + 1);
+    if (fread(buf, 1, *len, f) != (size_t)*len) *len = 0;
+    fclose(f);
+    return buf;
+}
+
+/**
+ * @brief Count the cards of a game by identity.
+ * @param g The game.
+ * @param[out] hist Number of each card 1-52.
+ * @return Number of cards.
+ */
+static int census(const struct Game *g, int hist[53])
+{
+    int i, k, n = 0;
+    memset(hist, 0, 53 * sizeof(int));
+    for (i = 0; i < g->r->npiles; i++)
+        for (k = 0; k < g->p[i].n; k++) {
+            hist[CARD_ID(g->p[i].c[k])]++;
+            n++;
+        }
+    return n;
+}
+
+/**
+ * @brief Count the piles of a type and their cards.
+ * @param g The game.
+ * @param type The pile type.
+ * @param[out] cards Cards on them.
+ * @return Number of piles.
+ */
+static int piles_of(const struct Game *g, int type, int *cards)
+{
+    int i, n = 0;
+    *cards = 0;
+    for (i = 0; i < g->r->npiles; i++)
+        if (g->r->piles[i].type == type) n++, *cards += g->p[i].n;
+    return n;
+}
+
+/**
+ * @brief Do two games have the same cards on the same piles?
+ * @param a One game.
+ * @param b The other.
+ * @return Non-zero if so.
+ */
+static int same_piles(const struct Game *a, const struct Game *b)
+{
+    int i;
+    for (i = 0; i < a->r->npiles; i++)
+        if (a->p[i].n != b->p[i].n || memcmp(a->p[i].c, b->p[i].c, a->p[i].n)) return 0;
+    return 1;
+}
+
+/**
+ * @brief Make one random legal action: a move, else a click on the stock.
+ * @param g The game.
+ * @return Non-zero if something changed.
+ */
+static int random_action(struct Game *g)
+{
+    int tries, np = g->r->npiles;
+    for (tries = 0; tries < 400; tries++) {
+        int src = rand() % np, dst = rand() % np, n = g->p[src].n, idx;
+        if (!n) continue;
+        idx = rand() % n;
+        if (game_can_drop(g, src, idx, dst)) return game_move(g, src, idx, dst);
+    }
+    for (tries = 0; tries < np; tries++) {
+        int p = rand() % np;
+        if (game_click(g, p, g->p[p].n - 1)) return 1;
+    }
+    return 0;
+}
+
+/**
+ * @brief Random games: card set kept, undo back to the deal.
+ * @param name Name of the variant.
+ * @param r The variant.
+ */
+static void random_games(const char *name, const struct Rules *r)
+{
+    struct Game g, start;
+    int h0[53], h[53], game, step, moves, won = 0;
+    game_init(&g);
+    for (game = 0; game < 200; game++) {
+        int n0;
+        game_deal(&g, r, 1000 + game);
+        start = g;
+        n0 = census(&g, h0);
+        moves = 0;
+        for (step = 0; step < 300 && !game_won(&g); step++) {
+            if (!random_action(&g)) break;
+            moves++;
+            if (r->engine == ENG_GAPS || r->engine == ENG_TABLEAU) {
+                CHECK(census(&g, h) == n0 && !memcmp(h, h0, sizeof(h)), "cards lost or doubled");
+            }
+        }
+        if (game_won(&g)) won++;
+        while (game_undo(&g)) moves--;
+        CHECK(moves == 0 || g.nundo == 0, "undo steps");
+        CHECK(same_piles(&g, &start) && g.moves == 0 && g.redeals == 0, "undo does not restore the deal");
+    }
+    printf("ok   %s: 200 random games (%d won)\n", name, won);
+    game_free(&g);
+}
+
+/**
+ * @brief Checks of Klondike.
+ * @param name Name of the variant.
+ * @param r The variant.
+ */
+static void test_klondike(const char *name, const struct Rules *r)
+{
+    struct Game g;
+    int i, cards, stock = 0, waste = 1, draw = r->piles[0].draw;
+    game_init(&g);
+    game_deal(&g, r, 42);
+    CHECK(piles_of(&g, PT_TABLEAU, &cards) == 7 && cards == 28, "tableau deal");
+    CHECK(g.p[stock].n == 24, "stock");
+    for (i = 0; i < r->npiles; i++)
+        if (r->piles[i].type == PT_TABLEAU) {
+            int k, n = g.p[i].n;
+            for (k = 0; k < n; k++) CHECK(((g.p[i].c[k] & CARD_UP) != 0) == (k == n - 1), "face up only on top");
+        }
+    /* stock through to the end and turn the waste over */
+    for (i = 0; g.p[stock].n; i++) CHECK(game_click(&g, stock, -1), "deal from stock");
+    CHECK(i == (24 + draw - 1) / draw && g.p[waste].n == 24, "all on the waste");
+    CHECK(game_click(&g, stock, -1) && g.p[stock].n == 24 && g.redeals == 1, "redeal");
+    CHECK(!(g.p[stock].c[23] & CARD_UP), "redealt cards face down");
+    while (game_undo(&g)) ;
+    CHECK(g.p[stock].n == 24 && g.p[waste].n == 0, "undo of the stock");
+
+    /* a king to an empty tableau pile, an ace to the foundation */
+    game_deal(&g, r, 42);
+    g.p[3].n = 0;                                   /* empty first foundation is pile 2 */
+    g.p[6].n = 0;                                   /* first tableau pile empty */
+    g.p[7].c[g.p[7].n - 1] = CARD_MAKE(0, 13) | CARD_UP;
+    CHECK(game_can_drop(&g, 7, g.p[7].n - 1, 6), "king on empty pile");
+    g.p[7].c[g.p[7].n - 1] = CARD_MAKE(0, 12) | CARD_UP;
+    CHECK(!game_can_drop(&g, 7, g.p[7].n - 1, 6), "queen not on empty pile");
+    g.p[7].c[g.p[7].n - 1] = CARD_MAKE(2, 1) | CARD_UP;
+    CHECK(game_dblclick(&g, 7, g.p[7].n - 1) && g.p[2].n == 1, "double click: ace to foundation");
+    CHECK(g.p[7].c[g.p[7].n - 1] & CARD_UP, "turned up after the move");
+    /* red 6 on black 7 */
+    g.p[8].n = 1;
+    g.p[8].c[0] = CARD_MAKE(3, 7) | CARD_UP;
+    g.p[9].c[g.p[9].n - 1] = CARD_MAKE(1, 6) | CARD_UP;
+    CHECK(game_can_drop(&g, 9, g.p[9].n - 1, 8), "red six on black seven");
+    g.p[9].c[g.p[9].n - 1] = CARD_MAKE(0, 6) | CARD_UP;
+    CHECK(!game_can_drop(&g, 9, g.p[9].n - 1, 8), "black six not on black seven");
+    /* everything on the foundations wins */
+    for (i = 0; i < r->npiles; i++) g.p[i].n = 0;
+    for (i = 0; i < 4; i++) {
+        int k;
+        for (k = 1; k <= 13; k++) g.p[2 + i].c[k - 1] = CARD_MAKE(i, k) | CARD_UP;
+        g.p[2 + i].n = 13;
+    }
+    g.total = 52;
+    CHECK(game_won(&g), "won with all cards on the foundations");
+    g.p[5].n--;
+    CHECK(!game_won(&g), "not won with a card missing");
+    printf("ok   %s: deal and moves\n", name);
+    game_free(&g);
+}
+
+/**
+ * @brief Checks of Pyramid.
+ * @param name Name of the variant.
+ * @param r The variant.
+ */
+static void test_pyramid(const char *name, const struct Rules *r)
+{
+    struct Game g;
+    int i, cards, playable = 0;
+    game_init(&g);
+    game_deal(&g, r, 7);
+    CHECK(piles_of(&g, PT_PYRAMID, &cards) == 28 && cards == 28, "pyramid deal");
+    CHECK(g.p[0].n == 24, "stock");
+    for (i = 0; i < r->npiles; i++)
+        if (game_playable(&g, i)) playable++;
+    CHECK(playable == 7, "bottom row free");
+    /* a pair from the bottom row */
+    {
+        int a = 2 + 21, b = 2 + 22;                 /* row 6: piles 23..29 */
+        g.p[a].c[0] = CARD_MAKE(0, 6) | CARD_UP;
+        g.p[b].c[0] = CARD_MAKE(1, 7) | CARD_UP;
+        CHECK(game_can_drop(&g, a, 0, b) && game_move(&g, a, 0, b), "6 + 7");
+        CHECK(g.p[30].n == 2 && game_playable(&g, 2 + 15), "discarded, card above free");
+        g.p[b + 1].c[0] = CARD_MAKE(2, 13) | CARD_UP;
+        CHECK(game_dblclick(&g, b + 1, 0) && g.p[30].n == 3, "king alone");
+    }
+    printf("ok   %s: deal and pairs\n", name);
+    game_free(&g);
+}
+
+/**
+ * @brief Checks of Gaps.
+ * @param name Name of the variant.
+ * @param r The variant.
+ */
+static void test_gaps(const char *name, const struct Rules *r)
+{
+    struct Game g;
+    int i, cards, gaps = 0, h[53], row;
+    game_init(&g);
+    game_deal(&g, r, 3);
+    CHECK(piles_of(&g, PT_GAP, &cards) == 52 && cards == 48, "grid deal");
+    for (i = 0; i < 52; i++) {
+        if (!g.p[i].n) gaps++;
+        else CHECK(CARD_RANK(g.p[i].c[0]) != 1, "aces removed");
+    }
+    CHECK(gaps == 4, "four gaps");
+    /* reshuffle twice, then no more */
+    CHECK(game_click(&g, 52, -1) && game_click(&g, 52, -1) && !game_click(&g, 52, -1), "two reshuffles");
+    CHECK(census(&g, h) == 48, "cards after reshuffle");
+    for (row = 0; row < 4; row++) {
+        int k = 0;
+        for (i = 0; i < 13; i++) if (!g.p[row * 13 + i].n) k++;
+        CHECK(k == 1, "one gap per row");
+    }
+    /* a click on a gap fetches the fitting card */
+    game_deal(&g, r, 3);
+    for (i = 0; i < 52; i++) g.p[i].n = 0;
+    g.p[0].n = 1, g.p[0].c[0] = CARD_MAKE(1, 5) | CARD_UP;
+    g.p[20].n = 1, g.p[20].c[0] = CARD_MAKE(1, 6) | CARD_UP;
+    g.p[30].n = 1, g.p[30].c[0] = CARD_MAKE(1, 2) | CARD_UP;
+    CHECK(game_click(&g, 1, -1) && g.p[1].n == 1 && !g.p[20].n, "gap filled");
+    CHECK(game_click(&g, 30, 0) && g.p[13].n == 1, "two moved to the first column");
+    CHECK(!game_click(&g, 13, 0), "a two in the first column stays");
+    printf("ok   %s: deal, gaps and reshuffle\n", name);
+    game_free(&g);
+}
+
+/**
+ * @brief Layout: sizes are ordered, cards lie inside the table.
+ * @param name Name of the variant.
+ * @param r The variant.
+ * @param cw Card width.
+ * @param ch Card height.
+ */
+static void test_layout(const char *name, const struct Rules *r, int cw, int ch)
+{
+    struct Layout l;
+    struct Game g;
+    int minw, minh, prefw, prefh, maxw, i, pile, idx;
+    game_init(&g);
+    game_deal(&g, r, 5);
+    layout_init(&l, r, cw, ch);
+    layout_sizes(&l, &minw, &minh, &prefw, &prefh, &maxw);
+    CHECK(minw <= prefw && prefw <= maxw && minh <= prefh, "size order");
+    layout_arrange(&l, &g, minw, minh);
+    for (i = 0; i < r->npiles; i++) {
+        struct Rect rc;
+        layout_pile_rect(&l, &g, i, &rc);
+        CHECK(rc.x0 >= 0 && rc.y0 >= 0 && rc.x1 < minw && rc.y1 < minh, "pile inside the table");
+        if (g.p[i].n) {
+            int x, y;
+            layout_card_pos(&l, &g, i, g.p[i].n - 1, &x, &y);
+            CHECK(layout_hit(&l, &g, x + 1, y + 1, &pile, &idx) && pile == i && idx == g.p[i].n - 1,
+                  "hit test of the top card");
+        }
+    }
+    printf("ok   %s: layout %dx%d min %dx%d, preferred %dx%d, max width %d\n",
+           name, cw, ch, minw, minh, prefw, prefh, maxw);
+}
+
+/**
+ * @brief Run the tests on the rule files given.
+ * @param argc Number of arguments.
+ * @param argv The rule files.
+ * @return 0 if all tests passed.
+ */
+int main(int argc, char **argv)
+{
+    int i, errline;
+    static struct Rules r;
+    const char *name = "rules";
+
+    for (i = 1; i < argc; i++) {
+        long len = 0;
+        char *text = load(argv[i], &len);
+        name = argv[i];
+        if (!text) {
+            printf("FAIL %s: cannot read\n", name);
+            failures++;
+            continue;
+        }
+        if (!rules_parse(text, len, &r, &errline)) {
+            printf("FAIL %s: error in line %d\n", name, errline);
+            failures++;
+            free(text);
+            continue;
+        }
+        free(text);
+        name = r.name;
+        printf("ok   %s: %d piles\n", name, r.npiles);
+        if (r.engine == ENG_TABLEAU) test_klondike(name, &r);
+        else if (r.engine == ENG_PAIRS) test_pyramid(name, &r);
+        else test_gaps(name, &r);
+        random_games(name, &r);
+        test_layout(name, &r, 40, 56);
+        test_layout(name, &r, 40, 28);
+    }
+    /* errors are found */
+    {
+        static const char bad1[] = "[Game]\nEngine = Chess\n";
+        static const char bad2[] = "[Game]\n[Tableau]\nPosition = 1\n";
+        static const char bad3[] = "[Tableau]\nFan = sideways\n";
+        name = "rule errors";
+        CHECK(!rules_parse(bad1, sizeof(bad1) - 1, &r, &errline) && errline == 2, "unknown engine");
+        CHECK(!rules_parse(bad2, sizeof(bad2) - 1, &r, &errline) && errline == 3, "bad position");
+        CHECK(!rules_parse(bad3, sizeof(bad3) - 1, &r, &errline) && errline == 2, "bad fan");
+        printf("ok   rule errors\n");
+    }
+    return failures ? 1 : 0;
+}

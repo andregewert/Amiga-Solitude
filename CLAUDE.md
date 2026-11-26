@@ -1,0 +1,50 @@
+# Amiga-Solitaire – Hinweise für Claude
+
+Patiencen (Klondike, Pyramide, Gaps …) für die Workbench von AmigaOS 3.2, cross-kompiliert mit
+bebbos amiga-gcc. Kein ReAction: ein Intuition-Fenster, in das direkt gezeichnet wird, Menüs
+mit gadtools. Überblick, Tooltypes und Format der Regeldateien in `README.de.md`.
+
+Gemeinsame Regeln aller Amiga-Projekte (Zeichensatz, Bauen, Testen, Versionen, Aminet-Paket,
+Icons) kommen aus dem Submodule `amiga-devkit`:
+
+@amiga-devkit/docs/Amiga-Regeln.md
+
+Regeln für Dokumentationskommentare (Doxygen, `make docs`):
+
+@amiga-devkit/docs/Dokumentation.md
+
+## Aufbau
+
+| Datei | Inhalt |
+|---|---|
+| `src/rules.c/.h` | portabel: Parser der Regeldateien (`[Game]` + Stapel-Abschnitte), erweitert `Count`/`Rows`/`Columns` zu einzelnen Stapeln |
+| `src/game.c/.h` | portabel: Geben, Züge, Undo (Schnappschüsse), Gewinnprüfung; die drei Engines Tableau, Pairs, Gaps |
+| `src/layout.c/.h` | portabel: Raster (halbe Einheiten) → Pixel, Mindest-/Wunschgröße, Fächer stauchen, Treffertest, Ablageziel |
+| `src/cardset.c/.h` | Kartensatz per picture.datatype (V43-Modus, Remap auf den Screen), Transparenz ohne Maske |
+| `src/view.c/.h` | Fenster, Offscreen-Puffer mit Layern (Clipping), Zeichnen, Maus (Ziehen, Klick-Klick, Doppelklick) |
+| `src/main.c` | Start, Tooltypes/Argumente, Menüs, Verzeichnis-Scan von `Rules/` und `Cards/`, Event-Schleife |
+| `src/settings.c/.h` | Tooltypes des Programm-Icons lesen und schreiben |
+| `src/locale.c` | Kataloge, `S()`, `str_format()` (ohne stdio) |
+| `src/strings.h` | **erzeugt** aus `catalogs/Solitaire.cd` (`catcomp.py`), eingecheckt |
+| `rules/*.rules` | die Spielvarianten; `make` kopiert sie nach `bin/Rules/` |
+| `cards/*.iff` | Kartensätze, **erzeugt** von `tools/mkcards.py` (`make cards`), eingecheckt; `make` kopiert sie nach `bin/Cards/` |
+| `tools/mkicon.py` | vorläufiges Programm-Icon (Motiv `tiles` des Devkits) |
+| `test/hosttest.c` | Host-Test (ASan/UBSan) von rules/game/layout: Geben, Einzelfälle, 200 Zufallsspiele je Variante mit Undo-Prüfung |
+
+## Regeln
+
+- `rules.c`, `game.c`, `layout.c` bleiben reines ANSI-C ohne Amiga-Header (Host-Test).
+  Neue Spiellogik dort und in `test/hosttest.c` prüfen.
+- Neue Regel-Schlüssel: Feld in `struct PileRule`/`struct Rules`, Vorgabe in
+  `section_default()`, Auswertung in `pile_key()`/`game_key()`, Tabelle in beiden READMEs.
+- Neue Engine-Logik gehört in `game_can_drag()`, `game_can_drop()`, `game_move()`,
+  `game_click()`/`game_dblclick()` und `game_won()`; die Oberfläche fragt nur diese Funktionen.
+- Kartensatz-Raster: 13 × 5, Zeile 4 = Rückseite und Marker (`CS_...` in `cardset.h`), Farbe
+  des Pixels oben links ist transparent. Bei Änderungen `tools/mkcards.py` und den Kopf von
+  `cardset.c` gemeinsam anpassen.
+
+## Technical notes
+
+`TECHNICAL.md` (englisch) hält, was mehrere Module betrifft; es wird nicht mit `@` geladen.
+Vor Änderungen am Zeichnen, an der Transparenz der Karten oder an der Fenstergröße
+„Drawing and transparency“ bzw. „Window size“ lesen.

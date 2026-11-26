@@ -1,0 +1,495 @@
+/**
+ * @file rules.c
+ * @brief Parser of the rule files (plain ANSI C).
+ *
+ * Lines are "[Section]", "Key = Value" or comments (';' or '#'). Keys and
+ * values are not case sensitive. A pile section is stored when the next
+ * section starts; Count, Rows and Columns expand it into several piles.
+ *
+ * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
+ * Released under the MIT License, see LICENSE.
+ */
+#include <string.h>
+
+#include "rules.h"
+
+/** A pile section while it is read, before it is expanded. */
+struct Section {
+    struct PileRule p;      /**< the settings of every pile of the section */
+    int count;              /**< Count: number of piles */
+    int dx2;                /**< Step: distance between them, half units */
+    int dy2;                /**< Step, vertical */
+    int rows;               /**< Pyramid/Grid: rows */
+    int cols;               /**< Grid: columns */
+    int down_inc;           /**< Deal: face-down cards more per pile */
+    int up_inc;             /**< Deal: face-up cards more per pile */
+};
+
+/** Section names, in the order of #PileType; "Game" is handled apart. */
+static const char *const type_names[] = {
+    "Stock", "Waste", "Foundation", "Tableau", "Cell", "Pyramid", "Grid"
+};
+
+/**
+ * @brief Compare two strings without regard to case (ASCII).
+ * @param a First string.
+ * @param b Second string.
+ * @return Non-zero if equal.
+ */
+static int same(const char *a, const char *b)
+{
+    while (*a && *b) {
+        char x = *a++, y = *b++;
+        if (x >= 'A' && x <= 'Z') x += 32;
+        if (y >= 'A' && y <= 'Z') y += 32;
+        if (x != y) return 0;
+    }
+    return *a == *b;
+}
+
+/**
+ * @brief Index of a word in a list (case insensitive).
+ * @param v The word.
+ * @param list The words, ended by NULL.
+ * @return Its index or -1.
+ */
+static int lookup(const char *v, const char *const *list)
+{
+    int i;
+    for (i = 0; list[i]; i++)
+        if (same(v, list[i])) return i;
+    return -1;
+}
+
+/**
+ * @brief Read a decimal number; one decimal ".5" is allowed and doubles it.
+ *
+ * @param s Where to start; advanced past the number and blanks.
+ * @param[out] v The value, doubled ("1.5" gives 3), or as is if half is 0.
+ * @param half Non-zero to return half units.
+ * @return Non-zero if a number was there.
+ */
+static int number(const char **s, int *v, int half)
+{
+    const char *p = *s;
+    int n = 0, neg = 0, any = 0;
+    while (*p == ' ' || *p == '\t') p++;
+    if (*p == '-') neg = 1, p++;
+    while (*p >= '0' && *p <= '9') n = n * 10 + (*p++ - '0'), any = 1;
+    if (half) {
+        n *= 2;
+        if (*p == '.') {
+            p++;
+            if (*p == '5') n++, any = 1;
+            else if (*p != '0') return 0;
+            p++;
+        }
+    }
+    while (*p == ' ' || *p == '\t') p++;
+    *v = neg ? -n : n;
+    *s = p;
+    return any;
+}
+
+/**
+ * @brief Read a pair "x,y".
+ * @param v The text.
+ * @param[out] x First value.
+ * @param[out] y Second value.
+ * @param half Non-zero for half units.
+ * @return Non-zero if valid.
+ */
+static int pair(const char *v, int *x, int *y, int half)
+{
+    if (!number(&v, x, half) || *v++ != ',' || !number(&v, y, half)) return 0;
+    return *v == 0;
+}
+
+/**
+ * @brief A rank: A, 2 ... 10, J, Q, K.
+ * @param v The text.
+ * @return 1-13, or 0 if it is none.
+ */
+static int rank(const char *v)
+{
+    static const char *const names[] = { "A", "J", "Q", "K", "Ace", "Jack", "Queen", "King", NULL };
+    static const int values[] = { 1, 11, 12, 13, 1, 11, 12, 13 };
+    int i = lookup(v, names), n;
+    if (i >= 0) return values[i];
+    if (number(&v, &n, 0) && *v == 0 && n >= 1 && n <= 13) return n;
+    return 0;
+}
+
+/**
+ * @brief Read "yes"/"no".
+ * @param v The text.
+ * @param[out] b 1 or 0.
+ * @return Non-zero if valid.
+ */
+static int yesno(const char *v, int *b)
+{
+    static const char *const names[] = { "no", "yes", "off", "on", "false", "true", "0", "1", NULL };
+    int i = lookup(v, names);
+    if (i < 0) return 0;
+    *b = i & 1;
+    return 1;
+}
+
+/**
+ * @brief Read the deal of a pile: "rest" or a list like "0+1 down, 1 up".
+ * @param v The text.
+ * @param s The section.
+ * @return Non-zero if valid.
+ */
+static int deal(const char *v, struct Section *s)
+{
+    if (same(v, "rest")) {
+        s->p.deal_rest = 1;
+        return 1;
+    }
+    if (same(v, "up")) {
+        s->p.deal_up = 1;
+        return 1;
+    }
+    if (same(v, "down")) {
+        s->p.deal_down = 1;
+        return 1;
+    }
+    while (*v) {
+        int n, inc = 0;
+        char word[8];
+        int k = 0;
+        if (!number(&v, &n, 0)) return 0;
+        if (*v == '+') {
+            v++;
+            if (!number(&v, &inc, 0)) return 0;
+        }
+        while (*v && *v != ',' && *v != ' ' && k < 7) word[k++] = *v++;
+        word[k] = 0;
+        while (*v == ' ') v++;
+        if (same(word, "down")) s->p.deal_down = n, s->down_inc = inc;
+        else if (same(word, "up")) s->p.deal_up = n, s->up_inc = inc;
+        else return 0;
+        if (*v == ',') v++;
+        else if (*v) return 0;
+    }
+    return 1;
+}
+
+/**
+ * @brief Default settings of a pile type.
+ * @param s The section to set.
+ * @param type Its #PileType.
+ */
+static void section_default(struct Section *s, int type)
+{
+    memset(s, 0, sizeof(*s));
+    s->p.type = type;
+    s->p.row = s->p.col = -1;
+    s->p.cover[0] = s->p.cover[1] = -1;
+    s->count = 1;
+    s->dx2 = 2;
+    s->rows = s->cols = 1;
+    switch (type) {
+    case PT_STOCK:
+        s->p.base = BASE_NONE;
+        s->p.draw = 1;
+        s->p.redeals = REDEALS_UNLIMITED;
+        break;
+    case PT_WASTE:
+        s->p.base = BASE_NONE;
+        s->p.move = MOVE_TOP;
+        break;
+    case PT_FOUNDATION:
+        s->p.build = BUILD_UP;
+        s->p.suit = SUIT_SAME;
+        s->p.base = 1;
+        s->p.move = MOVE_TOP;
+        break;
+    case PT_TABLEAU:
+        s->p.fan = FAN_DOWN;
+        s->p.build = BUILD_DOWN;
+        s->p.suit = SUIT_ALTERNATE;
+        s->p.move = MOVE_SEQUENCE;
+        s->p.autoflip = 1;
+        break;
+    case PT_CELL:
+        s->p.max = 1;
+        s->p.move = MOVE_TOP;
+        break;
+    case PT_PYRAMID:
+        s->rows = 7;
+        s->p.deal_up = 1;
+        s->p.max = 1;
+        s->p.base = BASE_NONE;
+        s->p.move = MOVE_TOP;
+        break;
+    case PT_GAP:
+        s->rows = 4;
+        s->cols = 13;
+        s->p.deal_up = 1;
+        s->p.max = 1;
+        s->p.move = MOVE_TOP;
+        break;
+    }
+}
+
+/**
+ * @brief Store a finished pile section as one or more piles.
+ * @param r The variant.
+ * @param s The section.
+ * @return Non-zero if there was room.
+ */
+static int section_store(struct Rules *r, struct Section *s)
+{
+    int i, j, first = r->npiles;
+    struct PileRule *p;
+
+    if (s->p.type == PT_PYRAMID) {
+        if (r->npiles + s->rows * (s->rows + 1) / 2 > MAXPILES) return 0;
+        /* row i has i+1 places, centred under the apex at x2/y2;
+         * place (i,j) lies on (i+1,j) and (i+1,j+1)                */
+        for (i = 0; i < s->rows; i++)
+            for (j = 0; j <= i; j++) {
+                p = &r->piles[r->npiles++];
+                *p = s->p;
+                p->x2 = s->p.x2 + 2 * j - i;
+                p->y2 = s->p.y2 + i;
+                p->row = i;
+                p->col = j;
+                if (i + 1 < s->rows) {
+                    int below = first + (i + 1) * (i + 2) / 2 + j;
+                    p->cover[0] = below;
+                    p->cover[1] = below + 1;
+                }
+            }
+        return 1;
+    }
+    if (s->p.type == PT_GAP) {
+        if (r->npiles + s->rows * s->cols > MAXPILES || r->gridcols) return 0;
+        r->gridcols = s->cols;
+        r->gridrows = s->rows;
+        for (i = 0; i < s->rows; i++)
+            for (j = 0; j < s->cols; j++) {
+                p = &r->piles[r->npiles++];
+                *p = s->p;
+                p->x2 = s->p.x2 + 2 * j;
+                p->y2 = s->p.y2 + 2 * i;
+                p->row = i;
+                p->col = j;
+            }
+        return 1;
+    }
+    if (r->npiles + s->count > MAXPILES) return 0;
+    for (i = 0; i < s->count; i++) {
+        p = &r->piles[r->npiles++];
+        *p = s->p;
+        p->x2 = s->p.x2 + i * s->dx2;
+        p->y2 = s->p.y2 + i * s->dy2;
+        p->deal_down = s->p.deal_down + i * s->down_inc;
+        p->deal_up = s->p.deal_up + i * s->up_inc;
+    }
+    return 1;
+}
+
+/**
+ * @brief Apply one key of the [Game] section.
+ * @param r The variant.
+ * @param key The key.
+ * @param v Its value.
+ * @return Non-zero if valid.
+ */
+static int game_key(struct Rules *r, const char *key, const char *v)
+{
+    static const char *const engines[] = { "Tableau", "Pairs", "Gaps", NULL };
+    static const char *const wins[] = { "Foundations", "Pyramid", "All", "Gaps", NULL };
+    int n;
+
+    if (same(key, "Name")) {
+        strncpy(r->name, v, sizeof(r->name) - 1);
+        r->name[sizeof(r->name) - 1] = 0;
+    } else if (same(key, "Engine")) {
+        if ((n = lookup(v, engines)) < 0) return 0;
+        r->engine = n;
+        r->win = n == ENG_PAIRS ? WIN_PYRAMID : n == ENG_GAPS ? WIN_GAPS : WIN_FOUNDATIONS;
+    } else if (same(key, "Win")) {
+        if ((n = lookup(v, wins)) < 0) return 0;
+        r->win = n;
+    } else if (same(key, "Decks")) {
+        if (!number(&v, &n, 0) || *v || n < 1 || n > 2) return 0;
+        r->decks = n;
+    } else if (same(key, "Sum")) {
+        if (!number(&v, &n, 0) || *v || n < 2 || n > 26) return 0;
+        r->sum = n;
+    } else if (same(key, "Remove")) {
+        if (same(v, "none")) r->remove = 0;
+        else if (!(r->remove = rank(v))) return 0;
+    } else if (same(key, "First")) {
+        if (!(r->first = rank(v))) return 0;
+    } else
+        return 0;
+    return 1;
+}
+
+/**
+ * @brief Apply one key of a pile section.
+ * @param s The section.
+ * @param key The key.
+ * @param v Its value.
+ * @return Non-zero if valid.
+ */
+static int pile_key(struct Section *s, const char *key, const char *v)
+{
+    static const char *const fans[] = { "None", "Down", "Right", NULL };
+    static const char *const builds[] = { "None", "Down", "Up", "UpDown", "Any", NULL };
+    static const char *const suits[] = { "Any", "Same", "Alternate", "Different", NULL };
+    static const char *const moves[] = { "None", "Top", "Sequence", "Any", NULL };
+    int n, x, y;
+    const char *t = v;
+
+    if (same(key, "Position")) {
+        if (!pair(v, &x, &y, 1)) return 0;
+        s->p.x2 = x;
+        s->p.y2 = y;
+    } else if (same(key, "Step")) {
+        if (!pair(v, &x, &y, 1)) return 0;
+        s->dx2 = x;
+        s->dy2 = y;
+    } else if (same(key, "Count") || same(key, "Rows") || same(key, "Columns")) {
+        if (!number(&t, &n, 0) || *t || n < 1 || n > MAXPILES) return 0;
+        if (same(key, "Count")) s->count = n;
+        else if (same(key, "Rows")) s->rows = n;
+        else s->cols = n;
+    } else if (same(key, "Fan")) {
+        if ((n = lookup(v, fans)) < 0) return 0;
+        s->p.fan = n;
+    } else if (same(key, "Show")) {
+        if (!number(&t, &n, 0) || *t || n < 0 || n > 52) return 0;
+        s->p.show = n;
+    } else if (same(key, "Build")) {
+        if ((n = lookup(v, builds)) < 0) return 0;
+        s->p.build = n;
+    } else if (same(key, "Suit")) {
+        if ((n = lookup(v, suits)) < 0) return 0;
+        s->p.suit = n;
+    } else if (same(key, "Move")) {
+        if ((n = lookup(v, moves)) < 0) return 0;
+        s->p.move = n;
+    } else if (same(key, "Base")) {
+        if (same(v, "Any")) s->p.base = BASE_ANY;
+        else if (same(v, "None")) s->p.base = BASE_NONE;
+        else if (!(s->p.base = rank(v))) return 0;
+    } else if (same(key, "Max")) {
+        if (!number(&t, &n, 0) || *t || n < 0 || n > 255) return 0;
+        s->p.max = n;
+    } else if (same(key, "AutoFlip")) {
+        if (!yesno(v, &n)) return 0;
+        s->p.autoflip = n;
+    } else if (same(key, "Draw")) {
+        if (!number(&t, &n, 0) || *t || n < 1 || n > 52) return 0;
+        s->p.draw = n;
+    } else if (same(key, "Redeals")) {
+        if (same(v, "unlimited")) s->p.redeals = REDEALS_UNLIMITED;
+        else if (!number(&t, &n, 0) || *t || n < 0 || n > 100) return 0;
+        else s->p.redeals = n;
+    } else if (same(key, "Deal")) {
+        s->p.deal_down = s->p.deal_up = s->p.deal_rest = 0;
+        return deal(v, s);
+    } else
+        return 0;
+    return 1;
+}
+
+/**
+ * @brief Check the variant after parsing.
+ * @param r The variant.
+ * @return Non-zero if it can be played.
+ */
+static int check(struct Rules *r)
+{
+    int i, found = 0;
+    if (!r->npiles) return 0;
+    for (i = 0; i < r->npiles; i++)
+        if (r->piles[i].type == PT_GAP) found = 1;
+    if (r->engine == ENG_GAPS && !found) return 0;
+    if (!r->name[0]) strcpy(r->name, "Solitaire");
+    return 1;
+}
+
+int rules_parse(const char *text, long len, struct Rules *r, int *errline)
+{
+    struct Section s;
+    int insection = 0, ingame = 0, line = 0;
+    long pos = 0;
+    char buf[128];
+
+    memset(r, 0, sizeof(*r));
+    r->decks = 1;
+    r->sum = 13;
+    r->first = 2;
+    r->win = WIN_FOUNDATIONS;
+    *errline = 0;
+
+    while (pos < len) {
+        int k = 0, n;
+        char *key, *v, *e;
+
+        line++;
+        while (pos < len && text[pos] != '\n') {
+            if (k < (int)sizeof(buf) - 1 && text[pos] != '\r') buf[k++] = text[pos];
+            pos++;
+        }
+        pos++;
+        buf[k] = 0;
+        /* strip comments and blanks */
+        for (e = buf; *e && *e != ';' && *e != '#'; e++) ;
+        *e = 0;
+        while (e > buf && (e[-1] == ' ' || e[-1] == '\t')) *--e = 0;
+        for (key = buf; *key == ' ' || *key == '\t'; key++) ;
+        if (!*key) continue;
+
+        if (*key == '[') {
+            if (!(e = strchr(key, ']')) || e[1]) goto fail;
+            *e = 0;
+            key++;
+            if (insection && !section_store(r, &s)) goto fail;
+            insection = ingame = 0;
+            if (same(key, "Game")) {
+                ingame = 1;
+                continue;
+            }
+            if ((n = lookup(key, type_names)) < 0) goto fail;
+            section_default(&s, n);
+            insection = 1;
+            continue;
+        }
+        if (!(v = strchr(key, '='))) goto fail;
+        for (e = v; e > key && (e[-1] == ' ' || e[-1] == '\t'); e--) ;
+        *e = 0;
+        for (v++; *v == ' ' || *v == '\t'; v++) ;
+        if (ingame) {
+            if (!game_key(r, key, v)) goto fail;
+        } else if (insection) {
+            if (!pile_key(&s, key, v)) goto fail;
+        } else
+            goto fail;
+    }
+    if (insection && !section_store(r, &s)) goto fail;
+    if (!check(r)) goto fail;
+    return 1;
+
+fail:
+    *errline = line ? line : 1;
+    return 0;
+}
+
+void rules_extent(const struct Rules *r, int *w2, int *h2)
+{
+    int i, w = 0, h = 0;
+    for (i = 0; i < r->npiles; i++) {
+        if (r->piles[i].x2 + 2 > w) w = r->piles[i].x2 + 2;
+        if (r->piles[i].y2 + 2 > h) h = r->piles[i].y2 + 2;
+    }
+    *w2 = w;
+    *h2 = h;
+}

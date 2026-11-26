@@ -1,0 +1,28 @@
+; Klondike - the classic patience, one card per click
+;
+; Build the tableau down in alternating colours, empty piles take a king.
+; Bring all cards up to the foundations, from the ace in each suit.
+; The waste may be turned over as often as you like.
+
+[Game]
+Name = Klondike
+Engine = Tableau
+
+[Stock]
+Position = 0,0
+Deal = rest
+Draw = 1
+Redeals = unlimited
+
+[Waste]
+Position = 1,0
+
+[Foundation]
+Position = 3,0
+Count = 4
+
+[Tableau]
+Position = 0,1
+Count = 7
+Deal = 0+1 down, 1 up
+Base = K

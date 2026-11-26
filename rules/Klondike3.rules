@@ -1,0 +1,29 @@
+; Klondike, three cards per click
+;
+; As Klondike, but each click on the stock turns three cards; only the
+; top card of the waste can be played.
+
+[Game]
+Name = Klondike (3)
+Engine = Tableau
+
+[Stock]
+Position = 0,0
+Deal = rest
+Draw = 3
+Redeals = unlimited
+
+[Waste]
+Position = 1,0
+Fan = right
+Show = 3
+
+[Foundation]
+Position = 3,0
+Count = 4
+
+[Tableau]
+Position = 0,1
+Count = 7
+Deal = 0+1 down, 1 up
+Base = K
