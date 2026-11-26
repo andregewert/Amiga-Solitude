@@ -356,6 +356,47 @@ static void test_choices(const char *text, long len, const struct Rules *def)
 }
 
 /**
+ * @brief Points of Klondike: standard, Vegas, none and draw three.
+ * @param text The rule file of Klondike.
+ * @param len Its length.
+ */
+static void test_score(const char *text, long len)
+{
+    static struct Rules r;
+    struct Game g;
+    unsigned char choice[MAXOPTIONS] = { 0 };
+    const char *name = "Klondike: points";
+    int errline, t = 7;     /* second tableau pile: one card down, one up */
+
+    game_init(&g);
+    CHECK(rules_parse(text, len, &r, &errline, NULL, choice) && r.score.on, "standard");
+    game_deal(&g, &r, 42);
+    CHECK(g.score == 0, "start");
+    g.p[t].c[1] = CARD_MAKE(2, 1) | CARD_UP;
+    CHECK(game_dblclick(&g, t, 1) && g.score == 15, "to the foundation (10) and flip (5)");
+    CHECK(game_undo(&g) && g.score == 0, "undo");
+    CHECK(game_dblclick(&g, t, 1) && g.score == 15, "again");
+    while (g.p[0].n) game_click(&g, 0, -1);
+    CHECK(g.score == 15, "dealing scores nothing");
+    CHECK(game_click(&g, 0, -1) && g.score == 0, "redeal -100, not below 0");
+
+    choice[3] = 1;
+    CHECK(rules_parse(text, len, &r, &errline, NULL, choice) && r.score.on, "Vegas");
+    game_deal(&g, &r, 42);
+    CHECK(g.score == -52, "Vegas start");
+    g.p[t].c[1] = CARD_MAKE(2, 1) | CARD_UP;
+    CHECK(game_dblclick(&g, t, 1) && g.score == -47, "Vegas: 5 per card, no flip points");
+
+    choice[3] = 2;
+    CHECK(rules_parse(text, len, &r, &errline, NULL, choice) && !r.score.on, "none");
+    choice[3] = 0;
+    choice[0] = 1;
+    CHECK(rules_parse(text, len, &r, &errline, NULL, choice) && r.score.redeal == -20, "draw three: redeal -20");
+    printf("ok   %s\n", name);
+    game_free(&g);
+}
+
+/**
  * @brief Options: Set lines reach every pile, errors, the list of choices.
  */
 static void test_options(void)
@@ -388,6 +429,14 @@ static void test_options(void)
     CHECK(!rules_parse(bad1, sizeof(bad1) - 1, &r, &errline, NULL, NULL) && errline == 3, "Set before Choice");
     CHECK(!rules_parse(bad2, sizeof(bad2) - 1, &r, &errline, NULL, NULL) && errline == 4, "unknown key in Set");
     CHECK(!rules_parse(bad3, sizeof(bad3) - 1, &r, &errline, NULL, NULL), "option without choices");
+    {
+        static const char sc[] = "[Score]\n*>Foundation = 10\nWaste>Foundation = 3\nMin = 0\n[Stock]\n";
+        static const char badsc[] = "[Score]\nWaste>Moon = 3\n[Stock]\n";
+        CHECK(rules_parse(sc, sizeof(sc) - 1, &r, &errline, NULL, NULL) && r.score.on && r.score.hasmin &&
+              r.score.move[PT_TABLEAU][PT_FOUNDATION] == 10 && r.score.move[PT_WASTE][PT_FOUNDATION] == 3 &&
+              r.score.move[PT_WASTE][PT_TABLEAU] == 0, "score keys, later lines win");
+        CHECK(!rules_parse(badsc, sizeof(badsc) - 1, &r, &errline, NULL, NULL) && errline == 2, "bad score key");
+    }
 
     /* the list of the tool type OPTIONS */
     strcpy(list, "Gaps:2,1;klondike:1,3");
@@ -443,6 +492,7 @@ int main(int argc, char **argv)
         test_layout(name, &r, 40, 28);
         test_layout(name, &r, 64, 90);
         test_choices(text, len, &r);
+        if (!strcmp(r.name, "Klondike")) test_score(text, len);
         free(text);
     }
     /* errors are found */
@@ -454,6 +504,7 @@ int main(int argc, char **argv)
         CHECK(!rules_parse(bad1, sizeof(bad1) - 1, &r, &errline, NULL, NULL) && errline == 2, "unknown engine");
         CHECK(!rules_parse(bad2, sizeof(bad2) - 1, &r, &errline, NULL, NULL) && errline == 3, "bad position");
         CHECK(!rules_parse(bad3, sizeof(bad3) - 1, &r, &errline, NULL, NULL) && errline == 2, "bad fan");
+        CHECK(!rules_parse("[Stock]\n[Moon]\n", 15, &r, &errline, NULL, NULL) && errline == 2, "unknown section");
         printf("ok   rule errors\n");
     }
     /* names in the user's language */

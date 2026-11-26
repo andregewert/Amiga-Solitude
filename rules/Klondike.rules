@@ -3,7 +3,9 @@
 ; Build the tableau down in alternating colours, empty piles take a king.
 ; Bring all cards up to the foundations, from the ace in each suit.
 ; The options choose one or three cards per click, how often the waste
-; may be turned over and what an empty tableau pile takes.
+; may be turned over, what an empty tableau pile takes and the scoring:
+; standard (points for good moves, never below zero) or Vegas (pay 52
+; at the start, win 5 for each card on the foundations).
 
 [Game]
 Name = Klondike
@@ -30,6 +32,16 @@ Count = 7
 Deal = 0+1 down, 1 up
 Base = K
 
+; standard scoring
+[Score]
+Waste>Tableau = 5
+Waste>Foundation = 10
+Tableau>Foundation = 10
+Foundation>Tableau = -15
+Flip = 5
+Redeal = -100
+Min = 0
+
 [Option]
 Name = Draw
 Name.deutsch = Ziehen
@@ -40,6 +52,7 @@ Choice.deutsch = Drei Karten
 Set = Stock.Draw = 3
 Set = Waste.Fan = Right
 Set = Waste.Show = 3
+Set = Score.Redeal = -20
 
 [Option]
 Name = Redeals
@@ -61,3 +74,21 @@ Choice.deutsch = Nur ein König
 Choice = Any card
 Choice.deutsch = Jede Karte
 Set = Tableau.Base = Any
+
+[Option]
+Name = Scoring
+Name.deutsch = Punkte
+Choice = Standard
+Choice.deutsch = Standard
+Choice = Vegas
+Choice.deutsch = Vegas
+Set = Score.*>* = 0
+Set = Score.*>Foundation = 5
+Set = Score.Foundation>Tableau = -5
+Set = Score.Flip = 0
+Set = Score.Redeal = 0
+Set = Score.Start = -52
+Set = Score.Min = none
+Choice = None
+Choice.deutsch = Keine
+Set = Score.Enabled = no

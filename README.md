@@ -4,13 +4,14 @@ Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
 
 - Klondike (one or three cards), Pyramid and Gaps (Montana)
 - Every variant is a small text file in `Rules/`; new variants need no new code
-- Game options from the rule file in the menu *Options* (Klondike: one or three cards, redeals, what an empty pile takes)
+- Game options from the rule file in the menu *Options* (Klondike: one or three cards, redeals, what an empty pile takes, scoring)
 - Card sets are single pictures in `Cards/`, loaded with datatypes and remapped to the
   screen's palette; three sets come along (HiRes for square pixels, LoRes for 640×256, Large for big RTG screens)
 - Resizable window: more room means wider gaps and longer fans, the cards are not scaled
 - Drag and drop with the target marked, click-click, double click to the foundation, undo of up to 500 moves
 - Stock and waste show roughly how many cards they hold
-- Status bar with game, moves, redeals left and time played (pauses while the window is inactive)
+- Points from the rule file: Klondike standard or Vegas scoring, Pyramid
+- Status bar with game, moves, redeals left, points and time played (pauses while the window is inactive)
 - Runs on any public screen, RTG included; English and German
 
 ## Requirements
@@ -62,11 +63,18 @@ Comments start with `;`. See `Rules/` for examples.
 | `AutoFill` | Gaps: a click on a gap or card moves at once (`yes`/`no`, default `no`) |
 | `Win` | `Foundations`, `Pyramid`, `All`, `Gaps` (default by engine) |
 
+| `[Score]` | Values |
+|---|---|
+| `From>To` | points for a move between pile types, e.g. `Waste>Tableau = 5`; `*` for any type, later lines win; Pairs: per card |
+| `Start`, `Flip`, `Redeal`, `Undo`, `Win` | points at the deal, for turning a card up, turning the waste over (or reshuffling), an undo, the win |
+| `Min` | lowest score (`none`: no limit) |
+| `Enabled` | `no` turns the points off (for an option) |
+
 | `[Option]` | Values |
 |---|---|
 | `Name`, `Name.<language>` | name of the option in the menu |
 | `Choice`, `Choice.<language>` | starts a choice; the first one is the default |
-| `Set` | `Section.Key = Value`, applied to every section of that type (or `[Game]`) when the choice is taken |
+| `Set` | `Section.Key = Value`, applied to every section of that type (or `[Game]`, `[Score]`) when the choice is taken |
 
 | Pile | Values |
 |---|---|

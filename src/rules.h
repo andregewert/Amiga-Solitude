@@ -16,6 +16,10 @@
  * before Count, Rows and Columns expand it. The first choice is the
  * default.
  *
+ * A [Score] section turns on points: one value per move from one pile
+ * type to another ("Waste>Tableau = 5", "*" for any type, later lines
+ * win) and per event (Start, Flip, Redeal, Undo, Win), see ScoreRule.
+ *
  * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
  * Released under the MIT License, see LICENSE.
  */
@@ -57,6 +61,9 @@ enum PileType {
     PT_PYRAMID,         /**< one place of a pyramid (section [Pyramid]) */
     PT_GAP              /**< one place of a grid (section [Grid]) */
 };
+
+/** Number of pile types. */
+#define NPILETYPES 7
 
 /** How the cards of a pile are spread. */
 enum Fan {
@@ -128,6 +135,19 @@ enum WinRule {
     WIN_GAPS            /**< every grid row is built from First up in one suit */
 };
 
+/** The points of a variant (section [Score]). */
+struct ScoreRule {
+    unsigned char on;       /**< points are counted and shown (Enabled) */
+    unsigned char hasmin;   /**< the score never falls below min */
+    short min;              /**< Min: lowest score ("none": no limit) */
+    short start;            /**< Start: score after the deal */
+    short flip;             /**< Flip: a face-down card turned up */
+    short redeal;           /**< Redeal: the waste turned over, or a reshuffle */
+    short undo;             /**< Undo: a move taken back */
+    short win;              /**< Win: the game is won */
+    short move[NPILETYPES][NPILETYPES]; /**< "From>To": a move from one pile type to another (Pairs: per card) */
+};
+
 /** An option of a variant, as the menu shows it. */
 struct OptionRule {
     char name[32];                  /**< display name */
@@ -148,6 +168,7 @@ struct Rules {
     unsigned char gridcols; /**< Gaps: columns of the grid */
     unsigned char gridrows; /**< Gaps: rows of the grid */
     unsigned char autofill; /**< Gaps: a click on a gap or card moves the fitting card */
+    struct ScoreRule score; /**< points */
     unsigned char noptions; /**< used entries of options */
     struct OptionRule options[MAXOPTIONS]; /**< the options, in file order */
     short npiles;           /**< used entries of piles */

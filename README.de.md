@@ -4,14 +4,15 @@ Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 
 - Klondike (eine oder drei Karten), Pyramide und Gaps (Montana)
 - Jede Variante ist eine kleine Textdatei in `Rules/`; neue Varianten brauchen keinen neuen Code
-- Spieloptionen aus der Regeldatei im Menü *Optionen* (Klondike: eine oder drei Karten, Neugeben, was ein leerer Stapel nimmt)
+- Spieloptionen aus der Regeldatei im Menü *Optionen* (Klondike: eine oder drei Karten, Neugeben, was ein leerer Stapel nimmt, Punkte)
 - Kartensätze sind einzelne Bilder in `Cards/`, geladen per Datatypes und an die Palette des
   Bildschirms angepasst; drei Sätze liegen bei (HiRes für quadratische Pixel, LoRes für 640×256, Large für große RTG-Bildschirme)
 - Fenster in der Größe veränderbar: mehr Platz heißt breitere Abstände und längere Fächer,
   die Karten werden nicht skaliert
 - Ziehen und Ablegen mit Markierung des Ziels, Klick-Klick, Doppelklick legt auf die Ablage, Rückgängig über bis zu 500 Züge
 - Talon und Abwurf deuten an, wie viele Karten sie enthalten
-- Statuszeile mit Spiel, Zügen, verbleibendem Neugeben und Spielzeit (pausiert, solange das Fenster inaktiv ist)
+- Punkte aus der Regeldatei: Klondike mit Standard- oder Vegas-Wertung, Pyramide
+- Statuszeile mit Spiel, Zügen, verbleibendem Neugeben, Punkten und Spielzeit (pausiert, solange das Fenster inaktiv ist)
 - Läuft auf jedem öffentlichen Bildschirm, auch RTG; Deutsch und Englisch
 
 ## Voraussetzungen
@@ -63,11 +64,18 @@ erlaubt. Kommentare beginnen mit `;`. Beispiele in `Rules/`.
 | `AutoFill` | Gaps: Klick auf Lücke oder Karte zieht sofort (`yes`/`no`, Vorgabe `no`) |
 | `Win` | `Foundations`, `Pyramid`, `All`, `Gaps` (Vorgabe nach Engine) |
 
+| `[Score]` | Werte |
+|---|---|
+| `Von>Nach` | Punkte für einen Zug zwischen Stapeltypen, z. B. `Waste>Tableau = 5`; `*` für jeden Typ, spätere Zeilen gewinnen; Pairs: je Karte |
+| `Start`, `Flip`, `Redeal`, `Undo`, `Win` | Punkte beim Geben, für das Aufdecken einer Karte, das Zurücklegen des Abwurfs (oder Neumischen), ein Rückgängig, den Gewinn |
+| `Min` | niedrigster Punktestand (`none`: keine Grenze) |
+| `Enabled` | `no` schaltet die Punkte ab (für eine Option) |
+
 | `[Option]` | Werte |
 |---|---|
 | `Name`, `Name.<Sprache>` | Name der Option im Menü |
 | `Choice`, `Choice.<Sprache>` | beginnt eine Auswahl; die erste ist die Vorgabe |
-| `Set` | `Abschnitt.Schlüssel = Wert`, gilt für jeden Abschnitt dieses Typs (oder `[Game]`), wenn die Auswahl gilt |
+| `Set` | `Abschnitt.Schlüssel = Wert`, gilt für jeden Abschnitt dieses Typs (oder `[Game]`, `[Score]`), wenn die Auswahl gilt |
 
 | Stapel | Werte |
 |---|---|

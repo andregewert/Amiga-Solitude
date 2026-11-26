@@ -17,8 +17,8 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 
 | Datei | Inhalt |
 |---|---|
-| `src/rules.c/.h` | portabel: Parser der Regeldateien (`[Game]` + Stapel-Abschnitte, `[Option]` in einem ersten Durchgang), erweitert `Count`/`Rows`/`Columns` zu einzelnen Stapeln; Liste der Auswahl für die Tooltypes `OPTIONS.<Spiel>` |
-| `src/game.c/.h` | portabel: Geben, Züge, Undo (Schnappschüsse), Gewinnprüfung; die drei Engines Tableau, Pairs, Gaps |
+| `src/rules.c/.h` | portabel: Parser der Regeldateien (`[Game]`, `[Score]` + Stapel-Abschnitte, `[Option]` in einem ersten Durchgang), erweitert `Count`/`Rows`/`Columns` zu einzelnen Stapeln; Liste der Auswahl für die Tooltypes `OPTIONS.<Spiel>` |
+| `src/game.c/.h` | portabel: Geben, Züge, Undo (Schnappschüsse), Punkte, Gewinnprüfung; die drei Engines Tableau, Pairs, Gaps |
 | `src/layout.c/.h` | portabel: Raster (halbe Einheiten) → Pixel, Mindest-/Wunschgröße, Fächer stauchen, Treffertest, Ablageziel |
 | `src/cardset.c/.h` | Kartensatz per picture.datatype (V43-Modus, Remap auf den Screen), Transparenz ohne Maske |
 | `src/view.c/.h` | Fenster, Offscreen-Puffer mit Layern (Clipping), Statuszeile, Zeichnen, Maus (Ziehen, Klick-Klick, Doppelklick) |

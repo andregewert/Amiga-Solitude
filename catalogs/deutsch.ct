@@ -1,4 +1,4 @@
-## version $VER: Solitaire.catalog 2.0 (26.11.2026)
+## version $VER: Solitaire.catalog 3.0 (26.11.2026)
 ## codeset 0
 ## language deutsch
 ;
@@ -49,12 +49,20 @@ Kartensatz laden...
 ; Load card set...
 ;
 MSG_STATUS
-Züge: %ld    Zeit: %s
-; Moves: %ld    Time: %s
+Züge: %ld
+; Moves: %ld
 ;
 MSG_STATUS_REDEALS
-Züge: %ld    Neu geben: %ld    Zeit: %s
-; Moves: %ld    Redeals: %ld    Time: %s
+Neu geben: %ld
+; Redeals: %ld
+;
+MSG_STATUS_POINTS
+Punkte: %ld
+; Points: %ld
+;
+MSG_STATUS_TIME
+Zeit: %s
+; Time: %s
 ;
 MSG_OK
 OK
@@ -63,6 +71,10 @@ OK
 MSG_WON
 Herzlichen Glückwunsch, gewonnen!\n\n%s in %ld Zügen, Zeit %s.
 ; Congratulations, you won!\n\n%s in %ld moves, time %s.
+;
+MSG_WON_POINTS
+Herzlichen Glückwunsch, gewonnen!\n\n%s in %ld Zügen, Zeit %s, %ld Punkte.
+; Congratulations, you won!\n\n%s in %ld moves, time %s, %ld points.
 ;
 MSG_WON_GADGETS
 Neues Spiel|Schließen

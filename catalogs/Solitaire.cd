@@ -39,13 +39,21 @@ Cards
 MSG_MENU_LOADCARDS (//)
 Load card set...
 ;
-; status bar (right side): moves and time played (m:ss)
+; status bar (right side): the parts are joined with four blanks
 MSG_STATUS (//)
-Moves: %ld    Time: %s
+Moves: %ld
 ;
-; status bar with the redeals (or reshuffles) left
+; redeals (or reshuffles) left, if limited
 MSG_STATUS_REDEALS (//)
-Moves: %ld    Redeals: %ld    Time: %s
+Redeals: %ld
+;
+; points, if the game counts them
+MSG_STATUS_POINTS (//)
+Points: %ld
+;
+; time played (m:ss)
+MSG_STATUS_TIME (//)
+Time: %s
 ;
 ; requesters
 MSG_OK (//)
@@ -53,6 +61,9 @@ OK
 ;
 MSG_WON (//)
 Congratulations, you won!\n\n%s in %ld moves, time %s.
+;
+MSG_WON_POINTS (//)
+Congratulations, you won!\n\n%s in %ld moves, time %s, %ld points.
 ;
 MSG_WON_GADGETS (//)
 New game|Close

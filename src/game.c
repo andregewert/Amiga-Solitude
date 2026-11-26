@@ -94,6 +94,21 @@ void game_free(struct Game *g)
 }
 
 /*****************************************************************************/
+/* points                                                                    */
+
+/**
+ * @brief Add points, keeping the lowest score of the rules.
+ * @param g The game.
+ * @param n The points (may be negative).
+ */
+static void add_score(struct Game *g, long n)
+{
+    const struct ScoreRule *sc = &g->r->score;
+    g->score += n;
+    if (sc->hasmin && g->score < sc->min) g->score = sc->min;
+}
+
+/*****************************************************************************/
 /* undo                                                                      */
 
 /**
@@ -126,6 +141,7 @@ static void save(struct Game *g)
     }
     s->redeals = g->redeals;
     s->moves = g->moves;
+    s->score = g->score;
 }
 
 int game_undo(struct Game *g)
@@ -142,6 +158,8 @@ int game_undo(struct Game *g)
     }
     g->redeals = s->redeals;
     g->moves = s->moves;
+    g->score = s->score;
+    add_score(g, g->r->score.undo);
     return 1;
 }
 
@@ -157,6 +175,8 @@ void game_deal(struct Game *g, const struct Rules *r, unsigned long seed)
     g->seed = seed ? seed : 1;
     g->rng = g->seed;
     g->redeals = g->moves = 0;
+    g->score = 0;
+    add_score(g, r->score.start);
     g->nundo = 0;
     memset(g->p, 0, sizeof(g->p));
 
@@ -313,7 +333,8 @@ int game_can_drop(const struct Game *g, int src, int index, int dst)
 }
 
 /**
- * @brief Move cards from one pile to another, no checks, no undo step.
+ * @brief Move cards from one pile to another, no checks, no undo step;
+ *        adds the points of a move between the two pile types.
  * @param g The game.
  * @param src From.
  * @param index The lowest card moved.
@@ -324,6 +345,7 @@ static void transfer(struct Game *g, int src, int index, int dst, int up)
 {
     struct Pile *s = &g->p[src], *d = &g->p[dst];
     int i;
+    add_score(g, g->r->score.move[g->r->piles[src].type][g->r->piles[dst].type]);
     for (i = index; i < s->n; i++) d->c[d->n++] = s->c[i] | (up ? CARD_UP : 0);
     s->n = index;
 }
@@ -337,8 +359,10 @@ static void autoflip(struct Game *g)
     int i;
     for (i = 0; i < g->r->npiles; i++) {
         struct Pile *p = &g->p[i];
-        if (g->r->piles[i].autoflip && p->n && !(p->c[p->n - 1] & CARD_UP))
+        if (g->r->piles[i].autoflip && p->n && !(p->c[p->n - 1] & CARD_UP)) {
             p->c[p->n - 1] |= CARD_UP;
+            add_score(g, g->r->score.flip);
+        }
     }
 }
 
@@ -356,6 +380,7 @@ int game_move(struct Game *g, int src, int index, int dst)
         transfer(g, src, index, dst, 0);
     autoflip(g);
     g->moves++;
+    if (game_won(g)) add_score(g, g->r->score.win);
     return 1;
 }
 
@@ -420,6 +445,18 @@ static void reshuffle(struct Game *g)
 }
 
 /**
+ * @brief Deal the top card of the stock face up onto a pile (no points).
+ * @param g The game.
+ * @param stock The stock.
+ * @param dst The pile.
+ */
+static void deal_one(struct Game *g, int stock, int dst)
+{
+    struct Pile *s = &g->p[stock];
+    g->p[dst].c[g->p[dst].n++] = s->c[--s->n] | CARD_UP;
+}
+
+/**
  * @brief Click on the stock: deal, turn the waste over or reshuffle.
  * @param g The game.
  * @param stock The stock pile.
@@ -435,6 +472,7 @@ static int stock_click(struct Game *g, int stock)
         if (!game_redeals_left(g)) return 0;
         save(g);
         reshuffle(g);
+        add_score(g, g->r->score.redeal);
         g->redeals++;
         g->moves++;
         return 1;
@@ -442,11 +480,11 @@ static int stock_click(struct Game *g, int stock)
     if (s->n) {
         save(g);
         if (waste >= 0) {
-            for (k = 0; k < pr->draw && s->n; k++) transfer(g, stock, s->n - 1, waste, 1);
+            for (k = 0; k < pr->draw && s->n; k++) deal_one(g, stock, waste);
         } else {
             /* no waste: one card to every tableau pile (Spider style) */
             for (i = 0; i < g->r->npiles && s->n; i++)
-                if (g->r->piles[i].type == PT_TABLEAU) transfer(g, stock, s->n - 1, i, 1);
+                if (g->r->piles[i].type == PT_TABLEAU) deal_one(g, stock, i);
         }
         g->moves++;
         return 1;
@@ -455,6 +493,7 @@ static int stock_click(struct Game *g, int stock)
         struct Pile *w = &g->p[waste];
         save(g);
         while (w->n) s->c[s->n++] = w->c[--w->n] & ~CARD_UP;
+        add_score(g, g->r->score.redeal);
         g->redeals++;
         g->moves++;
         return 1;
@@ -501,6 +540,7 @@ int game_click(struct Game *g, int pile, int index)
     if (pr->type == PT_TABLEAU && index >= 0 && index == p->n - 1 && !(p->c[index] & CARD_UP)) {
         save(g);
         p->c[index] |= CARD_UP;
+        add_score(g, g->r->score.flip);
         g->moves++;
         return 1;
     }

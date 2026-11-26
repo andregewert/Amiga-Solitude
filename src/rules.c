@@ -30,9 +30,9 @@ struct Section {
     int up_inc;             /**< Deal: face-up cards more per pile */
 };
 
-/** Section names, in the order of #PileType; "Game" is handled apart. */
+/** Section names, in the order of #PileType, ended by NULL; "Game", "Score" and "Option" are handled apart. */
 static const char *const type_names[] = {
-    "Stock", "Waste", "Foundation", "Tableau", "Cell", "Pyramid", "Grid"
+    "Stock", "Waste", "Foundation", "Tableau", "Cell", "Pyramid", "Grid", NULL
 };
 
 /**
@@ -412,6 +412,61 @@ static int pile_key(struct Section *s, const char *key, const char *v)
 }
 
 /**
+ * @brief A pile type of a score key, or "*" for all.
+ * @param s The name.
+ * @param len Its length.
+ * @return The #PileType, NPILETYPES for "*", or -1.
+ */
+static int score_type(const char *s, int len)
+{
+    char name[16];
+    if (len <= 0 || len >= (int)sizeof(name)) return -1;
+    memcpy(name, s, len);
+    name[len] = 0;
+    if (!strcmp(name, "*")) return NPILETYPES;
+    return lookup(name, type_names);
+}
+
+/**
+ * @brief Apply one key of the [Score] section.
+ * @param r The variant.
+ * @param key The key.
+ * @param v Its value.
+ * @return Non-zero if valid.
+ */
+static int score_key(struct Rules *r, const char *key, const char *v)
+{
+    struct ScoreRule *sc = &r->score;
+    const char *t = v, *gt;
+    int n, a, b, i, j;
+
+    if (same(key, "Enabled")) {
+        if (!yesno(v, &n)) return 0;
+        sc->on = n;
+        return 1;
+    }
+    if (same(key, "Min") && same(v, "none")) {
+        sc->hasmin = 0;
+        return 1;
+    }
+    if (!number(&t, &n, 0) || *t || n < -9999 || n > 9999) return 0;
+    if (same(key, "Start")) sc->start = n;
+    else if (same(key, "Flip")) sc->flip = n;
+    else if (same(key, "Redeal")) sc->redeal = n;
+    else if (same(key, "Undo")) sc->undo = n;
+    else if (same(key, "Win")) sc->win = n;
+    else if (same(key, "Min")) sc->min = n, sc->hasmin = 1;
+    else if ((gt = strchr(key, '>'))) {
+        if ((a = score_type(key, gt - key)) < 0 || (b = score_type(gt + 1, strlen(gt + 1))) < 0) return 0;
+        for (i = 0; i < NPILETYPES; i++)
+            for (j = 0; j < NPILETYPES; j++)
+                if ((a == NPILETYPES || a == i) && (b == NPILETYPES || b == j)) sc->move[i][j] = n;
+    } else
+        return 0;
+    return 1;
+}
+
+/**
  * @brief Check the variant after parsing.
  * @param r The variant.
  * @return Non-zero if it can be played.
@@ -431,9 +486,9 @@ static int check(struct Rules *r)
 struct SetLine {
     signed char opt;        /**< the option */
     signed char choice;     /**< the choice it belongs to */
-    signed char type;       /**< #PileType, or -1 for [Game] */
+    signed char type;       /**< #PileType, -1 for [Game], -2 for [Score] */
     int line;               /**< line in the file, for errors */
-    char key[16];           /**< the key */
+    char key[24];           /**< the key */
     char value[48];         /**< its value */
 };
 
@@ -524,6 +579,10 @@ static int parse_set(const char *v, struct SetLine *set)
         set->type = -1;
         memset(&scratch, 0, sizeof(scratch));
         if (!game_key(&scratch, dot + 1, val)) return 0;
+    } else if (same(buf, "Score")) {
+        set->type = -2;
+        memset(&scratch, 0, sizeof(scratch));
+        if (!score_key(&scratch, dot + 1, val)) return 0;
     } else {
         if ((n = lookup(buf, type_names)) < 0) return 0;
         set->type = n;
@@ -625,7 +684,7 @@ int rules_parse(const char *text, long len, struct Rules *r, int *errline, const
 {
     static struct SetLine sets[MAXSETS];
     struct Section s;
-    int insection = 0, ingame = 0, line = 0, localname = 0, nsets, i;
+    int insection = 0, ingame = 0, inscore = 0, line = 0, localname = 0, nsets, i;
     long pos = 0;
     char buf[128];
 
@@ -649,9 +708,14 @@ int rules_parse(const char *text, long len, struct Rules *r, int *errline, const
         if (*key == '[') {
             if (!(key = section_name(key))) goto fail;
             if (insection && (!apply_sets(r, &s, sets, nsets, errline) || !section_store(r, &s))) goto fail2;
-            insection = ingame = 0;
+            insection = ingame = inscore = 0;
             if (same(key, "Game")) {
                 ingame = 1;
+                continue;
+            }
+            if (same(key, "Score")) {
+                inscore = 1;
+                r->score.on = 1;
                 continue;
             }
             if (same(key, "Option")) continue;  /* read in the first pass */
@@ -660,8 +724,12 @@ int rules_parse(const char *text, long len, struct Rules *r, int *errline, const
             insection = 1;
             continue;
         }
-        if (!ingame && !insection) continue;  /* an option */
+        if (!ingame && !insection && !inscore) continue;  /* an option */
         if (!split(key, &v)) goto fail;
+        if (inscore) {
+            if (!score_key(r, key, v)) goto fail;
+            continue;
+        }
         if (ingame && !strncmp(key, "Name.", 5) && key[5]) {
             /* name in a language: wins over "Name" if it is the user's */
             if (lang && same(key + 5, lang)) {
@@ -676,10 +744,11 @@ int rules_parse(const char *text, long len, struct Rules *r, int *errline, const
             goto fail;
     }
     if (insection && (!apply_sets(r, &s, sets, nsets, errline) || !section_store(r, &s))) goto fail2;
-    /* the [Game] keys of the choices last: they win over the file */
+    /* the [Game] and [Score] keys of the choices last: they win over the file */
     for (i = 0; i < nsets; i++)
         if (sets[i].type < 0 && r->options[sets[i].opt].choice == sets[i].choice &&
-            !game_key(r, sets[i].key, sets[i].value)) {
+            !(sets[i].type == -1 ? game_key(r, sets[i].key, sets[i].value)
+                                 : score_key(r, sets[i].key, sets[i].value))) {
             *errline = sets[i].line;
             return 0;
         }

@@ -353,21 +353,45 @@ static void clock_text(char *out)
 }
 
 /**
- * @brief Show the game, the moves, the redeals left and the time played
+ * @brief Append a part to the right text of the status bar, after four
+ *        blanks.
+ * @param part The text.
+ */
+static void status_add(const char *part)
+{
+    int n = strlen(status);
+    if (n + 4 + (int)strlen(part) >= (int)sizeof(status)) return;
+    strcpy(status + n, "    ");
+    strcpy(status + n + 4, part);
+}
+
+/**
+ * @brief Show the game, the moves, the redeals left, the points and the time played
  *        in the status bar.
  */
 static void update_status(void)
 {
-    LONG args[3];
-    char time[12];
+    LONG arg;
+    char time[12], part[40];
     int i, limited = 0;
     for (i = 0; i < rules.npiles; i++)
         if (rules.piles[i].type == PT_STOCK && rules.piles[i].redeals != REDEALS_UNLIMITED) limited = 1;
+    arg = game.moves;
+    str_format(status, sizeof(status), S(MSG_STATUS), &arg);
+    if (limited) {
+        arg = game_redeals_left(&game);
+        str_format(part, sizeof(part), S(MSG_STATUS_REDEALS), &arg);
+        status_add(part);
+    }
+    if (rules.score.on) {
+        arg = game.score;
+        str_format(part, sizeof(part), S(MSG_STATUS_POINTS), &arg);
+        status_add(part);
+    }
     clock_text(time);
-    args[0] = game.moves;
-    args[1] = limited ? game_redeals_left(&game) : (LONG)time;
-    args[2] = (LONG)time;
-    str_format(status, sizeof(status), S(limited ? MSG_STATUS_REDEALS : MSG_STATUS), args);
+    arg = (LONG)time;
+    str_format(part, sizeof(part), S(MSG_STATUS_TIME), &arg);
+    status_add(part);
     view_status(&view, rules.name, status);
 }
 
@@ -693,9 +717,10 @@ static void after_move(void)
         struct EasyStruct es = { sizeof(struct EasyStruct), 0, (UBYTE *)APPNAME, NULL, NULL };
         char time[12];
         clock_text(time);
-        es.es_TextFormat = (UBYTE *)S(MSG_WON);
+        es.es_TextFormat = (UBYTE *)S(rules.score.on ? MSG_WON_POINTS : MSG_WON);
         es.es_GadgetFormat = (UBYTE *)S(MSG_WON_GADGETS);
-        if (EasyRequest(view.win, &es, NULL, (ULONG)rules.name, (ULONG)game.moves, (ULONG)time) == 1)
+        if (EasyRequest(view.win, &es, NULL, (ULONG)rules.name, (ULONG)game.moves, (ULONG)time,
+                        game.score) == 1)
             deal(new_seed());
     }
 }

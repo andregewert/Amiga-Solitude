@@ -42,6 +42,7 @@ struct Snapshot {
     unsigned char cards[MAXCARDS];  /**< the cards of all piles, one after the other */
     short redeals;                  /**< redeals used */
     short moves;                    /**< moves made */
+    long score;                     /**< points */
 };
 
 /** A game in progress. */
@@ -52,6 +53,7 @@ struct Game {
     unsigned long rng;              /**< state of the random numbers */
     short redeals;                  /**< redeals (Gaps: reshuffles) used */
     short moves;                    /**< moves made */
+    long score;                     /**< points (when r->score.on) */
     short total;                    /**< cards in the game after the deal */
     struct Snapshot *undo;          /**< undo history (malloc) */
     int nundo;                      /**< used entries */
@@ -166,6 +168,9 @@ int game_playable(const struct Game *g, int pile);
 
 /**
  * @brief Take back the last move.
+ *
+ * Restores the score of that time and adds the Undo points of the rules.
+ *
  * @param g The game.
  * @return Non-zero if there was one.
  */

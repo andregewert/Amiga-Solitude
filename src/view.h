@@ -56,7 +56,7 @@ struct GameView {
     struct DrawInfo *dri;           /**< pens and font of the screen (status bar) */
     struct Region *clip;            /**< the table without the status bar (clip of work) */
     char status_left[64];           /**< text at the left of the status bar */
-    char status_right[64];          /**< text at the right of the status bar */
+    char status_right[96];          /**< text at the right of the status bar */
     ULONG click_secs;               /**< time of the last click (double click) */
     ULONG click_micros;             /**< time of the last click */
     WORD click_pile;                /**< pile of the last click */
