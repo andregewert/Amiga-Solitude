@@ -112,3 +112,16 @@ Cancel
 ; file requester
 MSG_ASL_CARDS (//)
 Choose a card set
+;
+; menu "Options": the choices of the rule file of the game
+MSG_MENU_OPTIONS (//)
+Options
+;
+MSG_MENU_NOOPTIONS (//)
+No options
+;
+MSG_OPTION_ASK (//)
+Changing an option deals a new game.
+;
+MSG_OPTION_GADGETS (//)
+New game|Cancel

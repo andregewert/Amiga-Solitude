@@ -36,7 +36,11 @@
 #define MSG_DEFAULT                  31
 #define MSG_CANCEL                   32
 #define MSG_ASL_CARDS                33
-#define MSG_COUNT                    34
+#define MSG_MENU_OPTIONS             34
+#define MSG_MENU_NOOPTIONS           35
+#define MSG_OPTION_ASK               36
+#define MSG_OPTION_GADGETS           37
+#define MSG_COUNT                    38
 
 /* the built-in (English) strings, defined where SOLITAIRE_STRINGS is set */
 #ifdef SOLITAIRE_STRINGS
@@ -75,6 +79,10 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "Default",
     "Cancel",
     "Choose a card set",
+    "Options",
+    "No options",
+    "Changing an option deals a new game.",
+    "New game|Cancel",
 };
 #endif
 

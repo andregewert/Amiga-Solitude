@@ -1,12 +1,12 @@
-; Klondike - the classic patience, one card per click
+; Klondike - the classic patience
 ;
 ; Build the tableau down in alternating colours, empty piles take a king.
 ; Bring all cards up to the foundations, from the ace in each suit.
-; The waste may be turned over as often as you like.
+; The options choose one or three cards per click, how often the waste
+; may be turned over and what an empty tableau pile takes.
 
 [Game]
-Name = Klondike (draw one)
-Name.deutsch = Klondike (1 Karte ziehen)
+Name = Klondike
 Engine = Tableau
 
 [Stock]
@@ -29,3 +29,35 @@ Position = 0,1
 Count = 7
 Deal = 0+1 down, 1 up
 Base = K
+
+[Option]
+Name = Draw
+Name.deutsch = Ziehen
+Choice = One card
+Choice.deutsch = Eine Karte
+Choice = Three cards
+Choice.deutsch = Drei Karten
+Set = Stock.Draw = 3
+Set = Waste.Fan = Right
+Set = Waste.Show = 3
+
+[Option]
+Name = Redeals
+Name.deutsch = Neu geben
+Choice = Unlimited
+Choice.deutsch = Beliebig oft
+Choice = Twice
+Choice.deutsch = Zweimal
+Set = Stock.Redeals = 2
+Choice = Never
+Choice.deutsch = Nie
+Set = Stock.Redeals = 0
+
+[Option]
+Name = Empty pile
+Name.deutsch = Leerer Stapel
+Choice = King only
+Choice.deutsch = Nur ein König
+Choice = Any card
+Choice.deutsch = Jede Karte
+Set = Tableau.Base = Any

@@ -3,7 +3,7 @@
 ; Remove pairs of free cards that add up to 13 (jack 11, queen 12,
 ; king 13 alone). A card is free when no card lies on it; the top card
 ; of the waste is free as well. Clear the pyramid to win.
-; The waste may be turned over twice.
+; The waste may be turned over twice (option "Redeals").
 
 [Game]
 Name = Pyramid
@@ -34,3 +34,15 @@ Stack = 8
 Build = None
 Base = None
 Move = None
+
+[Option]
+Name = Redeals
+Name.deutsch = Neu geben
+Choice = Twice
+Choice.deutsch = Zweimal
+Choice = Unlimited
+Choice.deutsch = Beliebig oft
+Set = Stock.Redeals = unlimited
+Choice = Never
+Choice.deutsch = Nie
+Set = Stock.Redeals = 0

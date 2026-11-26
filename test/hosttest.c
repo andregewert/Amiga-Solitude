@@ -329,6 +329,84 @@ static void test_layout(const char *name, const struct Rules *r, int cw, int ch)
 }
 
 /**
+ * @brief Every other choice of every option: it parses, plays and fits.
+ * @param text The rule file.
+ * @param len Its length.
+ * @param def The variant with the default choices.
+ */
+static void test_choices(const char *text, long len, const struct Rules *def)
+{
+    static struct Rules r;
+    char label[96];
+    int o, c, errline, n = 0;
+    for (o = 0; o < def->noptions; o++)
+        for (c = 1; c < def->options[o].nchoices; c++) {
+            unsigned char choice[MAXOPTIONS] = { 0 };
+            const char *name = def->name;
+            choice[o] = c;
+            CHECK(rules_parse(text, len, &r, &errline, NULL, choice) && r.options[o].choice == c, "choice parses");
+            strcpy(label, def->name);
+            strcat(label, " / ");
+            strcat(label, def->options[o].choices[c]);
+            random_games(label, &r);
+            test_layout(label, &r, 40, 56);
+            n++;
+        }
+    if (n) printf("ok   %s: %d other choices\n", def->name, n);
+}
+
+/**
+ * @brief Options: Set lines reach every pile, errors, the list of choices.
+ */
+static void test_options(void)
+{
+    static const char opt[] =
+        "[Game]\nEngine = Tableau\n"
+        "[Option]\nName = Draw\nName.deutsch = Ziehen\nChoice = One\nChoice = Three\nChoice.deutsch = Drei\n"
+        "Set = Stock.Draw = 3\nSet = Tableau.Base = Any\nSet = Game.Decks = 2\n"
+        "[Stock]\nPosition = 0,0\nDeal = rest\n"
+        "[Tableau]\nPosition = 0,1\nCount = 3\nDeal = 1 up\nBase = K\n";
+    static const char bad1[] = "[Option]\nName = x\nSet = Stock.Draw = 3\nChoice = a\n[Stock]\n";
+    static const char bad2[] = "[Option]\nName = x\nChoice = a\nSet = Stock.Colour = red\n[Stock]\n";
+    static const char bad3[] = "[Stock]\n[Option]\nName = x\n";
+    static struct Rules r;
+    unsigned char three[MAXOPTIONS] = { 1 }, got[MAXOPTIONS];
+    char list[64];
+    const char *name = "options";
+    int errline, i;
+
+    CHECK(rules_parse(opt, sizeof(opt) - 1, &r, &errline, "deutsch", NULL), "parse");
+    CHECK(r.noptions == 1 && r.options[0].nchoices == 2 && r.options[0].choice == 0 &&
+          !strcmp(r.options[0].name, "Ziehen") && !strcmp(r.options[0].choices[1], "Drei") &&
+          !strcmp(r.options[0].choices[0], "One"), "names");
+    CHECK(r.piles[0].draw == 1 && r.piles[1].base == 13 && r.decks == 1, "default choice");
+    CHECK(rules_parse(opt, sizeof(opt) - 1, &r, &errline, NULL, three), "parse choice");
+    CHECK(r.piles[0].draw == 3 && r.decks == 2, "Set on stock and game");
+    for (i = 1; i <= 3; i++) CHECK(r.piles[i].base == BASE_ANY, "Set on every pile of a Count");
+    three[0] = 7;
+    CHECK(rules_parse(opt, sizeof(opt) - 1, &r, &errline, NULL, three) && r.options[0].choice == 0, "choice out of range");
+    CHECK(!rules_parse(bad1, sizeof(bad1) - 1, &r, &errline, NULL, NULL) && errline == 3, "Set before Choice");
+    CHECK(!rules_parse(bad2, sizeof(bad2) - 1, &r, &errline, NULL, NULL) && errline == 4, "unknown key in Set");
+    CHECK(!rules_parse(bad3, sizeof(bad3) - 1, &r, &errline, NULL, NULL), "option without choices");
+
+    /* the list of the tool type OPTIONS */
+    strcpy(list, "Gaps:2,1;klondike:1,3");
+    rules_choices_get(list, "Klondike", got);
+    CHECK(got[0] == 0 && got[1] == 2 && got[2] == 0, "get");
+    rules_choices_get(list, "Pyramid", got);
+    CHECK(got[0] == 0 && got[1] == 0, "get missing");
+    rules_parse(opt, sizeof(opt) - 1, &r, &errline, NULL, NULL);
+    r.options[0].choice = 1;
+    CHECK(rules_choices_put(list, sizeof(list), "Klondike", &r) && !strcmp(list, "Gaps:2,1;Klondike:2"), "put");
+    r.options[0].choice = 0;
+    CHECK(rules_choices_put(list, sizeof(list), "Gaps", &r) && !strcmp(list, "Klondike:2"), "put default");
+    r.options[0].choice = 1;
+    strcpy(list, "Klondike:2");
+    CHECK(!rules_choices_put(list, 12, "Pyramid", &r) && !strcmp(list, "Klondike:2"), "does not fit");
+    printf("ok   options and the list of choices\n");
+}
+
+/**
  * @brief Run the tests on the rule files given.
  * @param argc Number of arguments.
  * @param argv The rule files.
@@ -349,13 +427,12 @@ int main(int argc, char **argv)
             failures++;
             continue;
         }
-        if (!rules_parse(text, len, &r, &errline, NULL)) {
+        if (!rules_parse(text, len, &r, &errline, NULL, NULL)) {
             printf("FAIL %s: error in line %d\n", name, errline);
             failures++;
             free(text);
             continue;
         }
-        free(text);
         name = r.name;
         printf("ok   %s: %d piles\n", name, r.npiles);
         if (r.engine == ENG_TABLEAU) test_klondike(name, &r);
@@ -365,6 +442,8 @@ int main(int argc, char **argv)
         test_layout(name, &r, 40, 56);
         test_layout(name, &r, 40, 28);
         test_layout(name, &r, 64, 90);
+        test_choices(text, len, &r);
+        free(text);
     }
     /* errors are found */
     {
@@ -372,19 +451,20 @@ int main(int argc, char **argv)
         static const char bad2[] = "[Game]\n[Tableau]\nPosition = 1\n";
         static const char bad3[] = "[Tableau]\nFan = sideways\n";
         name = "rule errors";
-        CHECK(!rules_parse(bad1, sizeof(bad1) - 1, &r, &errline, NULL) && errline == 2, "unknown engine");
-        CHECK(!rules_parse(bad2, sizeof(bad2) - 1, &r, &errline, NULL) && errline == 3, "bad position");
-        CHECK(!rules_parse(bad3, sizeof(bad3) - 1, &r, &errline, NULL) && errline == 2, "bad fan");
+        CHECK(!rules_parse(bad1, sizeof(bad1) - 1, &r, &errline, NULL, NULL) && errline == 2, "unknown engine");
+        CHECK(!rules_parse(bad2, sizeof(bad2) - 1, &r, &errline, NULL, NULL) && errline == 3, "bad position");
+        CHECK(!rules_parse(bad3, sizeof(bad3) - 1, &r, &errline, NULL, NULL) && errline == 2, "bad fan");
         printf("ok   rule errors\n");
     }
     /* names in the user's language */
     {
         static const char named[] = "[Game]\nName.deutsch = Pyramide\nName = Pyramid\nName.francais = x\n[Stock]\n";
         name = "names";
-        CHECK(rules_parse(named, sizeof(named) - 1, &r, &errline, "Deutsch") && !strcmp(r.name, "Pyramide"), "German name");
-        CHECK(rules_parse(named, sizeof(named) - 1, &r, &errline, "english") && !strcmp(r.name, "Pyramid"), "English name");
-        CHECK(rules_parse(named, sizeof(named) - 1, &r, &errline, NULL) && !strcmp(r.name, "Pyramid"), "no language");
+        CHECK(rules_parse(named, sizeof(named) - 1, &r, &errline, "Deutsch", NULL) && !strcmp(r.name, "Pyramide"), "German name");
+        CHECK(rules_parse(named, sizeof(named) - 1, &r, &errline, "english", NULL) && !strcmp(r.name, "Pyramid"), "English name");
+        CHECK(rules_parse(named, sizeof(named) - 1, &r, &errline, NULL, NULL) && !strcmp(r.name, "Pyramid"), "no language");
         printf("ok   names in the user's language\n");
     }
+    test_options();
     return failures ? 1 : 0;
 }

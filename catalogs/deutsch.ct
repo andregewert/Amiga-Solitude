@@ -139,3 +139,19 @@ Abbrechen
 MSG_ASL_CARDS
 Kartensatz wählen
 ; Choose a card set
+;
+MSG_MENU_OPTIONS
+Optionen
+; Options
+;
+MSG_MENU_NOOPTIONS
+Keine Optionen
+; No options
+;
+MSG_OPTION_ASK
+Eine geänderte Option gibt ein neues Spiel.
+; Changing an option deals a new game.
+;
+MSG_OPTION_GADGETS
+Neues Spiel|Abbrechen
+; New game|Cancel

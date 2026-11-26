@@ -70,8 +70,12 @@ enum {
     CMD_NEW = 1, CMD_RESTART, CMD_UNDO, CMD_SAVE, CMD_ABOUT, CMD_QUIT,
     CMD_TABLECOLOUR, CMD_LOADCARDS,
     CMD_GAME = 0x100,       /**< + index of the game */
-    CMD_CARDS = 0x200       /**< + index of the card set */
+    CMD_CARDS = 0x200,      /**< + index of the card set */
+    CMD_OPTION = 0x300      /**< + 16 * option + choice */
 };
+
+/** Numbers of the menus. */
+enum { MENU_PROJECT, MENU_GAME, MENU_OPTIONS, MENU_CARDS };
 
 /** @name Program state */
 /** @{ */
@@ -90,6 +94,7 @@ static struct GameView view;                    /**< the window */
 static struct Screen *screen;               /**< the public screen */
 static APTR visual;                         /**< gadtools visual info */
 static struct Menu *menu;                   /**< the menu strip */
+static BOOL menu_rebuilt;                   /**< set by rebuild_menu(): old items are gone */
 static char status[96];                     /**< right text of the status bar */
 static char cardpath[PATHLEN];              /**< file of the card set in use */
 
@@ -184,10 +189,13 @@ static int find_entry(const struct Entry *e, int n, const char *name)
  * @param index The game.
  * @param[out] r The rules.
  * @param quiet No requester on errors.
+ * @param choice The choices of its options, or NULL for those of the
+ *        settings (tool types OPTIONS.\<game\>).
  * @return TRUE on success; FALSE after a requester (unless quiet).
  */
-static BOOL load_rules(int index, struct Rules *r, BOOL quiet)
+static BOOL load_rules(int index, struct Rules *r, BOOL quiet, const unsigned char *choice)
 {
+    unsigned char saved[MAXOPTIONS];
     char path[NAMELEN + 24];
     BPTR fh;
     LONG len;
@@ -205,7 +213,11 @@ static BOOL load_rules(int index, struct Rules *r, BOOL quiet)
     len = Seek(fh, 0, OFFSET_BEGINNING);
     if (len >= 0 && (buf = AllocVec(len + 1, MEMF_ANY))) {
         if (Read(fh, buf, len) == len) {
-            if (rules_parse(buf, len, r, &errline, locale_language())) ok = TRUE;
+            if (!choice) {
+                rules_choices_get(set.options, games[index].name, saved);
+                choice = saved;
+            }
+            if (rules_parse(buf, len, r, &errline, locale_language(), choice)) ok = TRUE;
             else if (!quiet) message(MSG_ERR_RULESLINE, errline, (ULONG)games[index].name);
         } else if (!quiet)
             message(MSG_ERR_RULES, (ULONG)games[index].name, 0);
@@ -390,8 +402,8 @@ static void check_item(int menunum, int count, int checked)
  */
 static BOOL make_menu(void)
 {
-    static struct NewMenu nm[16 + 2 * MAXENTRIES];
-    int k = 0, i;
+    static struct NewMenu nm[20 + 2 * MAXENTRIES + MAXOPTIONS * (1 + MAXCHOICES)];
+    int k = 0, i, j;
 
     ITEM(NM_TITLE, S(MSG_MENU_PROJECT), NULL, 0, 0, 0);
     ITEM(NM_ITEM, S(MSG_MENU_NEW), "N", 0, 0, CMD_NEW);
@@ -406,6 +418,15 @@ static BOOL make_menu(void)
     ITEM(NM_TITLE, S(MSG_MENU_GAME), NULL, 0, 0, 0);
     for (i = 0; i < ngames; i++)
         ITEM(NM_ITEM, games[i].title, NULL, CHECKIT | (i == curgame ? CHECKED : 0), ~(1UL << i), CMD_GAME + i);
+    ITEM(NM_TITLE, S(MSG_MENU_OPTIONS), NULL, 0, 0, 0);
+    if (!rules.noptions) ITEM(NM_ITEM, S(MSG_MENU_NOOPTIONS), NULL, NM_ITEMDISABLED, 0, 0);
+    for (i = 0; i < rules.noptions; i++) {
+        const struct OptionRule *o = &rules.options[i];
+        ITEM(NM_ITEM, o->name, NULL, 0, 0, 0);
+        for (j = 0; j < o->nchoices; j++)
+            ITEM(NM_SUB, o->choices[j], NULL, CHECKIT | (j == o->choice ? CHECKED : 0), ~(1UL << j),
+                 CMD_OPTION + 16 * i + j);
+    }
     ITEM(NM_TITLE, S(MSG_MENU_CARDS), NULL, 0, 0, 0);
     for (i = 0; i < nsets; i++)
         ITEM(NM_ITEM, sets[i].title, NULL, CHECKIT | (i == curset ? CHECKED : 0), ~(1UL << i), CMD_CARDS + i);
@@ -420,6 +441,24 @@ static BOOL make_menu(void)
         return FALSE;
     }
     return TRUE;
+}
+
+/**
+ * @brief Build the menu strip again (other options, or to undo a check
+ *        mark Intuition has set) and put it on the window.
+ *
+ * Sets menu_rebuilt: the items of a pending menu selection are gone.
+ */
+static void rebuild_menu(void)
+{
+    struct Menu *old = menu;
+    if (view.win && old) ClearMenuStrip(view.win);
+    if (make_menu()) {
+        if (old) FreeMenus(old);
+    } else
+        menu = old;
+    if (view.win && menu) SetMenuStrip(view.win, menu);
+    menu_rebuilt = TRUE;
 }
 
 /**
@@ -444,14 +483,14 @@ static void select_game(int index)
     static struct Rules r;
     struct Game test;
 
-    if (index == curgame || !load_rules(index, &r, FALSE)) {
-        check_item(1, ngames, curgame);
+    if (index == curgame || !load_rules(index, &r, FALSE, NULL)) {
+        check_item(MENU_GAME, ngames, curgame);
         return;
     }
     test.r = &r;
     if (!view_fits(&view, &test, &cards)) {
         message(MSG_ERR_TOOSMALL, (ULONG)r.name, (ULONG)FilePart((STRPTR)cardpath));
-        check_item(1, ngames, curgame);
+        check_item(MENU_GAME, ngames, curgame);
         return;
     }
     rules = r;
@@ -461,7 +500,54 @@ static void select_game(int index)
     clock_reset();
     view_set_game(&view, &game, &cards);
     update_status();
-    check_item(1, ngames, curgame);
+    rebuild_menu();
+}
+
+/**
+ * @brief Take another choice of an option of the current game.
+ *
+ * Asks first if a game is in progress, reads the rules again with the
+ * new choice and deals; the choice goes into the settings.
+ *
+ * @param opt The option.
+ * @param ch The choice.
+ */
+static void select_option(int opt, int ch)
+{
+    static struct Rules r;
+    unsigned char choice[MAXOPTIONS];
+    struct Game test;
+    int i;
+
+    if (opt >= rules.noptions || ch >= rules.options[opt].nchoices || ch == rules.options[opt].choice) return;
+    if (game.moves > 0 && !game_won(&game)) {
+        struct EasyStruct es = { sizeof(struct EasyStruct), 0, (UBYTE *)APPNAME, NULL, NULL };
+        es.es_TextFormat = (UBYTE *)S(MSG_OPTION_ASK);
+        es.es_GadgetFormat = (UBYTE *)S(MSG_OPTION_GADGETS);
+        if (EasyRequest(view.win, &es, NULL) != 1) {
+            rebuild_menu();
+            return;
+        }
+    }
+    for (i = 0; i < MAXOPTIONS; i++) choice[i] = i < rules.noptions ? rules.options[i].choice : 0;
+    choice[opt] = ch;
+    if (!load_rules(curgame, &r, FALSE, choice)) {
+        rebuild_menu();
+        return;
+    }
+    test.r = &r;
+    if (!view_fits(&view, &test, &cards)) {
+        message(MSG_ERR_TOOSMALL, (ULONG)r.name, (ULONG)FilePart((STRPTR)cardpath));
+        rebuild_menu();
+        return;
+    }
+    rules = r;
+    rules_choices_put(set.options, sizeof(set.options), games[curgame].name, &rules);
+    game_deal(&game, &rules, new_seed());
+    clock_reset();
+    view_set_game(&view, &game, &cards);
+    update_status();
+    rebuild_menu();
 }
 
 /**
@@ -474,13 +560,13 @@ static void use_cards(const char *path, int index)
     struct CardSet cs;
 
     if (!load_cards(path, &cs)) {
-        check_item(2, nsets, curset);
+        check_item(MENU_CARDS, nsets, curset);
         return;
     }
     if (!view_fits(&view, &game, &cs)) {
         message(MSG_ERR_TOOSMALL, (ULONG)rules.name, (ULONG)FilePart((STRPTR)path));
         cardset_free(&cs);
-        check_item(2, nsets, curset);
+        check_item(MENU_CARDS, nsets, curset);
         return;
     }
     cardset_free(&cards);
@@ -489,7 +575,7 @@ static void use_cards(const char *path, int index)
     strncpy(cardpath, path, PATHLEN - 1);
     strncpy(set.cards, index >= 0 ? sets[index].name : path, PATHLEN - 1);
     view_set_game(&view, &game, &cards);
-    check_item(2, nsets, curset);
+    check_item(MENU_CARDS, nsets, curset);
 }
 
 /**
@@ -621,7 +707,8 @@ static void after_move(void)
  */
 static BOOL command(ULONG cmd)
 {
-    if (cmd >= CMD_CARDS) select_cards(cmd - CMD_CARDS);
+    if (cmd >= CMD_OPTION) select_option((cmd - CMD_OPTION) / 16, (cmd - CMD_OPTION) % 16);
+    else if (cmd >= CMD_CARDS) select_cards(cmd - CMD_CARDS);
     else if (cmd >= CMD_GAME) select_game(cmd - CMD_GAME);
     else switch (cmd) {
     case CMD_NEW:
@@ -727,7 +814,7 @@ static BOOL start(void)
     }
     /* the names of the games for the menu, in the user's language */
     for (i = 0; i < ngames; i++)
-        if (load_rules(i, &rules, TRUE)) strcpy(games[i].title, rules.name);
+        if (load_rules(i, &rules, TRUE, NULL)) strcpy(games[i].title, rules.name);
     sort_entries(games, ngames);
     nsets = scan((CONST_STRPTR)"PROGDIR:Cards/#?.(iff|ilbm|png|gif)", sets);
     sort_entries(sets, nsets);
@@ -753,9 +840,9 @@ static BOOL start(void)
 
     /* the game: the tool type, else the first one that fits */
     curgame = find_entry(games, ngames, set.game);
-    if (curgame < 0 || !load_rules(curgame, &rules, FALSE)) {
+    if (curgame < 0 || !load_rules(curgame, &rules, FALSE, NULL)) {
         for (i = 0; i < ngames; i++)
-            if (load_rules(i, &rules, TRUE)) break;
+            if (load_rules(i, &rules, TRUE, NULL)) break;
         if (i == ngames) return FALSE;
         curgame = i;
     }
@@ -814,10 +901,12 @@ static void run(void)
                 if (clock_update()) update_status();
                 break;
             case IDCMP_MENUPICK:
+                menu_rebuilt = FALSE;
                 while (code != MENUNULL && !done) {
                     struct MenuItem *it = ItemAddress(menu, code);
                     if (!it) break;
                     if (!command((ULONG)GTMENUITEM_USERDATA(it))) done = TRUE;
+                    if (menu_rebuilt) break;    /* it is freed */
                     code = it->NextSelect;
                 }
                 break;

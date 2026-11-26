@@ -4,6 +4,7 @@ Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 
 - Klondike (eine oder drei Karten), Pyramide und Gaps (Montana)
 - Jede Variante ist eine kleine Textdatei in `Rules/`; neue Varianten brauchen keinen neuen Code
+- Spieloptionen aus der Regeldatei im Menü *Optionen* (Klondike: eine oder drei Karten, Neugeben, was ein leerer Stapel nimmt)
 - Kartensätze sind einzelne Bilder in `Cards/`, geladen per Datatypes und an die Palette des
   Bildschirms angepasst; drei Sätze liegen bei (HiRes für quadratische Pixel, LoRes für 640×256, Large für große RTG-Bildschirme)
 - Fenster in der Größe veränderbar: mehr Platz heißt breitere Abstände und längere Fächer,
@@ -39,9 +40,10 @@ Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 | `PUBSCREEN=<Name>` | öffentlicher Bildschirm, Vorgabe der Standard-Bildschirm |
 | `LEFT=`, `TOP=` | Fensterposition |
 | `WIDTH=`, `HEIGHT=` | Größe der Spielfläche (Fensterinneres), innerhalb der Grenzen des Spiels |
+| `OPTIONS.<Spiel>=` | gewählte Spieloptionen, z. B. `OPTIONS.Klondike=2,1,1` (ab 1 gezählt, in der Reihenfolge des Menüs) |
 
 *Projekt → Tischfarbe…* wählt die Farbe mit Reglern, *Karten → Kartensatz laden…* einen
-Kartensatz auch außerhalb von `Cards/`. *Projekt → Einstellungen speichern* schreibt Spiel, Kartensatz, Tischfarbe, Fensterposition und -größe ins Icon.
+Kartensatz auch außerhalb von `Cards/`. *Projekt → Einstellungen speichern* schreibt Spiel, Kartensatz, Tischfarbe, Spieloptionen, Fensterposition und -größe ins Icon.
 Aus der Shell: `Solitaire [GAME] [CARDS=<Name>] [PUBSCREEN=<Name>]`.
 
 ## Regeldateien
@@ -60,6 +62,12 @@ erlaubt. Kommentare beginnen mit `;`. Beispiele in `Rules/`.
 | `Remove`, `First` | Gaps: nach dem Geben entfernter Rang (`A`), Rang der ersten Spalte (`2`) |
 | `AutoFill` | Gaps: Klick auf Lücke oder Karte zieht sofort (`yes`/`no`, Vorgabe `no`) |
 | `Win` | `Foundations`, `Pyramid`, `All`, `Gaps` (Vorgabe nach Engine) |
+
+| `[Option]` | Werte |
+|---|---|
+| `Name`, `Name.<Sprache>` | Name der Option im Menü |
+| `Choice`, `Choice.<Sprache>` | beginnt eine Auswahl; die erste ist die Vorgabe |
+| `Set` | `Abschnitt.Schlüssel = Wert`, gilt für jeden Abschnitt dieses Typs (oder `[Game]`), wenn die Auswahl gilt |
 
 | Stapel | Werte |
 |---|---|

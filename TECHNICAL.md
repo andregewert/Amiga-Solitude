@@ -37,3 +37,16 @@ What spans several modules. Things that concern one module only are in its `@fil
   dragged cards off it. `view_status()` redraws only the bar.
 - `view_fits()` estimates the borders before the window is open (title bar from the screen
   font, size gadget in the bottom border).
+
+## Game options
+
+- `[Option]` sections of a rule file are read by `rules_parse()` in a first pass; the
+  choices taken come in as an array (from the tool types `OPTIONS.<game>`, collected into one list by `settings.c`, see
+  `rules_choices_get()`/`rules_choices_put()`). The second pass applies the `Set` lines of
+  those choices to each section before it is stored, so they win over the file and work
+  with `Count`, `Rows` and `Deal`. `[Game]` keys from `Set` are applied after the whole file.
+- The engines never see options: a choice is just other rules. `main.c` reads the file
+  again with the new choice (`select_option()`), checks that it fits and deals.
+- The menu *Options* is built from the current rules, so `make_menu()` runs again on a
+  change of game or choice (`rebuild_menu()`). After that the items of the menu selection
+  being processed are freed; the loop over `NextSelect` stops (`menu_rebuilt`).

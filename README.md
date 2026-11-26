@@ -4,6 +4,7 @@ Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
 
 - Klondike (one or three cards), Pyramid and Gaps (Montana)
 - Every variant is a small text file in `Rules/`; new variants need no new code
+- Game options from the rule file in the menu *Options* (Klondike: one or three cards, redeals, what an empty pile takes)
 - Card sets are single pictures in `Cards/`, loaded with datatypes and remapped to the
   screen's palette; three sets come along (HiRes for square pixels, LoRes for 640×256, Large for big RTG screens)
 - Resizable window: more room means wider gaps and longer fans, the cards are not scaled
@@ -38,9 +39,10 @@ Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
 | `PUBSCREEN=<name>` | public screen, default the default one |
 | `LEFT=`, `TOP=` | window position |
 | `WIDTH=`, `HEIGHT=` | size of the table (inside of the window), within the limits of the game |
+| `OPTIONS.<game>=` | choices of the game options, e.g. `OPTIONS.Klondike=2,1,1` (counted from 1, in the order of the menu) |
 
 *Project → Table colour…* picks the colour with sliders, *Cards → Load card set…* a card
-set also outside `Cards/`. *Project → Save settings* writes game, card set, table colour, window position and size into the icon.
+set also outside `Cards/`. *Project → Save settings* writes game, card set, table colour, game options, window position and size into the icon.
 From the Shell: `Solitaire [GAME] [CARDS=<name>] [PUBSCREEN=<name>]`.
 
 ## Rule files
@@ -59,6 +61,12 @@ Comments start with `;`. See `Rules/` for examples.
 | `Remove`, `First` | Gaps: rank removed after the deal (`A`), rank of the first column (`2`) |
 | `AutoFill` | Gaps: a click on a gap or card moves at once (`yes`/`no`, default `no`) |
 | `Win` | `Foundations`, `Pyramid`, `All`, `Gaps` (default by engine) |
+
+| `[Option]` | Values |
+|---|---|
+| `Name`, `Name.<language>` | name of the option in the menu |
+| `Choice`, `Choice.<language>` | starts a choice; the first one is the default |
+| `Set` | `Section.Key = Value`, applied to every section of that type (or `[Game]`) when the choice is taken |
 
 | Pile | Values |
 |---|---|

@@ -17,6 +17,9 @@
 /** Longest path (CARDS may be a file anywhere). */
 #define PATHLEN 256
 
+/** Size of the list of game options (all games together). */
+#define OPTIONSLEN 1024
+
 /** Default colour of the table. */
 #define DEFAULT_TABLE 0x006a2a
 
@@ -30,6 +33,7 @@ struct Settings {
     WORD top;               /**< TOP: window position, -1: centred */
     WORD width;             /**< WIDTH: table width (inner window size), 0: preferred */
     WORD height;            /**< HEIGHT: table height, 0: preferred */
+    char options[OPTIONSLEN]; /**< OPTIONS.\<game\>: choices of the games, as list "Name:1,2;Name:3" (see rules_choices_get()) */
 };
 
 /**

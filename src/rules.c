@@ -6,6 +6,11 @@
  * values are not case sensitive. A pile section is stored when the next
  * section starts; Count, Rows and Columns expand it into several piles.
  *
+ * Two passes: the first reads only the [Option] sections and checks
+ * every Set line on a section with defaults, the second reads the rest
+ * and applies the Set lines of the choices taken to each section just
+ * before it is stored.
+ *
  * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
  * Released under the MIT License, see LICENSE.
  */
@@ -422,10 +427,205 @@ static int check(struct Rules *r)
     return 1;
 }
 
-int rules_parse(const char *text, long len, struct Rules *r, int *errline, const char *lang)
+/** A Set line of an option, kept between the two passes. */
+struct SetLine {
+    signed char opt;        /**< the option */
+    signed char choice;     /**< the choice it belongs to */
+    signed char type;       /**< #PileType, or -1 for [Game] */
+    int line;               /**< line in the file, for errors */
+    char key[16];           /**< the key */
+    char value[48];         /**< its value */
+};
+
+/**
+ * @brief Read the next line, without comments and surrounding blanks.
+ * @param text The file.
+ * @param len Its length.
+ * @param[in,out] pos Where the line starts; set to the next line.
+ * @param buf Buffer of 128 bytes.
+ * @return The line in buf (empty if there is nothing on it).
+ */
+static char *read_line(const char *text, long len, long *pos, char *buf)
 {
+    int k = 0;
+    char *e, *key;
+    while (*pos < len && text[*pos] != '\n') {
+        if (k < 127 && text[*pos] != '\r') buf[k++] = text[*pos];
+        (*pos)++;
+    }
+    (*pos)++;
+    buf[k] = 0;
+    for (e = buf; *e && *e != ';' && *e != '#'; e++) ;
+    *e = 0;
+    while (e > buf && (e[-1] == ' ' || e[-1] == '\t')) *--e = 0;
+    for (key = buf; *key == ' ' || *key == '\t'; key++) ;
+    return key;
+}
+
+/**
+ * @brief Split "Key = Value" in place.
+ * @param key The line; cut after the key.
+ * @param[out] v The value.
+ * @return Non-zero if there was a "=".
+ */
+static int split(char *key, char **v)
+{
+    char *e;
+    if (!(*v = strchr(key, '='))) return 0;
+    for (e = *v; e > key && (e[-1] == ' ' || e[-1] == '\t'); e--) ;
+    *e = 0;
+    for ((*v)++; **v == ' ' || **v == '\t'; (*v)++) ;
+    return 1;
+}
+
+/**
+ * @brief Read a section header "[Name]" in place.
+ * @param line The line, starting with "[".
+ * @return The name, or NULL if the header is malformed.
+ */
+static char *section_name(char *line)
+{
+    char *e = strchr(line, ']');
+    if (!e || e[1]) return NULL;
+    *e = 0;
+    return line + 1;
+}
+
+/**
+ * @brief Copy a display name with the size limit of the name fields.
+ * @param dst Target of 32 bytes.
+ * @param src Source.
+ */
+static void copy_name(char *dst, const char *src)
+{
+    strncpy(dst, src, 31);
+    dst[31] = 0;
+}
+
+/**
+ * @brief Read a Set line ("Type.Key = Value") and check it on defaults.
+ * @param v The value of the Set key.
+ * @param[out] set The line, without opt, choice and line.
+ * @return Non-zero if valid.
+ */
+static int parse_set(const char *v, struct SetLine *set)
+{
+    static struct Rules scratch;
     struct Section s;
-    int insection = 0, ingame = 0, line = 0, localname = 0;
+    char buf[128], *dot, *val;
+    int n;
+
+    strncpy(buf, v, sizeof(buf) - 1);
+    buf[sizeof(buf) - 1] = 0;
+    if (!(dot = strchr(buf, '.')) || !split(dot + 1, &val)) return 0;
+    *dot = 0;
+    if (strlen(dot + 1) >= sizeof(set->key) || strlen(val) >= sizeof(set->value)) return 0;
+    if (same(buf, "Game")) {
+        set->type = -1;
+        memset(&scratch, 0, sizeof(scratch));
+        if (!game_key(&scratch, dot + 1, val)) return 0;
+    } else {
+        if ((n = lookup(buf, type_names)) < 0) return 0;
+        set->type = n;
+        section_default(&s, n);
+        if (!pile_key(&s, dot + 1, val)) return 0;
+    }
+    strcpy(set->key, dot + 1);
+    strcpy(set->value, val);
+    return 1;
+}
+
+/**
+ * @brief First pass: read the [Option] sections.
+ * @param text The file.
+ * @param len Its length.
+ * @param r The variant (options are filled in).
+ * @param lang The user's language or NULL.
+ * @param[out] sets The Set lines of all choices.
+ * @param[out] nsets Their number.
+ * @param[out] errline Line of an error.
+ * @return Non-zero on success.
+ */
+static int read_options(const char *text, long len, struct Rules *r, const char *lang,
+                        struct SetLine *sets, int *nsets, int *errline)
+{
+    struct OptionRule *o = NULL;
+    long pos = 0;
+    int line = 0, localname = 0;
+    char buf[128];
+
+    *nsets = 0;
+    while (pos < len) {
+        char *key = read_line(text, len, &pos, buf), *v;
+        line++;
+        if (!*key) continue;
+        if (*key == '[') {
+            if (o && (!o->name[0] || !o->nchoices)) goto fail;
+            o = NULL;
+            if (!(key = section_name(key))) goto fail;
+            if (!same(key, "Option")) continue;
+            if (r->noptions == MAXOPTIONS) goto fail;
+            o = &r->options[r->noptions++];
+            localname = 0;
+            continue;
+        }
+        if (!o) continue;
+        if (!split(key, &v)) goto fail;
+        if (same(key, "Name")) {
+            if (!localname) copy_name(o->name, v);
+        } else if (!strncmp(key, "Name.", 5) && key[5]) {
+            if (lang && same(key + 5, lang)) copy_name(o->name, v), localname = 1;
+        } else if (same(key, "Choice")) {
+            if (o->nchoices == MAXCHOICES) goto fail;
+            copy_name(o->choices[o->nchoices++], v);
+        } else if (!strncmp(key, "Choice.", 7) && key[7]) {
+            if (!o->nchoices) goto fail;
+            if (lang && same(key + 7, lang)) copy_name(o->choices[o->nchoices - 1], v);
+        } else if (same(key, "Set")) {
+            struct SetLine *set = &sets[*nsets];
+            if (!o->nchoices || *nsets == MAXSETS || !parse_set(v, set)) goto fail;
+            set->opt = r->noptions - 1;
+            set->choice = o->nchoices - 1;
+            set->line = line;
+            (*nsets)++;
+        } else
+            goto fail;
+    }
+    if (o && (!o->name[0] || !o->nchoices)) goto fail;
+    return 1;
+fail:
+    *errline = line ? line : 1;
+    return 0;
+}
+
+/**
+ * @brief Apply the Set lines of the choices taken to a pile section.
+ * @param r The variant (choices set).
+ * @param s The section.
+ * @param sets The Set lines.
+ * @param nsets Their number.
+ * @param[out] errline Line of an error.
+ * @return Non-zero on success.
+ */
+static int apply_sets(const struct Rules *r, struct Section *s, const struct SetLine *sets, int nsets,
+                      int *errline)
+{
+    int i;
+    for (i = 0; i < nsets; i++)
+        if (sets[i].type == s->p.type && r->options[sets[i].opt].choice == sets[i].choice &&
+            !pile_key(s, sets[i].key, sets[i].value)) {
+            *errline = sets[i].line;
+            return 0;
+        }
+    return 1;
+}
+
+int rules_parse(const char *text, long len, struct Rules *r, int *errline, const char *lang,
+                const unsigned char *choice)
+{
+    static struct SetLine sets[MAXSETS];
+    struct Section s;
+    int insection = 0, ingame = 0, line = 0, localname = 0, nsets, i;
     long pos = 0;
     char buf[128];
 
@@ -436,43 +636,32 @@ int rules_parse(const char *text, long len, struct Rules *r, int *errline, const
     r->win = WIN_FOUNDATIONS;
     *errline = 0;
 
+    if (!read_options(text, len, r, lang, sets, &nsets, errline)) return 0;
+    for (i = 0; i < r->noptions; i++)
+        r->options[i].choice = choice && choice[i] < r->options[i].nchoices ? choice[i] : 0;
+
     while (pos < len) {
-        int k = 0, n;
-        char *key, *v, *e;
+        int n;
+        char *key = read_line(text, len, &pos, buf), *v;
 
         line++;
-        while (pos < len && text[pos] != '\n') {
-            if (k < (int)sizeof(buf) - 1 && text[pos] != '\r') buf[k++] = text[pos];
-            pos++;
-        }
-        pos++;
-        buf[k] = 0;
-        /* strip comments and blanks */
-        for (e = buf; *e && *e != ';' && *e != '#'; e++) ;
-        *e = 0;
-        while (e > buf && (e[-1] == ' ' || e[-1] == '\t')) *--e = 0;
-        for (key = buf; *key == ' ' || *key == '\t'; key++) ;
         if (!*key) continue;
-
         if (*key == '[') {
-            if (!(e = strchr(key, ']')) || e[1]) goto fail;
-            *e = 0;
-            key++;
-            if (insection && !section_store(r, &s)) goto fail;
+            if (!(key = section_name(key))) goto fail;
+            if (insection && (!apply_sets(r, &s, sets, nsets, errline) || !section_store(r, &s))) goto fail2;
             insection = ingame = 0;
             if (same(key, "Game")) {
                 ingame = 1;
                 continue;
             }
+            if (same(key, "Option")) continue;  /* read in the first pass */
             if ((n = lookup(key, type_names)) < 0) goto fail;
             section_default(&s, n);
             insection = 1;
             continue;
         }
-        if (!(v = strchr(key, '='))) goto fail;
-        for (e = v; e > key && (e[-1] == ' ' || e[-1] == '\t'); e--) ;
-        *e = 0;
-        for (v++; *v == ' ' || *v == '\t'; v++) ;
+        if (!ingame && !insection) continue;  /* an option */
+        if (!split(key, &v)) goto fail;
         if (ingame && !strncmp(key, "Name.", 5) && key[5]) {
             /* name in a language: wins over "Name" if it is the user's */
             if (lang && same(key + 5, lang)) {
@@ -483,18 +672,114 @@ int rules_parse(const char *text, long len, struct Rules *r, int *errline, const
             ;
         } else if (ingame) {
             if (!game_key(r, key, v)) goto fail;
-        } else if (insection) {
-            if (!pile_key(&s, key, v)) goto fail;
-        } else
+        } else if (!pile_key(&s, key, v))
             goto fail;
     }
-    if (insection && !section_store(r, &s)) goto fail;
+    if (insection && (!apply_sets(r, &s, sets, nsets, errline) || !section_store(r, &s))) goto fail2;
+    /* the [Game] keys of the choices last: they win over the file */
+    for (i = 0; i < nsets; i++)
+        if (sets[i].type < 0 && r->options[sets[i].opt].choice == sets[i].choice &&
+            !game_key(r, sets[i].key, sets[i].value)) {
+            *errline = sets[i].line;
+            return 0;
+        }
     if (!check(r)) goto fail;
     return 1;
 
 fail:
     *errline = line ? line : 1;
     return 0;
+fail2:
+    /* apply_sets() set the line of the Set; a full pile list is this line */
+    if (!*errline) *errline = line ? line : 1;
+    return 0;
+}
+
+/**
+ * @brief Length of a game's name at the start of a list entry.
+ * @param p The entry.
+ * @return Characters up to the ":" (or the end of the entry).
+ */
+static int entry_name_len(const char *p)
+{
+    int n = 0;
+    while (p[n] && p[n] != ':' && p[n] != ';') n++;
+    return n;
+}
+
+/**
+ * @brief Does a list entry belong to a game?
+ * @param p The entry.
+ * @param game The name.
+ * @return Non-zero if so.
+ */
+static int entry_is(const char *p, const char *game)
+{
+    char name[64];
+    int n = entry_name_len(p);
+    if (n >= (int)sizeof(name)) return 0;
+    memcpy(name, p, n);
+    name[n] = 0;
+    return same(name, game);
+}
+
+void rules_choices_get(const char *list, const char *game, unsigned char *choice)
+{
+    const char *p = list;
+    int i;
+    for (i = 0; i < MAXOPTIONS; i++) choice[i] = 0;
+    while (*p) {
+        if (entry_is(p, game) && p[entry_name_len(p)] == ':') {
+            p += entry_name_len(p) + 1;
+            for (i = 0; i < MAXOPTIONS && *p && *p != ';'; i++) {
+                int n;
+                if (number(&p, &n, 0) && n >= 1 && n <= MAXCHOICES) choice[i] = n - 1;
+                while (*p && *p != ',' && *p != ';') p++;
+                if (*p == ',') p++;
+            }
+            return;
+        }
+        while (*p && *p != ';') p++;
+        if (*p == ';') p++;
+    }
+}
+
+int rules_choices_put(char *list, int size, const char *game, const struct Rules *r)
+{
+    static char out[1024];
+    const char *p = list;
+    int n = 0, i, any = 0;
+
+    /* the other entries */
+    while (*p) {
+        const char *e = p;
+        while (*e && *e != ';') e++;
+        if (e > p && !entry_is(p, game)) {
+            if (n + (e - p) + 2 > (int)sizeof(out)) return 0;
+            if (n) out[n++] = ';';
+            memcpy(out + n, p, e - p);
+            n += e - p;
+        }
+        p = *e ? e + 1 : e;
+    }
+    for (i = 0; i < r->noptions; i++)
+        if (r->options[i].choice) any = 1;
+    if (any) {
+        int l = strlen(game);
+        if (n + l + 2 + 3 * r->noptions > (int)sizeof(out)) return 0;
+        if (n) out[n++] = ';';
+        memcpy(out + n, game, l);
+        n += l;
+        out[n++] = ':';
+        for (i = 0; i < r->noptions; i++) {
+            if (i) out[n++] = ',';
+            out[n++] = '1' + r->options[i].choice;  /* MAXCHOICES < 10 */
+        }
+    }
+    out[n] = 0;
+    if (n >= size) return 0;
+    strcpy(list, out);
+    return 1;
 }
 
 void rules_extent(const struct Rules *r, int *w2, int *h2)

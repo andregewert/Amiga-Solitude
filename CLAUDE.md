@@ -17,7 +17,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 
 | Datei | Inhalt |
 |---|---|
-| `src/rules.c/.h` | portabel: Parser der Regeldateien (`[Game]` + Stapel-Abschnitte), erweitert `Count`/`Rows`/`Columns` zu einzelnen Stapeln |
+| `src/rules.c/.h` | portabel: Parser der Regeldateien (`[Game]` + Stapel-Abschnitte, `[Option]` in einem ersten Durchgang), erweitert `Count`/`Rows`/`Columns` zu einzelnen Stapeln; Liste der Auswahl für die Tooltypes `OPTIONS.<Spiel>` |
 | `src/game.c/.h` | portabel: Geben, Züge, Undo (Schnappschüsse), Gewinnprüfung; die drei Engines Tableau, Pairs, Gaps |
 | `src/layout.c/.h` | portabel: Raster (halbe Einheiten) → Pixel, Mindest-/Wunschgröße, Fächer stauchen, Treffertest, Ablageziel |
 | `src/cardset.c/.h` | Kartensatz per picture.datatype (V43-Modus, Remap auf den Screen), Transparenz ohne Maske |
@@ -48,4 +48,5 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 
 `TECHNICAL.md` (englisch) hält, was mehrere Module betrifft; es wird nicht mit `@` geladen.
 Vor Änderungen am Zeichnen, an der Transparenz der Karten oder an der Fenstergröße
-„Drawing and transparency“ bzw. „Window size“ lesen.
+„Drawing and transparency“ bzw. „Window size“ lesen, vor Änderungen an Optionen oder Menüs
+„Game options“.

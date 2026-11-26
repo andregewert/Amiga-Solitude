@@ -9,6 +9,13 @@
  * gap, halves are allowed ("3.5,0"). See the rule files and README for
  * the keys. This module is plain ANSI C (host tests).
  *
+ * [Option] sections offer the player choices (menu "Options"): each
+ * Choice line starts a choice, the Set lines after it ("Set =
+ * Stock.Redeals = 2") are applied to every section of that type (or to
+ * [Game]) when the choice is taken, after the section's own keys and
+ * before Count, Rows and Columns expand it. The first choice is the
+ * default.
+ *
  * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
  * Released under the MIT License, see LICENSE.
  */
@@ -20,6 +27,15 @@
 
 /** Most cards in play (two decks). */
 #define MAXCARDS 104
+
+/** Most options of a variant. */
+#define MAXOPTIONS 6
+
+/** Most choices of an option (a menu item has at most 31 sub-items). */
+#define MAXCHOICES 8
+
+/** Most Set lines of all options of a variant together. */
+#define MAXSETS 32
 
 /** Unlimited redeals. */
 #define REDEALS_UNLIMITED (-1)
@@ -112,6 +128,14 @@ enum WinRule {
     WIN_GAPS            /**< every grid row is built from First up in one suit */
 };
 
+/** An option of a variant, as the menu shows it. */
+struct OptionRule {
+    char name[32];                  /**< display name */
+    unsigned char nchoices;         /**< number of choices (at least 1) */
+    unsigned char choice;           /**< the choice taken */
+    char choices[MAXCHOICES][32];   /**< display names of the choices */
+};
+
 /** A complete variant. */
 struct Rules {
     char name[32];          /**< display name */
@@ -124,6 +148,8 @@ struct Rules {
     unsigned char gridcols; /**< Gaps: columns of the grid */
     unsigned char gridrows; /**< Gaps: rows of the grid */
     unsigned char autofill; /**< Gaps: a click on a gap or card moves the fitting card */
+    unsigned char noptions; /**< used entries of options */
+    struct OptionRule options[MAXOPTIONS]; /**< the options, in file order */
     short npiles;           /**< used entries of piles */
     struct PileRule piles[MAXPILES]; /**< the piles in drawing order */
 };
@@ -136,10 +162,41 @@ struct Rules {
  * @param[out] r The variant.
  * @param[out] errline Line of the first error (0 if none).
  * @param lang Language of the user as locale.library names it
- *        ("deutsch"), or NULL: "Name.<lang>" then takes the place of "Name".
+ *        ("deutsch"), or NULL: "Name.\<lang\>" (also of options and
+ *        choices) then takes the place of "Name".
+ * @param choice The choice taken for each option (0 is the first), or
+ *        NULL for the defaults; values out of range give the default.
  * @return Non-zero on success.
  */
-int rules_parse(const char *text, long len, struct Rules *r, int *errline, const char *lang);
+int rules_parse(const char *text, long len, struct Rules *r, int *errline, const char *lang,
+                const unsigned char *choice);
+
+/**
+ * @brief Read the choices of a game from a list "Name:1,2;Name:3".
+ *
+ * The numbers count from 1 (the form of the tool types OPTIONS.\<game\>); the
+ * names are compared without regard to case.
+ *
+ * @param list The list.
+ * @param game The name of the game.
+ * @param[out] choice MAXOPTIONS choices counted from 0; 0 where the list
+ *        has none.
+ */
+void rules_choices_get(const char *list, const char *game, unsigned char *choice);
+
+/**
+ * @brief Put the choices of a variant into a list "Name:1,2;Name:3".
+ *
+ * Replaces the entry of the game; with only default choices the entry
+ * is removed.
+ *
+ * @param[in,out] list The list (terminated).
+ * @param size Size of list (at most 1024 is used).
+ * @param game The name of the game.
+ * @param r The variant with its choices.
+ * @return Non-zero if it fitted (else the list is unchanged).
+ */
+int rules_choices_put(char *list, int size, const char *game, const struct Rules *r);
 
 /**
  * @brief Width and height of a variant's grid in half units.

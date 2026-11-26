@@ -3,11 +3,12 @@
 ; The aces are taken out after the deal, leaving four gaps. Move a card
 ; into a gap when it is one higher and of the same suit as the card left
 ; of the gap; a gap in the first column takes any two. Drag the card, or
-; click it and then the gap. With "AutoFill = yes" a click on a gap
-; fetches the fitting card, a click on a card moves it into its gap.
+; click it and then the gap. With "AutoFill = yes" (option "Clicking")
+; a click on a gap fetches the fitting card, a click on a card moves it
+; into its gap.
 ; Build every row from two to king in one suit. When you are stuck,
 ; click the stock: the cards not yet in sequence are shuffled and dealt
-; again, with one gap after each sequence (two times).
+; again, with one gap after each sequence (two times, option "Reshuffles").
 
 [Game]
 Name = Gaps
@@ -24,3 +25,24 @@ Columns = 13
 [Stock]
 Position = 0,4
 Redeals = 2
+
+[Option]
+Name = Clicking
+Name.deutsch = Klicken
+Choice = Select, then move
+Choice.deutsch = Erst wählen, dann ziehen
+Choice = Moves at once
+Choice.deutsch = Zieht sofort
+Set = Game.AutoFill = yes
+
+[Option]
+Name = Reshuffles
+Name.deutsch = Neu mischen
+Choice = Twice
+Choice.deutsch = Zweimal
+Choice = Unlimited
+Choice.deutsch = Beliebig oft
+Set = Stock.Redeals = unlimited
+Choice = Never
+Choice.deutsch = Nie
+Set = Stock.Redeals = 0

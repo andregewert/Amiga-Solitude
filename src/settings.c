@@ -5,6 +5,10 @@
  * Writing keeps every tool type that is not one of ours in its place
  * (also the IM1=/IM2= lines of NewIcons) and puts our keys in front.
  *
+ * The game options are one tool type per game, "OPTIONS.Klondike=2,1,1",
+ * so each stays short and easy to edit in the Information window. In
+ * memory they are one list "Klondike:2,1,1;Gaps:2" for rules.c.
+ *
  * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
  * Released under the MIT License, see LICENSE.
  */
@@ -24,7 +28,7 @@
 
 /** Our keys, also used to recognise our tool types when writing. */
 static const char *const keys[] = { "GAME", "CARDS", "PUBSCREEN", "TABLECOLOR", "LEFT", "TOP",
-                                     "WIDTH", "HEIGHT", NULL };
+                                     "WIDTH", "HEIGHT", "OPTIONS", NULL };
 
 void settings_default(struct Settings *s)
 {
@@ -76,6 +80,32 @@ static BOOL parse_colour(CONST_STRPTR v, ULONG *rgb)
     return TRUE;
 }
 
+/**
+ * @brief Collect the tool types "OPTIONS.\<game\>=\<choices\>" into the list.
+ *
+ * Entries that do not fit into the list are left out.
+ *
+ * @param s The settings.
+ * @param tt The tool types.
+ */
+static void options_load(struct Settings *s, CONST_STRPTR *tt)
+{
+    ULONG n = 0;
+    s->options[0] = 0;
+    for (; *tt; tt++) {
+        const char *t = (const char *)*tt, *eq;
+        ULONG l;
+        if (strncmp(t, "OPTIONS.", 8) || !(eq = strchr(t + 8, '=')) || eq == t + 8) continue;
+        l = strlen(t + 8);
+        if (n + l + 2 > sizeof(s->options)) continue;
+        if (n) s->options[n++] = ';';
+        memcpy(s->options + n, t + 8, l);
+        s->options[n + (eq - t - 8)] = ':';
+        n += l;
+        s->options[n] = 0;
+    }
+}
+
 BOOL settings_load(struct Settings *s, CONST_STRPTR icon)
 {
     struct DiskObject *dob;
@@ -94,6 +124,7 @@ BOOL settings_load(struct Settings *s, CONST_STRPTR icon)
         if ((v = FindToolType(tt, (STRPTR)"TOP")) && StrToLong(v, &n) > 0 && n >= 0) s->top = n;
         if ((v = FindToolType(tt, (STRPTR)"WIDTH")) && StrToLong(v, &n) > 0 && n > 0 && n < 0x7fff) s->width = n;
         if ((v = FindToolType(tt, (STRPTR)"HEIGHT")) && StrToLong(v, &n) > 0 && n > 0 && n < 0x7fff) s->height = n;
+        options_load(s, tt);
     }
     FreeDiskObject(dob);
     return TRUE;
@@ -110,7 +141,7 @@ static BOOL ours(const char *t)
     if (*t == '(') t++;
     for (i = 0; keys[i]; i++) {
         size_t l = strlen(keys[i]);
-        if (!strncmp(t, keys[i], l) && (t[l] == '=' || t[l] == 0 || t[l] == ')')) return TRUE;
+        if (!strncmp(t, keys[i], l) && (t[l] == '=' || t[l] == 0 || t[l] == ')' || t[l] == '.')) return TRUE;
     }
     return FALSE;
 }
@@ -133,8 +164,9 @@ BOOL settings_save(const struct Settings *s, CONST_STRPTR icon)
     enum { ENTRY = PATHLEN + 16, OWN = 8 };
     struct DiskObject *dob;
     STRPTR *old, *tt;
-    char *mine;
-    LONG nold = 0, i, k = 0, args[1];
+    char *mine, *opt;
+    const char *p;
+    LONG nold = 0, i, k = 0, nopt = 0, args[1];
     BOOL ok = FALSE;
     static const char hex[] = "0123456789ABCDEF";
     char colour[7], num[12];
@@ -143,8 +175,14 @@ BOOL settings_save(const struct Settings *s, CONST_STRPTR icon)
     if (!(dob = GetDiskObject((STRPTR)icon)) && !(dob = GetDefDiskObject(WBTOOL))) return FALSE;
     old = (STRPTR *)dob->do_ToolTypes;
     if (old) while (old[nold]) nold++;
-    if (!(tt = AllocVec((nold + OWN + 1) * sizeof(STRPTR) + OWN * ENTRY, MEMF_CLEAR))) goto out;
-    mine = (char *)(tt + nold + OWN + 1);
+    for (p = s->options; *p; p++)
+        if (*p == ';') nopt++;
+    if (s->options[0]) nopt++;
+    /* our entries, then one "OPTIONS.<game>=..." per entry of the list */
+    if (!(tt = AllocVec((nold + OWN + nopt + 1) * sizeof(STRPTR) + OWN * ENTRY +
+                        strlen(s->options) + 9 * nopt + 1, MEMF_CLEAR))) goto out;
+    mine = (char *)(tt + nold + OWN + nopt + 1);
+    opt = mine + OWN * ENTRY;
 
     entry(mine + k * ENTRY, "GAME", s->game), tt[k] = (STRPTR)(mine + k * ENTRY), k++;
     if (s->cards[0]) entry(mine + k * ENTRY, "CARDS", s->cards), tt[k] = (STRPTR)(mine + k * ENTRY), k++;
@@ -169,6 +207,14 @@ BOOL settings_save(const struct Settings *s, CONST_STRPTR icon)
         args[0] = s->height;
         str_format(num, sizeof(num), "%ld", args);
         entry(mine + k * ENTRY, "HEIGHT", num), tt[k] = (STRPTR)(mine + k * ENTRY), k++;
+    }
+    for (p = s->options; *p; ) {
+        tt[k++] = (STRPTR)opt;
+        strcpy(opt, "OPTIONS.");
+        opt += 8;
+        for (; *p && *p != ';'; p++) *opt++ = *p == ':' ? '=' : *p;
+        *opt++ = 0;
+        if (*p == ';') p++;
     }
     for (i = 0; i < nold; i++)
         if (!ours((const char *)old[i])) tt[k++] = old[i];
