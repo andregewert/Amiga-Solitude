@@ -52,6 +52,11 @@ struct GameView {
     WORD drag_w;                    /**< size of the dragged cards */
     WORD drag_h;                    /**< size of the dragged cards */
     WORD drop_target;               /**< pile the dragged cards would land on, -1: none */
+    WORD status_h;                  /**< height of the status bar at the bottom */
+    struct DrawInfo *dri;           /**< pens and font of the screen (status bar) */
+    struct Region *clip;            /**< the table without the status bar (clip of work) */
+    char status_left[64];           /**< text at the left of the status bar */
+    char status_right[64];          /**< text at the right of the status bar */
     ULONG click_secs;               /**< time of the last click (double click) */
     ULONG click_micros;             /**< time of the last click */
     WORD click_pile;                /**< pile of the last click */
@@ -89,6 +94,15 @@ void view_close(struct GameView *v);
  * @param table Colour, 0xRRGGBB.
  */
 void view_pens(struct GameView *v, struct Screen *scr, ULONG table);
+
+/**
+ * @brief Obtain a pen for a colour: exact if a pen is free, else the nearest.
+ * @param scr The screen.
+ * @param rgb The colour, 0xRRGGBB.
+ * @param[out] own TRUE if the pen was obtained and must be released.
+ * @return The pen (0 if none could be obtained).
+ */
+LONG view_obtain_colour(struct Screen *scr, ULONG rgb, BOOL *own);
 
 /**
  * @brief Release the pens.
@@ -150,6 +164,14 @@ BOOL view_button(struct GameView *v, UWORD code, WORD mx, WORD my, ULONG secs, U
  * @param my Pointer, window coordinates.
  */
 void view_move(struct GameView *v, WORD mx, WORD my);
+
+/**
+ * @brief Set the texts of the status bar and draw it.
+ * @param v The view.
+ * @param left Text at the left (the game).
+ * @param right Text at the right (moves, redeals).
+ */
+void view_status(struct GameView *v, const char *left, const char *right);
 
 /**
  * @brief Forget selection and drag (after undo or a new game).

@@ -6,28 +6,37 @@
 #define MSG_MENU_NEW                 1
 #define MSG_MENU_RESTART             2
 #define MSG_MENU_UNDO                3
-#define MSG_MENU_SAVESETTINGS        4
-#define MSG_MENU_ABOUT               5
-#define MSG_MENU_QUIT                6
-#define MSG_MENU_GAME                7
-#define MSG_MENU_CARDS               8
-#define MSG_TITLE                    9
-#define MSG_TITLE_REDEALS            10
-#define MSG_OK                       11
-#define MSG_WON                      12
-#define MSG_WON_GADGETS              13
-#define MSG_ABOUT                    14
-#define MSG_ERR_RULES                15
-#define MSG_ERR_RULESLINE            16
-#define MSG_ERR_CARDS                17
-#define MSG_ERR_TOOSMALL             18
-#define MSG_ERR_WINDOW               19
-#define MSG_ERR_NOGAMES              20
-#define MSG_ERR_LIBRARY              21
-#define MSG_ERR_SCREEN               22
-#define MSG_SAVED                    23
-#define MSG_ERR_SAVE                 24
-#define MSG_COUNT                    25
+#define MSG_MENU_TABLECOLOUR         4
+#define MSG_MENU_SAVESETTINGS        5
+#define MSG_MENU_ABOUT               6
+#define MSG_MENU_QUIT                7
+#define MSG_MENU_GAME                8
+#define MSG_MENU_CARDS               9
+#define MSG_MENU_LOADCARDS           10
+#define MSG_STATUS                   11
+#define MSG_STATUS_REDEALS           12
+#define MSG_OK                       13
+#define MSG_WON                      14
+#define MSG_WON_GADGETS              15
+#define MSG_ABOUT                    16
+#define MSG_ERR_RULES                17
+#define MSG_ERR_RULESLINE            18
+#define MSG_ERR_CARDS                19
+#define MSG_ERR_TOOSMALL             20
+#define MSG_ERR_WINDOW               21
+#define MSG_ERR_NOGAMES              22
+#define MSG_ERR_LIBRARY              23
+#define MSG_ERR_SCREEN               24
+#define MSG_SAVED                    25
+#define MSG_ERR_SAVE                 26
+#define MSG_COLOUR_TITLE             27
+#define MSG_COLOUR_RED               28
+#define MSG_COLOUR_GREEN             29
+#define MSG_COLOUR_BLUE              30
+#define MSG_DEFAULT                  31
+#define MSG_CANCEL                   32
+#define MSG_ASL_CARDS                33
+#define MSG_COUNT                    34
 
 /* the built-in (English) strings, defined where SOLITAIRE_STRINGS is set */
 #ifdef SOLITAIRE_STRINGS
@@ -36,13 +45,15 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "New game",
     "Restart game",
     "Undo",
+    "Table colour...",
     "Save settings",
     "About...",
     "Quit",
     "Game",
     "Cards",
-    "%s - Moves: %ld",
-    "%s - Moves: %ld - Redeals: %ld",
+    "Load card set...",
+    "Moves: %ld",
+    "Moves: %ld    Redeals: %ld",
     "OK",
     "Congratulations, you won!\n\n%s in %ld moves.",
     "New game|Close",
@@ -57,6 +68,13 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "Cannot lock the public screen \"%s\".",
     "The settings have been saved in the icon.",
     "Cannot save the settings in the icon \"%s\".",
+    "Table colour",
+    "Red",
+    "Green",
+    "Blue",
+    "Default",
+    "Cancel",
+    "Choose a card set",
 };
 #endif
 

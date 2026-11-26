@@ -18,6 +18,9 @@ Restart game
 MSG_MENU_UNDO (//)
 Undo
 ;
+MSG_MENU_TABLECOLOUR (//)
+Table colour...
+;
 MSG_MENU_SAVESETTINGS (//)
 Save settings
 ;
@@ -33,13 +36,16 @@ Game
 MSG_MENU_CARDS (//)
 Cards
 ;
-; window title: name of the game, moves
-MSG_TITLE (//)
-%s - Moves: %ld
+MSG_MENU_LOADCARDS (//)
+Load card set...
 ;
-; window title with the redeals (or reshuffles) left
-MSG_TITLE_REDEALS (//)
-%s - Moves: %ld - Redeals: %ld
+; status bar (right side): moves
+MSG_STATUS (//)
+Moves: %ld
+;
+; status bar with the redeals (or reshuffles) left
+MSG_STATUS_REDEALS (//)
+Moves: %ld    Redeals: %ld
 ;
 ; requesters
 MSG_OK (//)
@@ -83,3 +89,26 @@ The settings have been saved in the icon.
 ;
 MSG_ERR_SAVE (//)
 Cannot save the settings in the icon "%s".
+;
+; window "Table colour"
+MSG_COLOUR_TITLE (//)
+Table colour
+;
+MSG_COLOUR_RED (//)
+Red
+;
+MSG_COLOUR_GREEN (//)
+Green
+;
+MSG_COLOUR_BLUE (//)
+Blue
+;
+MSG_DEFAULT (//)
+Default
+;
+MSG_CANCEL (//)
+Cancel
+;
+; file requester
+MSG_ASL_CARDS (//)
+Choose a card set

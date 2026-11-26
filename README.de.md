@@ -9,6 +9,7 @@ Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 - Fenster in der Größe veränderbar: mehr Platz heißt breitere Abstände und längere Fächer,
   die Karten werden nicht skaliert
 - Ziehen und Ablegen mit Markierung des Ziels, Klick-Klick, Doppelklick legt auf die Ablage, Rückgängig über bis zu 500 Züge
+- Statuszeile mit Spiel, Zügen und verbleibendem Neugeben
 - Läuft auf jedem öffentlichen Bildschirm, auch RTG; Deutsch und Englisch
 
 ## Voraussetzungen
@@ -32,13 +33,14 @@ Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 | Tooltype | Bedeutung |
 |---|---|
 | `GAME=<Name>` | Spiel beim Start (Datei in `Rules/` ohne `.rules`), Vorgabe `Klondike` |
-| `CARDS=<Name>` | Kartensatz (Datei in `Cards/` ohne Endung); ohne Angabe nach dem Bildschirm |
+| `CARDS=<Name>` | Kartensatz (Datei in `Cards/` ohne Endung, oder ein vollständiger Pfad); ohne Angabe nach dem Bildschirm |
 | `TABLECOLOR=RRGGBB` | Farbe des Tisches (auch `#RRGGBB`, `$RRGGBB` oder drei Stellen `RGB`), Vorgabe `006A2A` |
 | `PUBSCREEN=<Name>` | öffentlicher Bildschirm, Vorgabe der Standard-Bildschirm |
 | `LEFT=`, `TOP=` | Fensterposition |
 | `WIDTH=`, `HEIGHT=` | Größe der Spielfläche (Fensterinneres), innerhalb der Grenzen des Spiels |
 
-*Projekt → Einstellungen speichern* schreibt Spiel, Kartensatz, Tischfarbe, Fensterposition und -größe ins Icon.
+*Projekt → Tischfarbe…* wählt die Farbe mit Reglern, *Karten → Kartensatz laden…* einen
+Kartensatz auch außerhalb von `Cards/`. *Projekt → Einstellungen speichern* schreibt Spiel, Kartensatz, Tischfarbe, Fensterposition und -größe ins Icon.
 Aus der Shell: `Solitaire [GAME] [CARDS=<Name>] [PUBSCREEN=<Name>]`.
 
 ## Regeldateien

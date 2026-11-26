@@ -30,7 +30,7 @@ void settings_default(struct Settings *s)
 {
     memset(s, 0, sizeof(*s));
     strcpy(s->game, "Klondike");
-    s->table = 0x006a2a;
+    s->table = DEFAULT_TABLE;
     s->left = s->top = -1;
 }
 
@@ -117,7 +117,7 @@ static BOOL ours(const char *t)
 
 /**
  * @brief Append "KEY=value" to a buffer of entries.
- * @param buf The entry (64 + NAMELEN bytes).
+ * @param buf The entry (PATHLEN + 16 bytes).
  * @param key The key.
  * @param value The value.
  */
@@ -125,12 +125,12 @@ static void entry(char *buf, const char *key, const char *value)
 {
     strcpy(buf, key);
     strcat(buf, "=");
-    strncat(buf, value, NAMELEN);
+    strncat(buf, value, PATHLEN - 1);
 }
 
 BOOL settings_save(const struct Settings *s, CONST_STRPTR icon)
 {
-    enum { ENTRY = NAMELEN + 16, OWN = 8 };
+    enum { ENTRY = PATHLEN + 16, OWN = 8 };
     struct DiskObject *dob;
     STRPTR *old, *tt;
     char *mine;

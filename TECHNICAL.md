@@ -16,8 +16,8 @@ What spans several modules. Things that concern one module only are in its `@fil
   - the transparent ends of the top and bottom rows of the first card are measured, and
     `cardset_draw()` blits each card in bands that leave them out (rounded corners).
   - The original colours come from `PDTM_READPIXELARRAY` (RGB), independent of the remap.
-- Consequence: changing the table colour needs a reload of the card set (`view_pens()`
-  before `cardset_load()`).
+- Consequence: changing the table colour needs a reload of the card set with the new pen
+  (`choose_colour()` in `main.c`: new pen, load, then free the old set and pen).
 - `view.c` draws into an off-screen friend bitmap with a layer (for clipping) and blits to
   a simple refresh window. Dragging uses a second buffer, see the `@file` comment of
   `view.c`.
@@ -32,5 +32,8 @@ What spans several modules. Things that concern one module only are in its `@fil
 - On a change of game or card set, `view_set_game()` first loosens the window limits, then
   calls `ChangeWindowBox()`; the real limits are set with the following `IDCMP_NEWSIZE`
   (`limits_pending`), because the old limits might not allow the new size.
+- The status bar is part of the buffers: its height (screen font + 5) is added to the
+  limits, the layout gets the table above it, and a clip region on the work layer keeps
+  dragged cards off it. `view_status()` redraws only the bar.
 - `view_fits()` estimates the borders before the window is open (title bar from the screen
   font, size gadget in the bottom border).

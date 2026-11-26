@@ -14,10 +14,16 @@
 /** Longest name of a game, card set or screen. */
 #define NAMELEN 64
 
+/** Longest path (CARDS may be a file anywhere). */
+#define PATHLEN 256
+
+/** Default colour of the table. */
+#define DEFAULT_TABLE 0x006a2a
+
 /** The settings. */
 struct Settings {
     char game[NAMELEN];     /**< GAME: rule file without ".rules" */
-    char cards[NAMELEN];    /**< CARDS: card set without ".iff", empty: chosen by the screen */
+    char cards[PATHLEN];    /**< CARDS: card set in Cards/ without extension, or a path; empty: chosen by the screen */
     char pubscreen[NAMELEN];/**< PUBSCREEN: public screen, empty: the default one */
     ULONG table;            /**< TABLECOLOR: colour of the table, 0xRRGGBB */
     WORD left;              /**< LEFT: window position, -1: centred */

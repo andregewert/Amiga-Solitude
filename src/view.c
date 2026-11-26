@@ -26,6 +26,8 @@
 #include <graphics/gfx.h>
 #include <graphics/layers.h>
 #include <graphics/clip.h>
+#include <graphics/regions.h>
+#include <intuition/screens.h>
 
 #include <proto/exec.h>
 #include <proto/intuition.h>
@@ -51,20 +53,26 @@ static ULONG c32(ULONG c)
     return c << 24 | c << 16 | c << 8 | c;
 }
 
+LONG view_obtain_colour(struct Screen *scr, ULONG rgb, BOOL *own)
+{
+    struct ColorMap *cm = scr->ViewPort.ColorMap;
+    /* the exact colour if a free pen is left, else the nearest one: with
+     * PRECISION_IMAGE alone, a colour close to one already on the screen
+     * gets that pen instead of a new one                                */
+    LONG pen = ObtainBestPen(cm, c32(rgb >> 16), c32(rgb >> 8), c32(rgb),
+                             OBP_Precision, PRECISION_EXACT, OBP_FailIfBad, TRUE, TAG_END);
+    if (pen == -1)
+        pen = ObtainBestPen(cm, c32(rgb >> 16), c32(rgb >> 8), c32(rgb),
+                            OBP_Precision, PRECISION_IMAGE, TAG_END);
+    *own = pen != -1;
+    return *own ? pen : 0;
+}
+
 void view_pens(struct GameView *v, struct Screen *scr, ULONG table)
 {
     struct ColorMap *cm = scr->ViewPort.ColorMap;
     v->scr = scr;
-    /* the exact colour if a free pen is left, else the nearest one: with
-     * PRECISION_IMAGE alone, a colour close to one already on the screen
-     * gets that pen instead of a new one                                */
-    v->tablepen = ObtainBestPen(cm, c32(table >> 16), c32(table >> 8), c32(table),
-                                OBP_Precision, PRECISION_EXACT, OBP_FailIfBad, TRUE, TAG_END);
-    if (v->tablepen == -1)
-        v->tablepen = ObtainBestPen(cm, c32(table >> 16), c32(table >> 8), c32(table),
-                                    OBP_Precision, PRECISION_IMAGE, TAG_END);
-    v->own_table = v->tablepen != -1;
-    if (!v->own_table) v->tablepen = 0;
+    v->tablepen = view_obtain_colour(scr, table, &v->own_table);
     v->selpen = ObtainBestPen(cm, c32(255), c32(204), c32(0), OBP_Precision, PRECISION_GUI, TAG_END);
     v->own_sel = v->selpen != -1;
     if (!v->own_sel) v->selpen = 2;
@@ -103,6 +111,17 @@ static WORD border_h(const struct GameView *v)
 }
 
 /**
+ * @brief Height of the status bar: the screen font, two lines on top
+ *        and a pixel of space above and below the text.
+ * @param scr The screen.
+ * @return The height.
+ */
+static WORD status_height(const struct Screen *scr)
+{
+    return scr->RastPort.Font->tf_YSize + 5;
+}
+
+/**
  * @brief Compute the size limits of a game with a card set.
  * @param v The view.
  * @param g The game.
@@ -116,8 +135,10 @@ static void compute_limits(struct GameView *v, const struct Game *g, const struc
     int minw, minh, maxw;
     layout_init(&v->lay, g->r, cs->cw, cs->ch);
     layout_sizes(&v->lay, &minw, &minh, prefw, prefh, &maxw);
+    v->status_h = status_height(v->scr);
+    *prefh += v->status_h;
     v->minw = minw;
-    v->minh = minh;
+    v->minh = minh + v->status_h;
     v->maxw = maxw;
 }
 
@@ -127,6 +148,7 @@ BOOL view_fits(struct GameView *v, const struct Game *g, const struct CardSet *c
     int minw, minh, prefw, prefh, maxw;
     layout_init(&l, g->r, cs->cw, cs->ch);
     layout_sizes(&l, &minw, &minh, &prefw, &prefh, &maxw);
+    minh += status_height(v->scr);
     return minw + border_w(v) <= v->scr->Width && minh + border_h(v) <= v->scr->Height - v->scr->BarHeight - 1;
 }
 
@@ -149,6 +171,9 @@ static void apply_limits(struct GameView *v)
  */
 static void free_buffers(struct GameView *v)
 {
+    if (v->wlayer) InstallClipRegion(v->wlayer, NULL);
+    if (v->clip) DisposeRegion(v->clip);
+    v->clip = NULL;
     if (v->slayer) DeleteLayer(0, v->slayer);
     if (v->wlayer) DeleteLayer(0, v->wlayer);
     v->slayer = v->wlayer = NULL;
@@ -187,6 +212,16 @@ static BOOL alloc_buffers(struct GameView *v)
     }
     v->bw = w;
     v->bh = h;
+    /* dragged cards are drawn into work: keep them off the status bar */
+    if ((v->clip = NewRegion())) {
+        struct Rectangle rc;
+        rc.MinX = 0;
+        rc.MinY = 0;
+        rc.MaxX = w - 1;
+        rc.MaxY = h - v->status_h - 1 > 0 ? h - v->status_h - 1 : 0;
+        OrRectRegion(v->clip, &rc);
+        InstallClipRegion(v->wlayer, v->clip);
+    }
     return TRUE;
 }
 
@@ -305,7 +340,47 @@ static void draw_target(struct GameView *v, struct RastPort *rp)
 }
 
 /**
- * @brief Draw the whole table into the scene buffer.
+ * @brief Draw the status bar at the bottom of the scene buffer.
+ * @param v The view.
+ */
+static void draw_status(struct GameView *v)
+{
+    struct RastPort *rp = v->slayer->rp;
+    UWORD *pens = v->dri ? v->dri->dri_Pens : NULL;
+    int y = v->bh - v->status_h, base, room, n, lw = 0;
+    struct TextExtent te;
+
+    if (y < 0) return;
+    SetFont(rp, v->scr->RastPort.Font);
+    SetDrMd(rp, JAM1);
+    SetAPen(rp, pens ? pens[BACKGROUNDPEN] : 0);
+    RectFill(rp, 0, y, v->bw - 1, v->bh - 1);
+    SetAPen(rp, pens ? pens[SHADOWPEN] : 1);
+    Move(rp, 0, y);
+    Draw(rp, v->bw - 1, y);
+    SetAPen(rp, pens ? pens[SHINEPEN] : 2);
+    Move(rp, 0, y + 1);
+    Draw(rp, v->bw - 1, y + 1);
+    SetAPen(rp, pens ? pens[TEXTPEN] : 1);
+    base = y + 3 + rp->Font->tf_Baseline;
+    room = v->bw - 8;
+    /* the right text first: it is short and should stay complete */
+    if ((n = strlen(v->status_right))) {
+        n = TextFit(rp, (STRPTR)v->status_right, n, &te, NULL, 1, room, 32767);
+        lw = te.te_Width;
+        Move(rp, v->bw - 4 - lw, base);
+        Text(rp, (STRPTR)v->status_right, n);
+    }
+    room -= lw + (lw ? 12 : 0);
+    if ((n = strlen(v->status_left)) && room > 0) {
+        n = TextFit(rp, (STRPTR)v->status_left, n, &te, NULL, 1, room, 32767);
+        Move(rp, 4, base);
+        Text(rp, (STRPTR)v->status_left, n);
+    }
+}
+
+/**
+ * @brief Draw the whole table and the status bar into the scene buffer.
  * @param v The view.
  */
 static void draw_scene(struct GameView *v)
@@ -313,10 +388,11 @@ static void draw_scene(struct GameView *v)
     struct RastPort *rp = v->slayer->rp;
     int i;
     SetAPen(rp, v->tablepen);
-    RectFill(rp, 0, 0, v->bw - 1, v->bh - 1);
+    RectFill(rp, 0, 0, v->bw - 1, v->bh - v->status_h - 1);
     for (i = 0; i < v->g->r->npiles; i++) draw_pile(v, rp, i);
     draw_selection(v, rp);
     draw_target(v, rp);
+    draw_status(v);
 }
 
 /**
@@ -333,10 +409,23 @@ static void show(struct GameView *v, int x, int y, int w, int h)
         BltBitMapRastPort(v->work, x, y, v->win->RPort, v->win->BorderLeft + x, v->win->BorderTop + y, w, h, 0xc0);
 }
 
+void view_status(struct GameView *v, const char *left, const char *right)
+{
+    strncpy(v->status_left, left, sizeof(v->status_left) - 1);
+    v->status_left[sizeof(v->status_left) - 1] = 0;
+    strncpy(v->status_right, right, sizeof(v->status_right) - 1);
+    v->status_right[sizeof(v->status_right) - 1] = 0;
+    if (!v->win || !v->scene || v->bh <= v->status_h) return;
+    draw_status(v);
+    BltBitMap(v->scene, 0, v->bh - v->status_h, v->work, 0, v->bh - v->status_h,
+              v->bw, v->status_h, 0xc0, 0xff, NULL);
+    show(v, 0, v->bh - v->status_h, v->bw, v->status_h);
+}
+
 void view_redraw(struct GameView *v)
 {
     if (!v->win || !v->scene) return;
-    layout_arrange(&v->lay, v->g, v->bw, v->bh);
+    layout_arrange(&v->lay, v->g, v->bw, v->bh - v->status_h);
     draw_scene(v);
     BltBitMap(v->scene, 0, 0, v->work, 0, 0, v->bw, v->bh, 0xc0, 0xff, NULL);
     if (v->dragging) draw_dragged(v, v->wlayer->rp, v->drag_x, v->drag_y);
@@ -373,8 +462,13 @@ BOOL view_open(struct GameView *v, struct Screen *scr, struct Game *g, struct Ca
     WORD w, h, maxh;
     LONG tablepen = v->tablepen, selpen = v->selpen;
     BOOL ownt = v->own_table, owns = v->own_sel;
+    char sl[sizeof(v->status_left)], sr[sizeof(v->status_right)];
 
+    strcpy(sl, v->status_left);
+    strcpy(sr, v->status_right);
     memset(v, 0, sizeof(*v));
+    strcpy(v->status_left, sl);
+    strcpy(v->status_right, sr);
     v->scr = scr;
     v->tablepen = tablepen, v->selpen = selpen, v->own_table = ownt, v->own_sel = owns;
     v->g = g;
@@ -415,6 +509,7 @@ BOOL view_open(struct GameView *v, struct Screen *scr, struct Game *g, struct Ca
                                       IDCMP_NEWSIZE | IDCMP_REFRESHWINDOW | IDCMP_MENUPICK,
                             TAG_END);
     if (!v->win) return FALSE;
+    v->dri = GetScreenDrawInfo(scr);
     if (menu) SetMenuStrip(v->win, menu);
     apply_limits(v);
     if (!alloc_buffers(v)) {
@@ -431,6 +526,8 @@ void view_close(struct GameView *v)
     if (v->sli) DisposeLayerInfo(v->sli);
     if (v->wli) DisposeLayerInfo(v->wli);
     v->sli = v->wli = NULL;
+    if (v->dri) FreeScreenDrawInfo(v->scr, v->dri);
+    v->dri = NULL;
     if (v->win) {
         ClearMenuStrip(v->win);
         CloseWindow(v->win);
@@ -511,7 +608,7 @@ static void drag_to(struct GameView *v, int x, int y)
      * right and at the bottom (the layer clips them), but the part from
      * the pointer up stays visible                                     */
     if (x > v->bw - 1) x = v->bw - 1;
-    if (y > v->bh - 1) y = v->bh - 1;
+    if (y > v->bh - v->status_h - 1) y = v->bh - v->status_h - 1;
     nx = x - v->drag_dx;
     ny = y - v->drag_dy;
     if (nx < 0) nx = 0;

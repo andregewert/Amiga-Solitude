@@ -28,6 +28,8 @@
 #include <proto/icon.h>
 #include <proto/datatypes.h>
 #include <proto/utility.h>
+#include <proto/asl.h>
+#include <libraries/asl.h>
 
 #include <string.h>
 
@@ -37,6 +39,7 @@
 #include "game.h"
 #include "cardset.h"
 #include "view.h"
+#include "colorwin.h"
 
 /** Stack of the program (the Workbench may give only 4 KB). */
 unsigned long __stack = 32768;
@@ -49,6 +52,7 @@ extern struct WBStartup *_WBenchMsg;
 struct Library *DataTypesBase = NULL;   /**< datatypes.library */
 struct Library *GadToolsBase = NULL;    /**< gadtools.library (menus) */
 struct Library *IconBase = NULL;        /**< icon.library (tool types) */
+struct Library *AslBase = NULL;         /**< asl.library (file requester), optional */
 /** @} */
 
 /** Most games and card sets in the menus. */
@@ -64,6 +68,7 @@ struct Entry {
 /** Menu commands (user data of the menu items). */
 enum {
     CMD_NEW = 1, CMD_RESTART, CMD_UNDO, CMD_SAVE, CMD_ABOUT, CMD_QUIT,
+    CMD_TABLECOLOUR, CMD_LOADCARDS,
     CMD_GAME = 0x100,       /**< + index of the game */
     CMD_CARDS = 0x200       /**< + index of the card set */
 };
@@ -85,7 +90,8 @@ static struct GameView view;                    /**< the window */
 static struct Screen *screen;               /**< the public screen */
 static APTR visual;                         /**< gadtools visual info */
 static struct Menu *menu;                   /**< the menu strip */
-static char title[96];                      /**< window title */
+static char status[96];                     /**< right text of the status bar */
+static char cardpath[PATHLEN];              /**< file of the card set in use */
 /** @} */
 
 /**
@@ -197,18 +203,26 @@ static BOOL load_rules(int index, struct Rules *r, BOOL quiet)
 }
 
 /**
- * @brief Load a card set.
+ * @brief Path of a card set in PROGDIR:Cards.
  * @param index The card set.
+ * @param[out] path The path (PATHLEN bytes).
+ */
+static void cards_path(int index, char *path)
+{
+    strcpy(path, "PROGDIR:Cards/");
+    AddPart((STRPTR)path, (STRPTR)sets[index].file, PATHLEN);
+}
+
+/**
+ * @brief Load a card set file with the current table pen.
+ * @param path The file.
  * @param[out] cs The card set.
  * @return TRUE on success; FALSE after a requester.
  */
-static BOOL load_cards(int index, struct CardSet *cs)
+static BOOL load_cards(const char *path, struct CardSet *cs)
 {
-    char path[NAMELEN + 24];
-    strcpy(path, "PROGDIR:Cards/");
-    strcat(path, sets[index].file);
     if (cardset_load(cs, (CONST_STRPTR)path, screen, view.tablepen)) return TRUE;
-    message(MSG_ERR_CARDS, (ULONG)sets[index].name, 0);
+    message(MSG_ERR_CARDS, (ULONG)FilePart((STRPTR)path), 0);
     return FALSE;
 }
 
@@ -241,19 +255,18 @@ static ULONG new_seed(void)
 }
 
 /**
- * @brief Show name, moves and redeals left in the window title.
+ * @brief Show the game, the moves and the redeals left in the status bar.
  */
-static void update_title(void)
+static void update_status(void)
 {
-    LONG args[3];
+    LONG args[2];
     int i, limited = 0;
     for (i = 0; i < rules.npiles; i++)
         if (rules.piles[i].type == PT_STOCK && rules.piles[i].redeals != REDEALS_UNLIMITED) limited = 1;
-    args[0] = (LONG)rules.name;
-    args[1] = game.moves;
-    args[2] = game_redeals_left(&game);
-    str_format(title, sizeof(title), S(limited ? MSG_TITLE_REDEALS : MSG_TITLE), args);
-    if (view.win) SetWindowTitles(view.win, (UBYTE *)title, (UBYTE *)~0);
+    args[0] = game.moves;
+    args[1] = game_redeals_left(&game);
+    str_format(status, sizeof(status), S(limited ? MSG_STATUS_REDEALS : MSG_STATUS), args);
+    view_status(&view, rules.name, status);
 }
 
 /**
@@ -295,6 +308,7 @@ static BOOL make_menu(void)
     ITEM(NM_ITEM, S(MSG_MENU_RESTART), "R", 0, 0, CMD_RESTART);
     ITEM(NM_ITEM, S(MSG_MENU_UNDO), "Z", 0, 0, CMD_UNDO);
     ITEM(NM_ITEM, NM_BARLABEL, NULL, 0, 0, 0);
+    ITEM(NM_ITEM, S(MSG_MENU_TABLECOLOUR), "T", 0, 0, CMD_TABLECOLOUR);
     ITEM(NM_ITEM, S(MSG_MENU_SAVESETTINGS), "S", 0, 0, CMD_SAVE);
     ITEM(NM_ITEM, NM_BARLABEL, NULL, 0, 0, 0);
     ITEM(NM_ITEM, S(MSG_MENU_ABOUT), "?", 0, 0, CMD_ABOUT);
@@ -305,6 +319,8 @@ static BOOL make_menu(void)
     ITEM(NM_TITLE, S(MSG_MENU_CARDS), NULL, 0, 0, 0);
     for (i = 0; i < nsets; i++)
         ITEM(NM_ITEM, sets[i].title, NULL, CHECKIT | (i == curset ? CHECKED : 0), ~(1UL << i), CMD_CARDS + i);
+    ITEM(NM_ITEM, NM_BARLABEL, NULL, 0, 0, 0);
+    ITEM(NM_ITEM, S(MSG_MENU_LOADCARDS), "L", 0, 0, CMD_LOADCARDS);
     ITEM(NM_END, NULL, NULL, 0, 0, 0);
 
     if (!(menu = CreateMenus(nm, GTMN_FrontPen, 0, TAG_END))) return FALSE;
@@ -324,7 +340,7 @@ static void deal(ULONG seed)
 {
     game_deal(&game, &rules, seed);
     view_reset(&view);
-    update_title();
+    update_status();
     view_redraw(&view);
 }
 
@@ -343,7 +359,7 @@ static void select_game(int index)
     }
     test.r = &r;
     if (!view_fits(&view, &test, &cards)) {
-        message(MSG_ERR_TOOSMALL, (ULONG)r.name, (ULONG)sets[curset].name);
+        message(MSG_ERR_TOOSMALL, (ULONG)r.name, (ULONG)FilePart((STRPTR)cardpath));
         check_item(1, ngames, curgame);
         return;
     }
@@ -352,24 +368,25 @@ static void select_game(int index)
     strcpy(set.game, games[index].name);
     game_deal(&game, &rules, new_seed());
     view_set_game(&view, &game, &cards);
-    update_title();
+    update_status();
     check_item(1, ngames, curgame);
 }
 
 /**
  * @brief Switch to another card set.
- * @param index The card set.
+ * @param path The file.
+ * @param index Its entry in the menu, -1 for a file outside PROGDIR:Cards.
  */
-static void select_cards(int index)
+static void use_cards(const char *path, int index)
 {
     struct CardSet cs;
 
-    if (index == curset || !load_cards(index, &cs)) {
+    if (!load_cards(path, &cs)) {
         check_item(2, nsets, curset);
         return;
     }
     if (!view_fits(&view, &game, &cs)) {
-        message(MSG_ERR_TOOSMALL, (ULONG)rules.name, (ULONG)sets[index].name);
+        message(MSG_ERR_TOOSMALL, (ULONG)rules.name, (ULONG)FilePart((STRPTR)path));
         cardset_free(&cs);
         check_item(2, nsets, curset);
         return;
@@ -377,9 +394,108 @@ static void select_cards(int index)
     cardset_free(&cards);
     cards = cs;
     curset = index;
-    strcpy(set.cards, sets[index].name);
+    strncpy(cardpath, path, PATHLEN - 1);
+    strncpy(set.cards, index >= 0 ? sets[index].name : path, PATHLEN - 1);
     view_set_game(&view, &game, &cards);
     check_item(2, nsets, curset);
+}
+
+/**
+ * @brief Switch to a card set of the menu.
+ * @param index The card set.
+ */
+static void select_cards(int index)
+{
+    char path[PATHLEN];
+    if (index == curset) return;
+    cards_path(index, path);
+    use_cards(path, index);
+}
+
+/**
+ * @brief Let the user choose a card set file (asl.library).
+ *
+ * A file in PROGDIR:Cards becomes the menu entry, any other is kept by
+ * its path (tool type CARDS).
+ */
+static void choose_cards(void)
+{
+    struct FileRequester *fr;
+    char drawer[PATHLEN], path[PATHLEN];
+    BPTR dir;
+    int i, index = -1;
+
+    if (!AslBase) {
+        message(MSG_ERR_LIBRARY, (ULONG)"asl.library", 39);
+        return;
+    }
+    /* start in the drawer of the current set, a real path (not PROGDIR:) */
+    drawer[0] = 0;
+    if ((dir = Lock((STRPTR)cardpath, ACCESS_READ))) {
+        BPTR parent = ParentDir(dir);
+        if (parent) {
+            NameFromLock(parent, (STRPTR)drawer, sizeof(drawer));
+            UnLock(parent);
+        }
+        UnLock(dir);
+    }
+    if (!(fr = AllocAslRequestTags(ASL_FileRequest,
+                                   ASLFR_Window, (ULONG)view.win,
+                                   ASLFR_SleepWindow, TRUE,
+                                   ASLFR_TitleText, (ULONG)S(MSG_ASL_CARDS),
+                                   ASLFR_InitialDrawer, (ULONG)drawer,
+                                   ASLFR_InitialFile, (ULONG)FilePart((STRPTR)cardpath),
+                                   ASLFR_RejectIcons, TRUE,
+                                   TAG_END)))
+        return;
+    if (AslRequest(fr, NULL) && fr->fr_File[0]) {
+        strncpy(path, (char *)fr->fr_Drawer, PATHLEN - 1);
+        path[PATHLEN - 1] = 0;
+        AddPart((STRPTR)path, fr->fr_File, PATHLEN);
+        /* the same file as an entry of the menu? */
+        for (i = 0; i < nsets && index < 0; i++) {
+            char p[PATHLEN];
+            BPTR a, b;
+            cards_path(i, p);
+            if ((a = Lock((STRPTR)p, ACCESS_READ))) {
+                if ((b = Lock((STRPTR)path, ACCESS_READ))) {
+                    if (SameLock(a, b) == LOCK_SAME) index = i;
+                    UnLock(b);
+                }
+                UnLock(a);
+            }
+        }
+        if (index >= 0) cards_path(index, path);
+        use_cards(path, index);
+    }
+    FreeAslRequest(fr);
+}
+
+/**
+ * @brief Let the user choose the table colour; reloads the card set,
+ *        whose transparent pixels carry the table pen.
+ */
+static void choose_colour(void)
+{
+    struct CardSet cs;
+    ULONG rgb = set.table;
+    LONG oldpen = view.tablepen;
+    BOOL oldown = view.own_table;
+
+    if (!colorwin_run(&view, visual, &rgb, DEFAULT_TABLE) || rgb == set.table) return;
+    view.tablepen = view_obtain_colour(screen, rgb, &view.own_table);
+    if (!load_cards(cardpath, &cs)) {
+        if (view.own_table) ReleasePen(screen->ViewPort.ColorMap, view.tablepen);
+        view.tablepen = oldpen;
+        view.own_table = oldown;
+        return;
+    }
+    cardset_free(&cards);
+    cards = cs;
+    if (oldown) ReleasePen(screen->ViewPort.ColorMap, oldpen);
+    set.table = rgb;
+    view.cs = &cards;
+    view_redraw(&view);
 }
 
 /**
@@ -387,7 +503,7 @@ static void select_cards(int index)
  */
 static void after_move(void)
 {
-    update_title();
+    update_status();
     if (game_won(&game)) {
         struct EasyStruct es = { sizeof(struct EasyStruct), 0, (UBYTE *)APPNAME, NULL, NULL };
         es.es_TextFormat = (UBYTE *)S(MSG_WON);
@@ -416,9 +532,15 @@ static BOOL command(ULONG cmd)
     case CMD_UNDO:
         if (game_undo(&game)) {
             view_reset(&view);
-            update_title();
+            update_status();
             view_redraw(&view);
         }
+        break;
+    case CMD_TABLECOLOUR:
+        choose_colour();
+        break;
+    case CMD_LOADCARDS:
+        choose_cards();
         break;
     case CMD_SAVE:
         set.left = view.win->LeftEdge;
@@ -471,7 +593,7 @@ static BOOL read_options(void)
         return FALSE;
     }
     if (args[A_GAME]) strncpy(set.game, (char *)args[A_GAME], NAMELEN - 1);
-    if (args[A_CARDS]) strncpy(set.cards, (char *)args[A_CARDS], NAMELEN - 1);
+    if (args[A_CARDS]) strncpy(set.cards, (char *)args[A_CARDS], PATHLEN - 1);
     if (args[A_PUBSCREEN]) strncpy(set.pubscreen, (char *)args[A_PUBSCREEN], NAMELEN - 1);
     FreeArgs(rda);
     return TRUE;
@@ -514,10 +636,19 @@ static BOOL start(void)
     }
     view_pens(&view, screen, set.table);
 
-    /* the card set: the tool type, else by the screen */
-    curset = set.cards[0] ? find_entry(sets, nsets, set.cards) : -1;
-    if (curset < 0) curset = default_cards();
-    if (!load_cards(curset, &cards)) return FALSE;
+    /* the card set: the tool type (a name in Cards/ or a path), else by the screen */
+    curset = -1;
+    cardpath[0] = 0;
+    if (strchr(set.cards, ':') || strchr(set.cards, '/')) {
+        strncpy(cardpath, set.cards, PATHLEN - 1);
+        if (!cardset_load(&cards, (CONST_STRPTR)cardpath, screen, view.tablepen)) cardpath[0] = 0;
+    } else if (set.cards[0])
+        curset = find_entry(sets, nsets, set.cards);
+    if (!cardpath[0]) {
+        if (curset < 0) curset = default_cards();
+        cards_path(curset, cardpath);
+        if (!load_cards(cardpath, &cards)) return FALSE;
+    }
 
     /* the game: the tool type, else the first one that fits */
     curgame = find_entry(games, ngames, set.game);
@@ -529,7 +660,7 @@ static BOOL start(void)
     }
     game_deal(&game, &rules, new_seed());
     if (!view_fits(&view, &game, &cards)) {
-        message(MSG_ERR_TOOSMALL, (ULONG)rules.name, (ULONG)sets[curset].name);
+        message(MSG_ERR_TOOSMALL, (ULONG)rules.name, (ULONG)FilePart((STRPTR)cardpath));
         return FALSE;
     }
     if (!(visual = GetVisualInfo(screen, TAG_END)) || !make_menu()) return FALSE;
@@ -537,7 +668,7 @@ static BOOL start(void)
         message(MSG_ERR_WINDOW, 0, 0);
         return FALSE;
     }
-    update_title();
+    update_status();
     return TRUE;
 }
 
@@ -602,6 +733,7 @@ int main(void)
     locale_open();
     settings_default(&set);
     IconBase = OpenLibrary((STRPTR)"icon.library", 44);
+    AslBase = OpenLibrary((STRPTR)"asl.library", 39);
     if (!read_options()) goto out;
     if (!(DataTypesBase = open_lib((CONST_STRPTR)"datatypes.library", 44)) ||
         !(GadToolsBase = open_lib((CONST_STRPTR)"gadtools.library", 39)))
@@ -626,6 +758,7 @@ out:
     if (GadToolsBase) CloseLibrary(GadToolsBase);
     if (DataTypesBase) CloseLibrary(DataTypesBase);
     if (IconBase) CloseLibrary(IconBase);
+    if (AslBase) CloseLibrary(AslBase);
     locale_close();
     return rc;
 }

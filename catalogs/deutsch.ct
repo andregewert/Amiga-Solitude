@@ -1,4 +1,4 @@
-## version $VER: Solitaire.catalog 1.0 (26.11.2026)
+## version $VER: Solitaire.catalog 2.0 (26.11.2026)
 ## codeset 0
 ## language deutsch
 ;
@@ -20,6 +20,10 @@ MSG_MENU_UNDO
 Rückgängig
 ; Undo
 ;
+MSG_MENU_TABLECOLOUR
+Tischfarbe...
+; Table colour...
+;
 MSG_MENU_SAVESETTINGS
 Einstellungen speichern
 ; Save settings
@@ -40,13 +44,17 @@ MSG_MENU_CARDS
 Karten
 ; Cards
 ;
-MSG_TITLE
-%s - Züge: %ld
-; %s - Moves: %ld
+MSG_MENU_LOADCARDS
+Kartensatz laden...
+; Load card set...
 ;
-MSG_TITLE_REDEALS
-%s - Züge: %ld - Neu geben: %ld
-; %s - Moves: %ld - Redeals: %ld
+MSG_STATUS
+Züge: %ld
+; Moves: %ld
+;
+MSG_STATUS_REDEALS
+Züge: %ld    Neu geben: %ld
+; Moves: %ld    Redeals: %ld
 ;
 MSG_OK
 OK
@@ -103,3 +111,31 @@ Die Einstellungen wurden im Icon gespeichert.
 MSG_ERR_SAVE
 Die Einstellungen können nicht im Icon "%s" gespeichert werden.
 ; Cannot save the settings in the icon "%s".
+;
+MSG_COLOUR_TITLE
+Tischfarbe
+; Table colour
+;
+MSG_COLOUR_RED
+Rot
+; Red
+;
+MSG_COLOUR_GREEN
+Grün
+; Green
+;
+MSG_COLOUR_BLUE
+Blau
+; Blue
+;
+MSG_DEFAULT
+Vorgabe
+; Default
+;
+MSG_CANCEL
+Abbrechen
+; Cancel
+;
+MSG_ASL_CARDS
+Kartensatz wählen
+; Choose a card set

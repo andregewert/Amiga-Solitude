@@ -21,8 +21,9 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `src/game.c/.h` | portabel: Geben, Züge, Undo (Schnappschüsse), Gewinnprüfung; die drei Engines Tableau, Pairs, Gaps |
 | `src/layout.c/.h` | portabel: Raster (halbe Einheiten) → Pixel, Mindest-/Wunschgröße, Fächer stauchen, Treffertest, Ablageziel |
 | `src/cardset.c/.h` | Kartensatz per picture.datatype (V43-Modus, Remap auf den Screen), Transparenz ohne Maske |
-| `src/view.c/.h` | Fenster, Offscreen-Puffer mit Layern (Clipping), Zeichnen, Maus (Ziehen, Klick-Klick, Doppelklick) |
-| `src/main.c` | Start, Tooltypes/Argumente, Menüs, Verzeichnis-Scan von `Rules/` und `Cards/`, Event-Schleife |
+| `src/view.c/.h` | Fenster, Offscreen-Puffer mit Layern (Clipping), Statuszeile, Zeichnen, Maus (Ziehen, Klick-Klick, Doppelklick) |
+| `src/colorwin.c/.h` | Fenster „Tischfarbe“ (GadTools: drei Regler, Vorschau), blockiert das Spielfenster und bedient dessen Refresh |
+| `src/main.c` | Start, Tooltypes/Argumente, Menüs, Verzeichnis-Scan von `Rules/` und `Cards/`, Kartensatz per ASL, Tischfarbe übernehmen, Event-Schleife |
 | `src/settings.c/.h` | Tooltypes des Programm-Icons lesen und schreiben |
 | `src/locale.c` | Kataloge, `S()`, `str_format()` (ohne stdio) |
 | `src/strings.h` | **erzeugt** aus `catalogs/Solitaire.cd` (`catcomp.py`), eingecheckt |

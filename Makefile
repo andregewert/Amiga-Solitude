@@ -20,7 +20,7 @@ CFLAGS  := $(CPU) -Os -noixemul -fno-common -Wall -Wextra -Wno-unused-parameter 
 
 # portable modules (also in the host test) and the Amiga ones
 CORE    := rules game layout
-AMIGA   := main view cardset settings locale
+AMIGA   := main view cardset colorwin settings locale
 OBJS    := $(addprefix $(B)/,$(addsuffix .o,$(CORE) $(AMIGA)))
 HEADERS := $(wildcard src/*.h)
 
