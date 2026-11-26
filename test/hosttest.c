@@ -266,9 +266,13 @@ static void test_gaps(const char *name, const struct Rules *r)
     g.p[0].n = 1, g.p[0].c[0] = CARD_MAKE(1, 5) | CARD_UP;
     g.p[20].n = 1, g.p[20].c[0] = CARD_MAKE(1, 6) | CARD_UP;
     g.p[30].n = 1, g.p[30].c[0] = CARD_MAKE(1, 2) | CARD_UP;
+    CHECK(!game_click(&g, 1, -1), "no automatic move without AutoFill");
+    CHECK(game_can_drop(&g, 20, 0, 1) && !game_can_drop(&g, 20, 0, 2), "six of diamonds fits only after the five");
+    ((struct Rules *)r)->autofill = 1;
     CHECK(game_click(&g, 1, -1) && g.p[1].n == 1 && !g.p[20].n, "gap filled");
     CHECK(game_click(&g, 30, 0) && g.p[13].n == 1, "two moved to the first column");
     CHECK(!game_click(&g, 13, 0), "a two in the first column stays");
+    ((struct Rules *)r)->autofill = 0;
     printf("ok   %s: deal, gaps and reshuffle\n", name);
     game_free(&g);
 }
@@ -327,7 +331,7 @@ int main(int argc, char **argv)
             failures++;
             continue;
         }
-        if (!rules_parse(text, len, &r, &errline)) {
+        if (!rules_parse(text, len, &r, &errline, NULL)) {
             printf("FAIL %s: error in line %d\n", name, errline);
             failures++;
             free(text);
@@ -349,10 +353,19 @@ int main(int argc, char **argv)
         static const char bad2[] = "[Game]\n[Tableau]\nPosition = 1\n";
         static const char bad3[] = "[Tableau]\nFan = sideways\n";
         name = "rule errors";
-        CHECK(!rules_parse(bad1, sizeof(bad1) - 1, &r, &errline) && errline == 2, "unknown engine");
-        CHECK(!rules_parse(bad2, sizeof(bad2) - 1, &r, &errline) && errline == 3, "bad position");
-        CHECK(!rules_parse(bad3, sizeof(bad3) - 1, &r, &errline) && errline == 2, "bad fan");
+        CHECK(!rules_parse(bad1, sizeof(bad1) - 1, &r, &errline, NULL) && errline == 2, "unknown engine");
+        CHECK(!rules_parse(bad2, sizeof(bad2) - 1, &r, &errline, NULL) && errline == 3, "bad position");
+        CHECK(!rules_parse(bad3, sizeof(bad3) - 1, &r, &errline, NULL) && errline == 2, "bad fan");
         printf("ok   rule errors\n");
+    }
+    /* names in the user's language */
+    {
+        static const char named[] = "[Game]\nName.deutsch = Pyramide\nName = Pyramid\nName.francais = x\n[Stock]\n";
+        name = "names";
+        CHECK(rules_parse(named, sizeof(named) - 1, &r, &errline, "Deutsch") && !strcmp(r.name, "Pyramide"), "German name");
+        CHECK(rules_parse(named, sizeof(named) - 1, &r, &errline, "english") && !strcmp(r.name, "Pyramid"), "English name");
+        CHECK(rules_parse(named, sizeof(named) - 1, &r, &errline, NULL) && !strcmp(r.name, "Pyramid"), "no language");
+        printf("ok   names in the user's language\n");
     }
     return failures ? 1 : 0;
 }

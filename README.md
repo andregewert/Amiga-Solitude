@@ -7,7 +7,7 @@ Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
 - Card sets are single pictures in `Cards/`, loaded with datatypes and remapped to the
   screen's palette; two sets come along (HiRes for square pixels, LoRes for 640×256)
 - Resizable window: more room means wider gaps and longer fans, the cards are not scaled
-- Drag and drop, click-click, double click to the foundation, undo of up to 500 moves
+- Drag and drop with the target marked, click-click, double click to the foundation, undo of up to 500 moves
 - Runs on any public screen, RTG included; English and German
 
 ## Requirements
@@ -23,7 +23,7 @@ Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
 | Click, click | select a card, then click the target pile or the partner card |
 | Double click | Klondike: to the foundation; Pyramid: remove a king |
 | Click the stock | turn cards or turn the waste over (Gaps: reshuffle) |
-| Gaps: click a gap | the fitting card moves in |
+| Gaps | drag the card, or click it and then the gap |
 | Amiga+Z | undo |
 
 ## Tool types
@@ -49,11 +49,12 @@ Comments start with `;`. See `Rules/` for examples.
 
 | `[Game]` | Values |
 |---|---|
-| `Name` | name shown |
+| `Name`, `Name.<language>` | name shown; `Name.deutsch` is used with the German catalog |
 | `Engine` | `Tableau` (building, foundations), `Pairs` (pairs with a fixed sum), `Gaps` (gaps in a grid) |
 | `Decks` | `1` or `2` |
 | `Sum` | Pairs: sum of a pair (default 13) |
 | `Remove`, `First` | Gaps: rank removed after the deal (`A`), rank of the first column (`2`) |
+| `AutoFill` | Gaps: a click on a gap or card moves at once (`yes`/`no`, default `no`) |
 | `Win` | `Foundations`, `Pyramid`, `All`, `Gaps` (default by engine) |
 
 | Pile | Values |

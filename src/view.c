@@ -8,7 +8,8 @@
  * "scene" holds the table without them and "work" what is shown: each
  * pointer move copies the area of the old and new position from scene
  * to work, draws the dragged cards into work and blits that area to the
- * window. Both bitmaps carry a layer, which clips all drawing to them;
+ * window. The pile the cards would land on gets a frame; when it changes,
+ * everything is drawn again. Both bitmaps carry a layer, which clips all drawing to them;
  * each layer needs a Layer_Info of its own (see alloc_buffers()).
  *
  * Mouse: a press on a card that may be taken starts a drag after the
@@ -254,18 +255,17 @@ static void draw_dragged(struct GameView *v, struct RastPort *rp, int x, int y)
 }
 
 /**
- * @brief Frame around the selected cards.
+ * @brief Draw a frame two pixels wide in the selection pen.
  * @param v The view.
  * @param rp Target.
+ * @param x0 Left edge.
+ * @param y0 Top edge.
+ * @param x1 Right edge.
+ * @param y1 Bottom edge.
  */
-static void draw_selection(struct GameView *v, struct RastPort *rp)
+static void draw_frame(struct GameView *v, struct RastPort *rp, int x0, int y0, int x1, int y1)
 {
-    int x0, y0, x1, y1, i;
-    if (v->sel_pile < 0 || v->sel_index >= v->g->p[v->sel_pile].n) return;
-    layout_card_pos(&v->lay, v->g, v->sel_pile, v->sel_index, &x0, &y0);
-    layout_card_pos(&v->lay, v->g, v->sel_pile, v->g->p[v->sel_pile].n - 1, &x1, &y1);
-    x1 += v->cs->cw - 1;
-    y1 += v->cs->ch - 1;
+    int i;
     SetAPen(rp, v->selpen);
     for (i = 0; i < 2; i++) {
         Move(rp, x0 + i, y0 + i);
@@ -274,6 +274,34 @@ static void draw_selection(struct GameView *v, struct RastPort *rp)
         Draw(rp, x0 + i, y1 - i);
         Draw(rp, x0 + i, y0 + i);
     }
+}
+
+/**
+ * @brief Frame around the selected cards.
+ * @param v The view.
+ * @param rp Target.
+ */
+static void draw_selection(struct GameView *v, struct RastPort *rp)
+{
+    int x0, y0, x1, y1;
+    if (v->sel_pile < 0 || v->sel_index >= v->g->p[v->sel_pile].n) return;
+    layout_card_pos(&v->lay, v->g, v->sel_pile, v->sel_index, &x0, &y0);
+    layout_card_pos(&v->lay, v->g, v->sel_pile, v->g->p[v->sel_pile].n - 1, &x1, &y1);
+    draw_frame(v, rp, x0, y0, x1 + v->cs->cw - 1, y1 + v->cs->ch - 1);
+}
+
+/**
+ * @brief Frame around the top card (or the empty place) of the pile the
+ *        dragged cards would be dropped on.
+ * @param v The view.
+ * @param rp Target.
+ */
+static void draw_target(struct GameView *v, struct RastPort *rp)
+{
+    int x, y;
+    if (!v->dragging || v->drop_target < 0) return;
+    layout_card_pos(&v->lay, v->g, v->drop_target, v->g->p[v->drop_target].n - 1, &x, &y);
+    draw_frame(v, rp, x, y, x + v->cs->cw - 1, y + v->cs->ch - 1);
 }
 
 /**
@@ -288,6 +316,7 @@ static void draw_scene(struct GameView *v)
     RectFill(rp, 0, 0, v->bw - 1, v->bh - 1);
     for (i = 0; i < v->g->r->npiles; i++) draw_pile(v, rp, i);
     draw_selection(v, rp);
+    draw_target(v, rp);
 }
 
 /**
@@ -464,6 +493,7 @@ static void start_drag(struct GameView *v)
     v->drag_dy = v->press_y - y0;
     v->drag_w = x1 - x0 + v->cs->cw;
     v->drag_h = y1 - y0 + v->cs->ch;
+    v->drop_target = -1;
     view_redraw(v);
 }
 
@@ -475,13 +505,27 @@ static void start_drag(struct GameView *v)
  */
 static void drag_to(struct GameView *v, int x, int y)
 {
-    int nx = x - v->drag_dx, ny = y - v->drag_dy, ux0, uy0, ux1, uy1;
+    int nx, ny, ux0, uy0, ux1, uy1, t;
 
-    if (nx > v->bw - v->drag_w) nx = v->bw - v->drag_w;
-    if (ny > v->bh - v->drag_h) ny = v->bh - v->drag_h;
+    /* the pointer stays on the table; the cards may leave it at the
+     * right and at the bottom (the layer clips them), but the part from
+     * the pointer up stays visible                                     */
+    if (x > v->bw - 1) x = v->bw - 1;
+    if (y > v->bh - 1) y = v->bh - 1;
+    nx = x - v->drag_dx;
+    ny = y - v->drag_dy;
     if (nx < 0) nx = 0;
     if (ny < 0) ny = 0;
     if (nx == v->drag_x && ny == v->drag_y) return;
+    t = layout_drop_target(&v->lay, v->g, v->press_pile, v->press_index, nx, ny);
+    if (t != v->drop_target) {
+        /* another target: draw everything with its frame */
+        v->drop_target = t;
+        v->drag_x = nx;
+        v->drag_y = ny;
+        view_redraw(v);
+        return;
+    }
     /* the area of the old and the new position, inside the buffer */
     ux0 = nx < v->drag_x ? nx : v->drag_x;
     uy0 = ny < v->drag_y ? ny : v->drag_y;

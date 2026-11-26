@@ -8,7 +8,7 @@ Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
   Bildschirms angepasst; zwei Sätze liegen bei (HiRes für quadratische Pixel, LoRes für 640×256)
 - Fenster in der Größe veränderbar: mehr Platz heißt breitere Abstände und längere Fächer,
   die Karten werden nicht skaliert
-- Ziehen und Ablegen, Klick-Klick, Doppelklick legt auf die Ablage, Rückgängig über bis zu 500 Züge
+- Ziehen und Ablegen mit Markierung des Ziels, Klick-Klick, Doppelklick legt auf die Ablage, Rückgängig über bis zu 500 Züge
 - Läuft auf jedem öffentlichen Bildschirm, auch RTG; Deutsch und Englisch
 
 ## Voraussetzungen
@@ -24,7 +24,7 @@ Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 | Klick, Klick | erste Karte wählen, dann den Zielstapel bzw. die Partnerkarte anklicken |
 | Doppelklick | Klondike: auf die Ablage; Pyramide: König entfernen |
 | Klick auf den Talon | Karten aufdecken bzw. den Abwurf zurücklegen (Gaps: neu mischen) |
-| Gaps: Klick auf eine Lücke | die passende Karte rückt hinein |
+| Gaps | Karte ziehen oder anklicken und dann die Lücke anklicken |
 | Amiga+Z | Rückgängig |
 
 ## Tooltypes
@@ -50,11 +50,12 @@ erlaubt. Kommentare beginnen mit `;`. Beispiele in `Rules/`.
 
 | `[Game]` | Werte |
 |---|---|
-| `Name` | angezeigter Name |
+| `Name`, `Name.<Sprache>` | angezeigter Name; `Name.deutsch` gilt bei deutschem Katalog |
 | `Engine` | `Tableau` (Bauen, Ablage), `Pairs` (Paare mit fester Summe), `Gaps` (Lücken im Raster) |
 | `Decks` | `1` oder `2` |
 | `Sum` | Pairs: Summe eines Paars (Vorgabe 13) |
 | `Remove`, `First` | Gaps: nach dem Geben entfernter Rang (`A`), Rang der ersten Spalte (`2`) |
+| `AutoFill` | Gaps: Klick auf Lücke oder Karte zieht sofort (`yes`/`no`, Vorgabe `no`) |
 | `Win` | `Foundations`, `Pyramid`, `All`, `Gaps` (Vorgabe nach Engine) |
 
 | Stapel | Werte |

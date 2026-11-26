@@ -5,7 +5,8 @@
 ; The waste may be turned over as often as you like.
 
 [Game]
-Name = Klondike
+Name = Klondike (draw one)
+Name.deutsch = Klondike (1 Karte ziehen)
 Engine = Tableau
 
 [Stock]

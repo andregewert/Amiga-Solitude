@@ -56,8 +56,9 @@ struct Library *IconBase = NULL;        /**< icon.library (tool types) */
 
 /** A file offered in a menu. */
 struct Entry {
-    char name[NAMELEN];     /**< shown name (file name without extension) */
+    char name[NAMELEN];     /**< file name without extension (tool types GAME, CARDS) */
     char file[NAMELEN];     /**< file name */
+    char title[NAMELEN];    /**< shown in the menu: a game's name, else as name */
 };
 
 /** Menu commands (user data of the menu items). */
@@ -102,7 +103,7 @@ static void message(LONG id, ULONG a1, ULONG a2)
 }
 
 /**
- * @brief Sort entries by name (insertion sort, few entries).
+ * @brief Sort entries by title (insertion sort, few entries).
  * @param e The entries.
  * @param n Their number.
  */
@@ -111,7 +112,7 @@ static void sort_entries(struct Entry *e, int n)
     int i, j;
     for (i = 1; i < n; i++) {
         struct Entry t = e[i];
-        for (j = i; j > 0 && Stricmp((STRPTR)e[j - 1].name, (STRPTR)t.name) > 0; j--) e[j] = e[j - 1];
+        for (j = i; j > 0 && Stricmp((STRPTR)e[j - 1].title, (STRPTR)t.title) > 0; j--) e[j] = e[j - 1];
         e[j] = t;
     }
 }
@@ -136,11 +137,11 @@ static int scan(CONST_STRPTR pattern, struct Entry *e)
         e[n].file[NAMELEN - 1] = 0;
         strcpy(e[n].name, e[n].file);
         if ((dot = strrchr(e[n].name, '.'))) *dot = 0;
+        strcpy(e[n].title, e[n].name);
         n++;
     }
     MatchEnd(ap);
     FreeVec(ap);
-    sort_entries(e, n);
     return n;
 }
 
@@ -163,9 +164,10 @@ static int find_entry(const struct Entry *e, int n, const char *name)
  * @brief Read and parse a rule file.
  * @param index The game.
  * @param[out] r The rules.
- * @return TRUE on success; FALSE after a requester.
+ * @param quiet No requester on errors.
+ * @return TRUE on success; FALSE after a requester (unless quiet).
  */
-static BOOL load_rules(int index, struct Rules *r)
+static BOOL load_rules(int index, struct Rules *r, BOOL quiet)
 {
     char path[NAMELEN + 24];
     BPTR fh;
@@ -177,16 +179,16 @@ static BOOL load_rules(int index, struct Rules *r)
     strcpy(path, "PROGDIR:Rules/");
     strcat(path, games[index].file);
     if (!(fh = Open((STRPTR)path, MODE_OLDFILE))) {
-        message(MSG_ERR_RULES, (ULONG)games[index].name, 0);
+        if (!quiet) message(MSG_ERR_RULES, (ULONG)games[index].name, 0);
         return FALSE;
     }
     Seek(fh, 0, OFFSET_END);
     len = Seek(fh, 0, OFFSET_BEGINNING);
     if (len >= 0 && (buf = AllocVec(len + 1, MEMF_ANY))) {
         if (Read(fh, buf, len) == len) {
-            if (rules_parse(buf, len, r, &errline)) ok = TRUE;
-            else message(MSG_ERR_RULESLINE, errline, (ULONG)games[index].name);
-        } else
+            if (rules_parse(buf, len, r, &errline, locale_language())) ok = TRUE;
+            else if (!quiet) message(MSG_ERR_RULESLINE, errline, (ULONG)games[index].name);
+        } else if (!quiet)
             message(MSG_ERR_RULES, (ULONG)games[index].name, 0);
         FreeVec(buf);
     }
@@ -299,10 +301,10 @@ static BOOL make_menu(void)
     ITEM(NM_ITEM, S(MSG_MENU_QUIT), "Q", 0, 0, CMD_QUIT);
     ITEM(NM_TITLE, S(MSG_MENU_GAME), NULL, 0, 0, 0);
     for (i = 0; i < ngames; i++)
-        ITEM(NM_ITEM, games[i].name, NULL, CHECKIT | (i == curgame ? CHECKED : 0), ~(1UL << i), CMD_GAME + i);
+        ITEM(NM_ITEM, games[i].title, NULL, CHECKIT | (i == curgame ? CHECKED : 0), ~(1UL << i), CMD_GAME + i);
     ITEM(NM_TITLE, S(MSG_MENU_CARDS), NULL, 0, 0, 0);
     for (i = 0; i < nsets; i++)
-        ITEM(NM_ITEM, sets[i].name, NULL, CHECKIT | (i == curset ? CHECKED : 0), ~(1UL << i), CMD_CARDS + i);
+        ITEM(NM_ITEM, sets[i].title, NULL, CHECKIT | (i == curset ? CHECKED : 0), ~(1UL << i), CMD_CARDS + i);
     ITEM(NM_END, NULL, NULL, 0, 0, 0);
 
     if (!(menu = CreateMenus(nm, GTMN_FrontPen, 0, TAG_END))) return FALSE;
@@ -335,7 +337,7 @@ static void select_game(int index)
     static struct Rules r;
     struct Game test;
 
-    if (index == curgame || !load_rules(index, &r)) {
+    if (index == curgame || !load_rules(index, &r, FALSE)) {
         check_item(1, ngames, curgame);
         return;
     }
@@ -500,7 +502,12 @@ static BOOL start(void)
         message(MSG_ERR_NOGAMES, 0, 0);
         return FALSE;
     }
+    /* the names of the games for the menu, in the user's language */
+    for (i = 0; i < ngames; i++)
+        if (load_rules(i, &rules, TRUE)) strcpy(games[i].title, rules.name);
+    sort_entries(games, ngames);
     nsets = scan((CONST_STRPTR)"PROGDIR:Cards/#?.(iff|ilbm|png|gif)", sets);
+    sort_entries(sets, nsets);
     if (!nsets) {
         message(MSG_ERR_CARDS, (ULONG)"PROGDIR:Cards", 0);
         return FALSE;
@@ -514,9 +521,9 @@ static BOOL start(void)
 
     /* the game: the tool type, else the first one that fits */
     curgame = find_entry(games, ngames, set.game);
-    if (curgame < 0 || !load_rules(curgame, &rules)) {
+    if (curgame < 0 || !load_rules(curgame, &rules, FALSE)) {
         for (i = 0; i < ngames; i++)
-            if (load_rules(i, &rules)) break;
+            if (load_rules(i, &rules, TRUE)) break;
         if (i == ngames) return FALSE;
         curgame = i;
     }

@@ -326,6 +326,9 @@ static int game_key(struct Rules *r, const char *key, const char *v)
         else if (!(r->remove = rank(v))) return 0;
     } else if (same(key, "First")) {
         if (!(r->first = rank(v))) return 0;
+    } else if (same(key, "AutoFill")) {
+        if (!yesno(v, &n)) return 0;
+        r->autofill = n;
     } else
         return 0;
     return 1;
@@ -416,10 +419,10 @@ static int check(struct Rules *r)
     return 1;
 }
 
-int rules_parse(const char *text, long len, struct Rules *r, int *errline)
+int rules_parse(const char *text, long len, struct Rules *r, int *errline, const char *lang)
 {
     struct Section s;
-    int insection = 0, ingame = 0, line = 0;
+    int insection = 0, ingame = 0, line = 0, localname = 0;
     long pos = 0;
     char buf[128];
 
@@ -467,7 +470,15 @@ int rules_parse(const char *text, long len, struct Rules *r, int *errline)
         for (e = v; e > key && (e[-1] == ' ' || e[-1] == '\t'); e--) ;
         *e = 0;
         for (v++; *v == ' ' || *v == '\t'; v++) ;
-        if (ingame) {
+        if (ingame && !strncmp(key, "Name.", 5) && key[5]) {
+            /* name in a language: wins over "Name" if it is the user's */
+            if (lang && same(key + 5, lang)) {
+                strncpy(r->name, v, sizeof(r->name) - 1);
+                localname = 1;
+            }
+        } else if (ingame && localname && same(key, "Name")) {
+            ;
+        } else if (ingame) {
             if (!game_key(r, key, v)) goto fail;
         } else if (insection) {
             if (!pile_key(&s, key, v)) goto fail;

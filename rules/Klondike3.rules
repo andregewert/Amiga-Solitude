@@ -4,7 +4,8 @@
 ; top card of the waste can be played.
 
 [Game]
-Name = Klondike (3)
+Name = Klondike (draw three)
+Name.deutsch = Klondike (3 Karten ziehen)
 Engine = Tableau
 
 [Stock]

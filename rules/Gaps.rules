@@ -2,8 +2,9 @@
 ;
 ; The aces are taken out after the deal, leaving four gaps. Move a card
 ; into a gap when it is one higher and of the same suit as the card left
-; of the gap; a gap in the first column takes any two. Click a gap to
-; fill it, or a card to move it into its gap.
+; of the gap; a gap in the first column takes any two. Drag the card, or
+; click it and then the gap. With "AutoFill = yes" a click on a gap
+; fetches the fitting card, a click on a card moves it into its gap.
 ; Build every row from two to king in one suit. When you are stuck,
 ; click the stock: the cards not yet in sequence are shuffled and dealt
 ; again, with one gap after each sequence (two times).
@@ -13,6 +14,7 @@ Name = Gaps
 Engine = Gaps
 Remove = A
 First = 2
+AutoFill = no
 
 [Grid]
 Position = 0,0

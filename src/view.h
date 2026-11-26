@@ -51,6 +51,7 @@ struct GameView {
     WORD drag_dy;                   /**< pointer offset in the dragged cards */
     WORD drag_w;                    /**< size of the dragged cards */
     WORD drag_h;                    /**< size of the dragged cards */
+    WORD drop_target;               /**< pile the dragged cards would land on, -1: none */
     ULONG click_secs;               /**< time of the last click (double click) */
     ULONG click_micros;             /**< time of the last click */
     WORD click_pile;                /**< pile of the last click */

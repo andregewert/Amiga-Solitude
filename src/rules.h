@@ -122,6 +122,7 @@ struct Rules {
     unsigned char first;    /**< Gaps: rank for the first column */
     unsigned char gridcols; /**< Gaps: columns of the grid */
     unsigned char gridrows; /**< Gaps: rows of the grid */
+    unsigned char autofill; /**< Gaps: a click on a gap or card moves the fitting card */
     short npiles;           /**< used entries of piles */
     struct PileRule piles[MAXPILES]; /**< the piles in drawing order */
 };
@@ -133,9 +134,11 @@ struct Rules {
  * @param len Its length in bytes.
  * @param[out] r The variant.
  * @param[out] errline Line of the first error (0 if none).
+ * @param lang Language of the user as locale.library names it
+ *        ("deutsch"), or NULL: "Name.<lang>" then takes the place of "Name".
  * @return Non-zero on success.
  */
-int rules_parse(const char *text, long len, struct Rules *r, int *errline);
+int rules_parse(const char *text, long len, struct Rules *r, int *errline, const char *lang);
 
 /**
  * @brief Width and height of a variant's grid in half units.

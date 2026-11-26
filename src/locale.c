@@ -37,6 +37,11 @@ void locale_open(void)
                           TAG_DONE);
 }
 
+const char *locale_language(void)
+{
+    return catalog && catalog->cat_Language ? (const char *)catalog->cat_Language : "english";
+}
+
 void locale_close(void)
 {
     if (LocaleBase) {

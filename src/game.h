@@ -122,8 +122,9 @@ int game_move(struct Game *g, int src, int index, int dst);
  * @brief Single click on a pile without dragging.
  *
  * Stock: deal to the waste or turn the waste over (Gaps: reshuffle).
- * Gaps: a click on a gap fills it with the fitting card, a click on a
- * card moves it into the gap it fits.
+ * Gaps with AutoFill: a click on a gap fills it with the fitting card, a
+ * click on a card moves it into the gap it fits (without AutoFill the
+ * view selects the card and a click on a gap moves it there).
  *
  * @param g The game.
  * @param pile The pile clicked.

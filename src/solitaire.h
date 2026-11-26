@@ -25,6 +25,12 @@
  */
 void locale_open(void);
 
+/**
+ * @brief Language of the strings in use, as locale.library names it.
+ * @return "english" for the built-in strings, else the catalog's language.
+ */
+const char *locale_language(void);
+
 /** @brief Close the catalog and locale.library. */
 void locale_close(void);
 

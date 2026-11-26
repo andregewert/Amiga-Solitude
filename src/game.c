@@ -7,7 +7,9 @@
  * sum go to the discard pile (the first foundation); a pyramid place is
  * playable when both places lying on it are empty. Gaps: a card goes into
  * a gap if it follows the card left of the gap in the same suit; the
- * first column takes the rank "First"; the stock reshuffles.
+ * first column takes the rank "First"; the stock reshuffles. With
+ * "AutoFill" a single click on a gap or card makes the move, otherwise
+ * the view's click-click (select the card, then the gap) does.
  *
  * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
  * Released under the MIT License, see LICENSE.
@@ -495,7 +497,7 @@ int game_click(struct Game *g, int pile, int index)
     struct Pile *p = &g->p[pile];
 
     if (pr->type == PT_STOCK) return stock_click(g, pile);
-    if (g->r->engine == ENG_GAPS && pr->type == PT_GAP) return gaps_click(g, pile);
+    if (g->r->engine == ENG_GAPS && pr->type == PT_GAP) return g->r->autofill && gaps_click(g, pile);
     if (pr->type == PT_TABLEAU && index >= 0 && index == p->n - 1 && !(p->c[index] & CARD_UP)) {
         save(g);
         p->c[index] |= CARD_UP;
