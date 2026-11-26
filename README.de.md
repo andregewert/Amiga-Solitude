@@ -9,6 +9,7 @@ Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 - Fenster in der Größe veränderbar: mehr Platz heißt breitere Abstände und längere Fächer,
   die Karten werden nicht skaliert
 - Ziehen und Ablegen mit Markierung des Ziels, Klick-Klick, Doppelklick legt auf die Ablage, Rückgängig über bis zu 500 Züge
+- Talon und Abwurf deuten an, wie viele Karten sie enthalten
 - Statuszeile mit Spiel, Zügen, verbleibendem Neugeben und Spielzeit (pausiert, solange das Fenster inaktiv ist)
 - Läuft auf jedem öffentlichen Bildschirm, auch RTG; Deutsch und Englisch
 
@@ -67,6 +68,7 @@ erlaubt. Kommentare beginnen mit `;`. Beispiele in `Rules/`.
 | `Rows`, `Columns` | Pyramide: Reihen; Raster: Reihen und Spalten |
 | `Deal` | `rest`, `up`, `down` oder Liste wie `0+1 down, 1 up` (je Stapel eine verdeckte Karte mehr) |
 | `Fan`, `Show` | `None`, `Down`, `Right`; bei `Right` Zahl der gefächerten Karten |
+| `Stack` | Höhe eines nicht nach unten gefächerten Stapels andeuten: eine Kartenkante je so viele Karten (höchstens drei) |
 | `Build` | `None`, `Down`, `Up`, `UpDown`, `Any` |
 | `Suit` | `Any`, `Same`, `Alternate`, `Different` |
 | `Base` | Karte für einen leeren Stapel: `Any`, `None`, `A` … `K` |

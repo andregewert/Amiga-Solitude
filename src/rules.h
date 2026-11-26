@@ -91,6 +91,7 @@ struct PileRule {
     signed char base;       /**< rank an empty pile takes, #BASE_ANY, #BASE_NONE */
     unsigned char max;      /**< most cards (0: no limit) */
     unsigned char show;     /**< FAN_RIGHT: number of top cards spread (0: all) */
+    unsigned char stack;    /**< one visible card edge per this many cards (0: flat) */
     unsigned char deal_down;/**< face-down cards dealt to it */
     unsigned char deal_up;  /**< face-up cards dealt to it */
     unsigned char deal_rest;/**< gets the cards left after dealing */

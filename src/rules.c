@@ -369,6 +369,9 @@ static int pile_key(struct Section *s, const char *key, const char *v)
     } else if (same(key, "Show")) {
         if (!number(&t, &n, 0) || *t || n < 0 || n > 52) return 0;
         s->p.show = n;
+    } else if (same(key, "Stack")) {
+        if (!number(&t, &n, 0) || *t || n < 0 || n > 52) return 0;
+        s->p.stack = n;
     } else if (same(key, "Build")) {
         if ((n = lookup(v, builds)) < 0) return 0;
         s->p.build = n;

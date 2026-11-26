@@ -23,12 +23,33 @@ void layout_init(struct Layout *l, const struct Rules *r, int cw, int ch)
     l->upoff = ch / 4 > 10 ? ch / 4 : 10;
     l->downoff = ch / 12 > 3 ? ch / 12 : 3;
     l->rightoff = cw / 3 > 12 ? cw / 3 : 12;
+    l->stackx = cw / 20 > 2 ? cw / 20 : 2;
+    /* vertical only with room in the gap (not with half height pixels) */
+    l->stacky = l->gapy > STACK_EDGES ? 1 : 0;
+    for (i = 0; i < r->npiles; i++)
+        if (r->piles[i].stack && l->mingap < STACK_EDGES * l->stackx + 2)
+            l->mingap = STACK_EDGES * l->stackx + 2;
+    l->gapx = l->mingap;
     l->width = l->height = 0;
     for (i = 0; i < MAXPILES; i++) {
         l->x[i] = l->y[i] = 0;
         l->up[i] = l->upoff;
         l->down[i] = l->downoff;
     }
+}
+
+/**
+ * @brief Number of card edges below a card of a stacked pile.
+ * @param p The pile rules.
+ * @param index The card (0 is the bottom one).
+ * @return Edges, 0 to #STACK_EDGES.
+ */
+static int stack_level(const struct PileRule *p, int index)
+{
+    int e;
+    if (!p->stack || index <= 0) return 0;
+    e = index / p->stack;
+    return e < STACK_EDGES ? e : STACK_EDGES;
 }
 
 /**
@@ -47,6 +68,10 @@ static void fan_extent(const struct Layout *l, const struct PileRule *p, int ful
         *h = p->deal_down * down + (FAN_CARDS + (p->deal_up > 1 ? p->deal_up - 1 : 0)) * up;
     } else if (p->fan == FAN_RIGHT)
         *w = (p->show ? p->show - 1 : FAN_CARDS) * l->rightoff;
+    if (p->stack) {
+        *w += STACK_EDGES * l->stackx;
+        *h += STACK_EDGES * l->stacky;
+    }
 }
 
 /**
@@ -136,7 +161,14 @@ void layout_card_pos(const struct Layout *l, const struct Game *g, int pile, int
             *y += pl->c[k] & CARD_UP ? l->up[pile] : l->down[pile];
     } else if (p->fan == FAN_RIGHT) {
         first = p->show && pl->n > p->show ? pl->n - p->show : 0;
+        k = stack_level(p, index < first ? index : first);
+        *x += k * l->stackx;
+        *y += k * l->stacky;
         if (index > first) *x += (index - first) * l->rightoff;
+    } else {
+        k = stack_level(p, index);
+        *x += k * l->stackx;
+        *y += k * l->stacky;
     }
 }
 

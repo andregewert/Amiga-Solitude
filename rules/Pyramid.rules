@@ -15,11 +15,13 @@ Win = Pyramid
 [Stock]
 Position = 0,0
 Deal = rest
+Stack = 6
 Draw = 1
 Redeals = 2
 
 [Waste]
 Position = 0,1
+Stack = 6
 
 [Pyramid]
 Position = 4,0
@@ -28,6 +30,7 @@ Rows = 7
 ; the discard pile
 [Foundation]
 Position = 8,0
+Stack = 8
 Build = None
 Base = None
 Move = None

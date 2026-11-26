@@ -7,6 +7,11 @@
  * gaps (up to half a card, then the table is centred) and longer fans;
  * a fan that does not fit is pushed together.
  *
+ * A pile with the key Stack shows its height: every Stack cards the
+ * card lying on them is drawn a little to the right (and down), at most
+ * #STACK_EDGES times. The gaps are at least as wide as the largest
+ * offset, so a stack never touches its neighbour.
+ *
  * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
  * Released under the MIT License, see LICENSE.
  */
@@ -14,6 +19,9 @@
 #define LAYOUT_H
 
 #include "game.h"
+
+/** Most visible card edges of a stacked pile. */
+#define STACK_EDGES 3
 
 /** Rectangle, x1/y1 inclusive. */
 struct Rect {
@@ -35,6 +43,8 @@ struct Layout {
     short upoff;                    /**< fan step of face-up cards */
     short downoff;                  /**< fan step of face-down cards */
     short rightoff;                 /**< step of a fan to the right */
+    short stackx;                   /**< horizontal offset per card edge of a stack */
+    short stacky;                   /**< vertical offset per card edge of a stack */
     short width;                    /**< table width */
     short height;                   /**< table height */
     short x[MAXPILES];              /**< pile positions */

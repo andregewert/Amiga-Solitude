@@ -11,11 +11,13 @@ Engine = Tableau
 [Stock]
 Position = 0,0
 Deal = rest
+Stack = 6
 Draw = 3
 Redeals = unlimited
 
 [Waste]
 Position = 1,0
+Stack = 6
 Fan = right
 Show = 3
 

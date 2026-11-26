@@ -306,6 +306,24 @@ static void test_layout(const char *name, const struct Rules *r, int cw, int ch)
                   "hit test of the top card");
         }
     }
+    /* a full stack: the right offset, and clear of the places of the other piles */
+    for (i = 0; i < r->npiles; i++) {
+        const struct PileRule *p = &r->piles[i];
+        struct Rect rc;
+        int k, x, y, n = STACK_EDGES * p->stack + 1 + (p->show ? p->show : 0);
+        if (!p->stack || p->fan == FAN_DOWN) continue;
+        for (k = g.p[i].n; k < n; k++) g.p[i].c[k] = 1 | CARD_UP;
+        g.p[i].n = n;
+        layout_card_pos(&l, &g, i, STACK_EDGES * p->stack, &x, &y);
+        CHECK(x == l.x[i] + STACK_EDGES * l.stackx && y == l.y[i] + STACK_EDGES * l.stacky, "stack offset");
+        layout_card_pos(&l, &g, i, p->stack - 1, &x, &y);
+        CHECK(x == l.x[i] && y == l.y[i], "bottom of the stack");
+        layout_pile_rect(&l, &g, i, &rc);
+        for (k = 0; k < r->npiles; k++)
+            if (k != i)
+                CHECK(rc.x1 < l.x[k] || rc.x0 >= l.x[k] + cw || rc.y1 < l.y[k] || rc.y0 >= l.y[k] + ch,
+                      "stack clear of the other piles");
+    }
     printf("ok   %s: layout %dx%d min %dx%d, preferred %dx%d, max width %d\n",
            name, cw, ch, minw, minh, prefw, prefh, maxw);
 }
@@ -346,6 +364,7 @@ int main(int argc, char **argv)
         random_games(name, &r);
         test_layout(name, &r, 40, 56);
         test_layout(name, &r, 40, 28);
+        test_layout(name, &r, 64, 90);
     }
     /* errors are found */
     {

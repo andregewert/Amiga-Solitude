@@ -265,6 +265,14 @@ static void draw_pile(struct GameView *v, struct RastPort *rp, int i)
         int first = pr->show && p->n > pr->show ? p->n - pr->show : 0;
         start = first < n ? first : n - 1;
     }
+    /* a stack: below the cards drawn, the last card of each lower edge */
+    if (pr->stack && pr->fan != FAN_DOWN) {
+        int e;
+        for (e = 1; e <= STACK_EDGES && e * pr->stack <= start; e++) {
+            layout_card_pos(&v->lay, v->g, i, e * pr->stack - 1, &x, &y);
+            draw_card(v, rp, p->c[e * pr->stack - 1], x, y);
+        }
+    }
     for (k = start; k < n; k++) {
         layout_card_pos(&v->lay, v->g, i, k, &x, &y);
         draw_card(v, rp, p->c[k], x, y);

@@ -8,6 +8,7 @@ Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
   screen's palette; three sets come along (HiRes for square pixels, LoRes for 640×256, Large for big RTG screens)
 - Resizable window: more room means wider gaps and longer fans, the cards are not scaled
 - Drag and drop with the target marked, click-click, double click to the foundation, undo of up to 500 moves
+- Stock and waste show roughly how many cards they hold
 - Status bar with game, moves, redeals left and time played (pauses while the window is inactive)
 - Runs on any public screen, RTG included; English and German
 
@@ -66,6 +67,7 @@ Comments start with `;`. See `Rules/` for examples.
 | `Rows`, `Columns` | pyramid: rows; grid: rows and columns |
 | `Deal` | `rest`, `up`, `down` or a list like `0+1 down, 1 up` (one face-down card more per pile) |
 | `Fan`, `Show` | `None`, `Down`, `Right`; with `Right` the number of cards spread |
+| `Stack` | show the height of a pile that is not fanned down: a card edge per this many cards (at most three) |
 | `Build` | `None`, `Down`, `Up`, `UpDown`, `Any` |
 | `Suit` | `Any`, `Same`, `Alternate`, `Different` |
 | `Base` | card for an empty pile: `Any`, `None`, `A` … `K` |
