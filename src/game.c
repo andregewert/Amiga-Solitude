@@ -142,6 +142,7 @@ static void save(struct Game *g)
     s->redeals = g->redeals;
     s->moves = g->moves;
     s->score = g->score;
+    s->rng = g->rng;
 }
 
 int game_undo(struct Game *g)
@@ -159,6 +160,7 @@ int game_undo(struct Game *g)
     g->redeals = s->redeals;
     g->moves = s->moves;
     g->score = s->score;
+    g->rng = s->rng;
     add_score(g, g->r->score.undo);
     return 1;
 }

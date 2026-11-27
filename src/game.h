@@ -43,6 +43,7 @@ struct Snapshot {
     short redeals;                  /**< redeals used */
     short moves;                    /**< moves made */
     long score;                     /**< points */
+    unsigned long rng;              /**< state of the random numbers: a reshuffle after undo gives the same cards again */
 };
 
 /** Kinds of moves game_hint() finds. */

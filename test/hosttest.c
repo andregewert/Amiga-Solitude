@@ -405,8 +405,17 @@ static void test_gaps(const char *name, const struct Rules *r)
         else CHECK(CARD_RANK(g.p[i].c[0]) != 1, "aces removed");
     }
     CHECK(gaps == 4, "four gaps");
+    CHECK(!r->score.on || g.score == 1000, "points at the start");
     /* reshuffle twice, then no more */
     CHECK(game_click(&g, 52, -1) && game_click(&g, 52, -1) && !game_click(&g, 52, -1), "two reshuffles");
+    CHECK(!r->score.on || g.score == 800, "100 points off per reshuffle");
+    CHECK(game_undo(&g) && (!r->score.on || g.score == 890), "undo: reshuffle back, 10 off");
+    {
+        static struct Game first;
+        CHECK(game_click(&g, 52, -1), "reshuffle again");
+        first = g;
+        CHECK(game_undo(&g) && game_click(&g, 52, -1) && same_piles(&g, &first), "same reshuffle after undo");
+    }
     CHECK(census(&g, h) == 48, "cards after reshuffle");
     for (row = 0; row < 4; row++) {
         int k = 0;
@@ -423,6 +432,7 @@ static void test_gaps(const char *name, const struct Rules *r)
     CHECK(game_can_drop(&g, 20, 0, 1) && !game_can_drop(&g, 20, 0, 2), "six of diamonds fits only after the five");
     ((struct Rules *)r)->autofill = 1;
     CHECK(game_click(&g, 1, -1) && g.p[1].n == 1 && !g.p[20].n, "gap filled");
+    CHECK(!r->score.on || g.score == 999, "one point off per move");
     CHECK(game_click(&g, 30, 0) && g.p[13].n == 1, "two moved to the first column");
     CHECK(!game_click(&g, 13, 0), "a two in the first column stays");
     ((struct Rules *)r)->autofill = 0;

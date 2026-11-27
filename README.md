@@ -12,7 +12,7 @@ Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
 - Drag and drop with the target marked, click-click, double click to the foundation, undo of up to 500 moves
 - Hint for a useful move; a message when none is left
 - Stock and waste show roughly how many cards they hold
-- Points from the rule file: Klondike standard or Vegas scoring, Pyramid
+- Points from the rule file: Klondike standard or Vegas scoring, Pyramid, Gaps
 - Status bar with game, moves, redeals left, points and time played (pauses while the window is inactive)
 - Runs on any public screen, RTG included; English and German
 
@@ -68,7 +68,7 @@ Comments start with `;`. See `Rules/` for examples.
 
 | `[Score]` | Values |
 |---|---|
-| `From>To` | points for a move between pile types, e.g. `Waste>Tableau = 5`; `*` for any type, later lines win; Pairs: per card |
+| `From>To` | points for a move between pile types (section names), e.g. `Waste>Tableau = 5`, `Grid>Grid = -1`; `*` for any type, later lines win; Pairs: per card |
 | `Start`, `Flip`, `Redeal`, `Undo`, `Win` | points at the deal, for turning a card up, turning the waste over (or reshuffling), an undo, the win |
 | `Min` | lowest score (`none`: no limit) |
 | `Enabled` | `no` turns the points off (for an option) |

@@ -13,7 +13,7 @@ Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 - Ziehen und Ablegen mit Markierung des Ziels, Klick-Klick, Doppelklick legt auf die Ablage, Rückgängig über bis zu 500 Züge
 - Hinweis auf einen sinnvollen Zug; Meldung, wenn keiner mehr möglich ist
 - Talon und Abwurf deuten an, wie viele Karten sie enthalten
-- Punkte aus der Regeldatei: Klondike mit Standard- oder Vegas-Wertung, Pyramide
+- Punkte aus der Regeldatei: Klondike mit Standard- oder Vegas-Wertung, Pyramide, Gaps
 - Statuszeile mit Spiel, Zügen, verbleibendem Neugeben, Punkten und Spielzeit (pausiert, solange das Fenster inaktiv ist)
 - Läuft auf jedem öffentlichen Bildschirm, auch RTG; Deutsch und Englisch
 
@@ -69,7 +69,7 @@ erlaubt. Kommentare beginnen mit `;`. Beispiele in `Rules/`.
 
 | `[Score]` | Werte |
 |---|---|
-| `Von>Nach` | Punkte für einen Zug zwischen Stapeltypen, z. B. `Waste>Tableau = 5`; `*` für jeden Typ, spätere Zeilen gewinnen; Pairs: je Karte |
+| `Von>Nach` | Punkte für einen Zug zwischen Stapeltypen (Abschnittsnamen), z. B. `Waste>Tableau = 5`, `Grid>Grid = -1`; `*` für jeden Typ, spätere Zeilen gewinnen; Pairs: je Karte |
 | `Start`, `Flip`, `Redeal`, `Undo`, `Win` | Punkte beim Geben, für das Aufdecken einer Karte, das Zurücklegen des Abwurfs (oder Neumischen), ein Rückgängig, den Gewinn |
 | `Min` | niedrigster Punktestand (`none`: keine Grenze) |
 | `Enabled` | `no` schaltet die Punkte ab (für eine Option) |
