@@ -31,6 +31,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `cards/*.iff` | Kartensätze, **erzeugt** von `tools/mkcards.py` (`make cards`), eingecheckt; `make` kopiert sie nach `bin/Cards/` |
 | `tools/importcards.py` | baut `cards/Classic.iff` (80 × 116) aus Byron Knolls gemeinfreien SVGs (`make classic`: Download nach `build/knoll/`, rsvg-convert, Pillow); Rahmen, Rückseite und Marker aus `mkcards.py` |
 | `tools/mkicon.py` | Programm-Icon, nur klassisch (4 Farben, Motiv `cards`: drei aufgefächerte Karten), `--preview` schreibt ein PNG |
+| `package/Solitude.readme`, `tools/mkdist.py` | Aminet-Readme (englisch/deutsch, knapp); `make dist` baut `dist/Solitude.lha` (Programm mit Rules/Cards/Catalogs, Docs, Source mit Devkit, nur klassische Icons) |
 | `test/hosttest.c` | Host-Test (ASan/UBSan) von rules/game/layout: Geben, Einzelfälle, 200 Zufallsspiele je Variante mit Undo-Prüfung |
 
 ## Regeln

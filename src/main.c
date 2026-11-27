@@ -79,6 +79,9 @@ enum { MENU_PROJECT, MENU_GAME, MENU_OPTIONS, MENU_CARDS };
 
 /** @name Program state */
 /** @{ */
+/** Version string for the Version command and installers. */
+static const char verstag[] __attribute__((used)) = "$VER: " APPNAME " " VERSION_TEXT;
+
 static struct Settings set;                 /**< the settings */
 static char iconname[NAMELEN + 16];         /**< program icon, "PROGDIR:<name>" */
 static struct Entry games[MAXENTRIES];      /**< the rule files */

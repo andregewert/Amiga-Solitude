@@ -112,6 +112,7 @@ make            # bin/ with program, icon, rules, card sets, catalogs
 make check      # host test of the game logic
 make cards      # draw the card sets again (Python)
 make classic    # build Classic from Byron Knoll's SVGs (download, rsvg-convert, Pillow)
+make dist       # Aminet archive dist/Solitude.lha
 ```
 
 ## License

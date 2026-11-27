@@ -113,6 +113,7 @@ make            # bin/ mit Programm, Icon, Regeln, Kartensätzen, Katalogen
 make check      # Host-Test der Spiellogik
 make cards      # Kartensätze neu zeichnen (Python)
 make classic    # Classic aus Byron Knolls SVGs bauen (Download, rsvg-convert, Pillow)
+make dist       # Aminet-Archiv dist/Solitude.lha
 ```
 
 ## Lizenz

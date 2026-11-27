@@ -1,0 +1,53 @@
+Short:        Solitaire card games for the Workbench
+Author:       André Gewert <agewert@ubergeek.de>
+Uploader:     André Gewert <agewert@ubergeek.de>
+Type:         game/wb
+Version:      1.0
+Architecture: m68k-amigaos >= 3.2.0
+Requires:     AmigaOS 3.2
+Distribution: Aminet
+
+Solitaire games for the Workbench of AmigaOS 3.2, in a resizable window
+on any public screen (RTG included). Every variant is a small text file in
+Rules/, so new ones need no new code. Four card sets come along, from
+640x256 to big RTG screens. English and German.
+
+Variants:
+ - Klondike (one or three cards)
+ - Yukon (also Russian Solitaire)
+ - FreeCell (also Baker's Game)
+ - Forty Thieves
+ - Streets and Alleys
+ - Pyramid
+ - Gaps (Montana)
+
+Solitude runs from its drawer; Docs/README.md tells more.
+
+History
+-------
+1.0 (27.11.2026)
+ - first release
+
+License
+-------
+MIT License, see LICENSE. The card set Classic is made from the public
+domain playing cards by Byron Knoll.
+
+Deutsch
+-------
+Patiencen für die Workbench von AmigaOS 3.2, in einem Fenster beliebiger
+Größe auf jedem Public Screen (auch RTG). Jede Variante ist eine kleine
+Textdatei in Rules/, neue Varianten brauchen keinen neuen Code. Vier
+Kartensätze liegen bei, von 640x256 bis zu großen RTG-Bildschirmen.
+Deutsch und Englisch.
+
+Varianten: Klondike (eine oder drei Karten), Yukon (auch Russian
+Solitaire), FreeCell (auch Baker's Game), Vierzig Räuber, Streets and
+Alleys, Pyramide und Gaps (Montana).
+
+Solitude läuft aus seiner Schublade; mehr in Docs/README.de.md.
+
+Versionsgeschichte
+------------------
+1.0 (27.11.2026)
+ - erste Veröffentlichung

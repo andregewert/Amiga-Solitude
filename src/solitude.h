@@ -16,7 +16,7 @@
 #define APPNAME "Solitude"
 
 /** Version shown in the About requester (raised only for a release). */
-#define VERSION_TEXT "0.1 (26.11.2026)"
+#define VERSION_TEXT "1.0 (27.11.2026)"
 
 /**
  * @brief Open the catalog in the user's language (locale.c).

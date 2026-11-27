@@ -19,3 +19,13 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+-----------------------------------------------------------------------------
+
+The card set Cards/Classic.iff is not covered by the license above. Its card
+faces are made from the "Vector Playing Cards" by Byron Knoll, which he
+released into the public domain:
+  https://code.google.com/archive/p/vector-playing-cards/
+  https://github.com/notpeter/Vector-Playing-Cards (maintained copy)
+The frame, the card back and the markers were drawn for Solitude. The card
+set may be used freely, like its source.
