@@ -7,7 +7,7 @@ Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
 - Every variant is a small text file in `Rules/`; new variants need no new code
 - Game options from the rule file in the menu *Options* (Klondike: one or three cards, redeals, what an empty pile takes, scoring)
 - Card sets are single pictures in `Cards/`, loaded with datatypes and remapped to the
-  screen's palette; three sets come along (HiRes for square pixels, LoRes for 640×256, Large for big RTG screens)
+  screen's palette; four sets come along (HiRes for square pixels, LoRes for 640×256, Large and Classic for big RTG screens)
 - Resizable window: more room means wider gaps and longer fans, the cards are not scaled
 - Drag and drop with the target marked, click-click, double click to the foundation, undo of up to 500 moves
 - Hint for a useful move; a message when none is left
@@ -38,7 +38,7 @@ Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
 | Tool type | Meaning |
 |---|---|
 | `GAME=<name>` | game at start (file in `Rules/` without `.rules`), default `Klondike` |
-| `CARDS=<name>` | card set (file in `Cards/` without extension, or a full path); chosen by the screen if not set (`Large` from 1200×900) |
+| `CARDS=<name>` | card set (file in `Cards/` without extension, or a full path); chosen by the screen if not set (`Large` from 1200×900, `Classic` from 1440×1000) |
 | `TABLECOLOR=RRGGBB` | colour of the table (also `#RRGGBB`, `$RRGGBB` or three digits `RGB`), default `006A2A` |
 | `PUBSCREEN=<name>` | public screen, default the default one |
 | `LEFT=`, `TOP=` | window position |
@@ -110,8 +110,12 @@ git submodule update --init
 make            # bin/ with program, icon, rules, card sets, catalogs
 make check      # host test of the game logic
 make cards      # draw the card sets again (Python)
+make classic    # build Classic from Byron Knoll's SVGs (download, rsvg-convert, Pillow)
 ```
 
 ## License
 
 MIT, © 2026 André Gewert. See `LICENSE`.
+
+The card set Classic is made from the public domain
+[vector playing cards](https://github.com/notpeter/Vector-Playing-Cards) by Byron Knoll.

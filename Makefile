@@ -64,9 +64,13 @@ $(O)/Cards/%: cards/%
 	@mkdir -p $(dir $@)
 	cp $< $@
 
-# the card sets are in git; "make cards" draws them again
+# the card sets are in git; "make cards" draws them again, "make classic"
+# builds Classic.iff from Byron Knoll's cards (download, rsvg-convert, Pillow)
 cards:
 	python3 tools/mkcards.py cards --preview
+
+classic:
+	python3 tools/importcards.py cards --preview
 
 # Amiga sources and texts must be ISO-8859-1 (amiga-devkit/make/charcheck.mk).
 # Not checked: README*.md, CLAUDE.md, TECHNICAL.md, tools/*.py (UTF-8).
@@ -88,4 +92,4 @@ $(eval $(call DOXYGEN_DOCS,docs,Solitude,0.1,src test,$(B)/docs))
 clean:
 	rm -rf $(B) $(O) dist test/hosttest
 
-.PHONY: all clean check cards
+.PHONY: all clean check cards classic

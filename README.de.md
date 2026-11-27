@@ -7,7 +7,7 @@ Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 - Jede Variante ist eine kleine Textdatei in `Rules/`; neue Varianten brauchen keinen neuen Code
 - Spieloptionen aus der Regeldatei im Menü *Optionen* (Klondike: eine oder drei Karten, Neugeben, was ein leerer Stapel nimmt, Punkte)
 - Kartensätze sind einzelne Bilder in `Cards/`, geladen per Datatypes und an die Palette des
-  Bildschirms angepasst; drei Sätze liegen bei (HiRes für quadratische Pixel, LoRes für 640×256, Large für große RTG-Bildschirme)
+  Bildschirms angepasst; vier Sätze liegen bei (HiRes für quadratische Pixel, LoRes für 640×256, Large und Classic für große RTG-Bildschirme)
 - Fenster in der Größe veränderbar: mehr Platz heißt breitere Abstände und längere Fächer,
   die Karten werden nicht skaliert
 - Ziehen und Ablegen mit Markierung des Ziels, Klick-Klick, Doppelklick legt auf die Ablage, Rückgängig über bis zu 500 Züge
@@ -39,7 +39,7 @@ Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 | Tooltype | Bedeutung |
 |---|---|
 | `GAME=<Name>` | Spiel beim Start (Datei in `Rules/` ohne `.rules`), Vorgabe `Klondike` |
-| `CARDS=<Name>` | Kartensatz (Datei in `Cards/` ohne Endung, oder ein vollständiger Pfad); ohne Angabe nach dem Bildschirm (`Large` ab 1200×900) |
+| `CARDS=<Name>` | Kartensatz (Datei in `Cards/` ohne Endung, oder ein vollständiger Pfad); ohne Angabe nach dem Bildschirm (`Large` ab 1200×900, `Classic` ab 1440×1000) |
 | `TABLECOLOR=RRGGBB` | Farbe des Tisches (auch `#RRGGBB`, `$RRGGBB` oder drei Stellen `RGB`), Vorgabe `006A2A` |
 | `PUBSCREEN=<Name>` | öffentlicher Bildschirm, Vorgabe der Standard-Bildschirm |
 | `LEFT=`, `TOP=` | Fensterposition |
@@ -111,8 +111,12 @@ git submodule update --init
 make            # bin/ mit Programm, Icon, Regeln, Kartensätzen, Katalogen
 make check      # Host-Test der Spiellogik
 make cards      # Kartensätze neu zeichnen (Python)
+make classic    # Classic aus Byron Knolls SVGs bauen (Download, rsvg-convert, Pillow)
 ```
 
 ## Lizenz
 
 MIT, © 2026 André Gewert. Siehe `LICENSE`.
+
+Der Kartensatz Classic entsteht aus den gemeinfreien
+[Vector Playing Cards](https://github.com/notpeter/Vector-Playing-Cards) von Byron Knoll.
