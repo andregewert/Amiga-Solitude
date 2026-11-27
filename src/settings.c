@@ -24,7 +24,7 @@
 #include <string.h>
 
 #include "settings.h"
-#include "solitaire.h"
+#include "solitude.h"
 
 /** Our keys, also used to recognise our tool types when writing. */
 static const char *const keys[] = { "GAME", "CARDS", "PUBSCREEN", "TABLECOLOR", "LEFT", "TOP",

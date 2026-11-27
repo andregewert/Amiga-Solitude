@@ -1,19 +1,19 @@
 /**
- * @file solitaire.h
- * @brief Declarations shared by the Amiga modules of Solitaire.
+ * @file solitude.h
+ * @brief Declarations shared by the Amiga modules of Solitude.
  *
  * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
  * Released under the MIT License, see LICENSE.
  */
-#ifndef SOLITAIRE_H
-#define SOLITAIRE_H
+#ifndef SOLITUDE_H
+#define SOLITUDE_H
 
 #include <exec/types.h>
 
 #include "strings.h"
 
 /** Program name. */
-#define APPNAME "Solitaire"
+#define APPNAME "Solitude"
 
 /** Version shown in the About requester (raised only for a release). */
 #define VERSION_TEXT "0.1 (26.11.2026)"

@@ -1,4 +1,4 @@
-# Solitaire
+# Solitude
 
 Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
 
@@ -47,7 +47,7 @@ Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
 
 *Project → Table colour…* picks the colour with sliders, *Cards → Load card set…* a card
 set also outside `Cards/`. *Project → Save settings* writes game, card set, table colour, game options, window position and size into the icon.
-From the Shell: `Solitaire [GAME] [CARDS=<name>] [PUBSCREEN=<name>]`.
+From the Shell: `Solitude [GAME] [CARDS=<name>] [PUBSCREEN=<name>]`.
 
 ## Rule files
 

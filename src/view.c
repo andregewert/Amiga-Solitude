@@ -36,7 +36,7 @@
 
 #include <string.h>
 
-#include "solitaire.h"
+#include "solitude.h"
 #include "view.h"
 
 /** Pixels the pointer must move before a press becomes a drag. */

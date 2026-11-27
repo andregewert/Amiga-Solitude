@@ -1,4 +1,4 @@
-# Solitaire
+# Solitude
 
 Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 
@@ -48,7 +48,7 @@ Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 
 *Projekt → Tischfarbe…* wählt die Farbe mit Reglern, *Karten → Kartensatz laden…* einen
 Kartensatz auch außerhalb von `Cards/`. *Projekt → Einstellungen speichern* schreibt Spiel, Kartensatz, Tischfarbe, Spieloptionen, Fensterposition und -größe ins Icon.
-Aus der Shell: `Solitaire [GAME] [CARDS=<Name>] [PUBSCREEN=<Name>]`.
+Aus der Shell: `Solitude [GAME] [CARDS=<Name>] [PUBSCREEN=<Name>]`.
 
 ## Regeldateien
 

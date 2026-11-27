@@ -1,6 +1,6 @@
 /**
  * @file main.c
- * @brief Solitaire: start, menus, choosing games and card sets, event loop.
+ * @brief Solitude: start, menus, choosing games and card sets, event loop.
  *
  * The games are the rule files in PROGDIR:Rules (menu "Game"), the card
  * sets the pictures in PROGDIR:Cards (menu "Cards"). Without the tool
@@ -33,7 +33,7 @@
 
 #include <string.h>
 
-#include "solitaire.h"
+#include "solitude.h"
 #include "settings.h"
 #include "rules.h"
 #include "game.h"

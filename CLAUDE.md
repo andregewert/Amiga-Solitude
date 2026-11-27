@@ -1,4 +1,4 @@
-# Amiga-Solitaire – Hinweise für Claude
+# Solitude (Repository Amiga-Solitaire) – Hinweise für Claude
 
 Patiencen (Klondike, Pyramide, Gaps …) für die Workbench von AmigaOS 3.2, cross-kompiliert mit
 bebbos amiga-gcc. Kein ReAction: ein Intuition-Fenster, in das direkt gezeichnet wird, Menüs
@@ -26,7 +26,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `src/main.c` | Start, Tooltypes/Argumente, Menüs, Verzeichnis-Scan von `Rules/` und `Cards/`, Kartensatz per ASL, Tischfarbe übernehmen, Event-Schleife |
 | `src/settings.c/.h` | Tooltypes des Programm-Icons lesen und schreiben |
 | `src/locale.c` | Kataloge, `S()`, `str_format()` (ohne stdio) |
-| `src/strings.h` | **erzeugt** aus `catalogs/Solitaire.cd` (`catcomp.py`), eingecheckt |
+| `src/strings.h` | **erzeugt** aus `catalogs/Solitude.cd` (`catcomp.py`), eingecheckt |
 | `rules/*.rules` | die Spielvarianten; `make` kopiert sie nach `bin/Rules/` |
 | `cards/*.iff` | Kartensätze, **erzeugt** von `tools/mkcards.py` (`make cards`), eingecheckt; `make` kopiert sie nach `bin/Cards/` |
 | `tools/mkicon.py` | vorläufiges Programm-Icon (Motiv `tiles` des Devkits) |

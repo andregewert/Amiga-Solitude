@@ -1,4 +1,4 @@
-# Amiga-Solitaire - solitaire games for the Workbench
+# Solitude - solitaire games for the Workbench
 # Cross build with bebbo's amiga-gcc (m68k-amigaos-gcc) and NDK 3.2.
 
 PREFIX  ?= /opt/amiga
@@ -24,37 +24,37 @@ AMIGA   := main view cardset colorwin settings locale
 OBJS    := $(addprefix $(B)/,$(addsuffix .o,$(CORE) $(AMIGA)))
 HEADERS := $(wildcard src/*.h)
 
-# translations: catalogs/<language>.ct -> bin/Catalogs/<language>/Solitaire.catalog
+# translations: catalogs/<language>.ct -> bin/Catalogs/<language>/Solitude.catalog
 LANGUAGES := $(basename $(notdir $(wildcard catalogs/*.ct)))
-CATALOGS  := $(foreach l,$(LANGUAGES),$(O)/Catalogs/$(l)/Solitaire.catalog)
+CATALOGS  := $(foreach l,$(LANGUAGES),$(O)/Catalogs/$(l)/Solitude.catalog)
 
 # rule files and card sets next to the program
 RULES   := $(patsubst rules/%,$(O)/Rules/%,$(wildcard rules/*.rules))
 CARDS   := $(patsubst cards/%,$(O)/Cards/%,$(wildcard cards/*.iff))
 
-all: charcheck $(O)/Solitaire $(O)/Solitaire.info $(CATALOGS) $(RULES) $(CARDS)
+all: charcheck $(O)/Solitude $(O)/Solitude.info $(CATALOGS) $(RULES) $(CARDS)
 
 # the built-in strings; src/strings.h is in git, so building needs no
-# Python as long as catalogs/Solitaire.cd is not changed
-src/strings.h: catalogs/Solitaire.cd $(CATCOMP)
+# Python as long as catalogs/Solitude.cd is not changed
+src/strings.h: catalogs/Solitude.cd $(CATCOMP)
 	python3 $(CATCOMP) header $< $@
 
-$(O)/Catalogs/%/Solitaire.catalog: catalogs/%.ct catalogs/Solitaire.cd $(CATCOMP)
+$(O)/Catalogs/%/Solitude.catalog: catalogs/%.ct catalogs/Solitude.cd $(CATCOMP)
 	@mkdir -p $(dir $@)
-	python3 $(CATCOMP) catalog catalogs/Solitaire.cd $< $@
+	python3 $(CATCOMP) catalog catalogs/Solitude.cd $< $@
 
 $(B)/%.o: src/%.c $(HEADERS)
 	@mkdir -p $(B)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(O)/Solitaire: $(OBJS)
+$(O)/Solitude: $(OBJS)
 	@mkdir -p $(O)
 	$(CC) $(CPU) -noixemul -Wl,-u,___stkinit -o $@.debug $(OBJS)
 	$(STRIP) -o $@ $@.debug
 
-$(O)/Solitaire.info: tools/mkicon.py
+$(O)/Solitude.info: tools/mkicon.py
 	@mkdir -p $(O)
-	python3 tools/mkicon.py $(O)/Solitaire
+	python3 tools/mkicon.py $(O)/Solitude
 
 $(O)/Rules/%: rules/%
 	@mkdir -p $(dir $@)
@@ -83,7 +83,7 @@ check: test/hosttest
 
 # documentation comments (Doxygen), fails on warnings
 include $(DEVKIT)/make/docs.mk
-$(eval $(call DOXYGEN_DOCS,docs,Solitaire,0.1,src test,$(B)/docs))
+$(eval $(call DOXYGEN_DOCS,docs,Solitude,0.1,src test,$(B)/docs))
 
 clean:
 	rm -rf $(B) $(O) dist test/hosttest

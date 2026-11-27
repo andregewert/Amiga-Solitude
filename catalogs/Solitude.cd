@@ -1,4 +1,4 @@
-; Solitaire.cd - catalog description of Solitaire (built-in language: english)
+; Solitude.cd - catalog description of Solitude (built-in language: english)
 ;
 ; Format of CatComp/FlexCat. tools/catcomp.py (amiga-devkit) makes
 ; src/strings.h and the catalogs from it; translations are

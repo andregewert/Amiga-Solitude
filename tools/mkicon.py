@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Writes the program icon bin/Solitaire.info (classic Workbench icon).
+"""Writes the program icon bin/Solitude.info (classic Workbench icon).
 
 For now the icon uses the "tiles" motif of amiga-devkit; an own motif
 (cards) in all three styles can follow with amigaicons.register(). The
 tool types are written disabled, so the icon shows what can be set.
 
-Usage: tools/mkicon.py [path without .info]   (default: bin/Solitaire)
+Usage: tools/mkicon.py [path without .info]   (default: bin/Solitude)
 """
 import os
 import sys
@@ -25,7 +25,7 @@ TOOLTYPES = (
 
 
 def main():
-    path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "bin", "Solitaire")
+    path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "bin", "Solitude")
     write_icon(path, "Classic", "tiles", WBTOOL, tooltypes=TOOLTYPES, stack=32768)
 
 

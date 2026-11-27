@@ -3,7 +3,7 @@
  * @brief Translations through locale.library, string formatting.
  *
  * The built-in strings are English (src/strings.h, made from
- * catalogs/Solitaire.cd). OpenCatalog() looks for Solitaire.catalog in
+ * catalogs/Solitude.cd). OpenCatalog() looks for Solitude.catalog in
  * PROGDIR:Catalogs/\<language\>/ and LOCALE:Catalogs/\<language\>/.
  *
  * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
@@ -16,8 +16,8 @@
 #include <proto/locale.h>
 
 /** Makes strings.h define the built-in strings here. */
-#define SOLITAIRE_STRINGS
-#include "solitaire.h"
+#define SOLITUDE_STRINGS
+#include "solitude.h"
 
 /** Catalog version: raise it with the .ct files when strings are removed or reordered. */
 #define CATALOG_VERSION 3
@@ -31,7 +31,7 @@ static struct Catalog *catalog;
 void locale_open(void)
 {
     if (!(LocaleBase = (struct LocaleBase *)OpenLibrary((STRPTR)"locale.library", 38))) return;
-    catalog = OpenCatalog(NULL, (STRPTR)"Solitaire.catalog",
+    catalog = OpenCatalog(NULL, (STRPTR)"Solitude.catalog",
                           OC_BuiltInLanguage, (ULONG)"english",
                           OC_Version, CATALOG_VERSION,
                           TAG_DONE);

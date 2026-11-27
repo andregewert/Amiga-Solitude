@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the card sets of Amiga-Solitaire (bin/Cards/*.iff).
+"""Draws the card sets of Solitude (bin/Cards/*.iff).
 
 A card set is one IFF ILBM picture with a fixed grid of 13 columns and
 5 rows; the size of one card is the picture size divided by the grid:

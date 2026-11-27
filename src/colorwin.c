@@ -25,7 +25,7 @@
 #include <proto/graphics.h>
 #include <proto/gadtools.h>
 
-#include "solitaire.h"
+#include "solitude.h"
 #include "colorwin.h"
 
 /** Gadget IDs. */

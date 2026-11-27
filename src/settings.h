@@ -1,6 +1,6 @@
 /**
  * @file settings.h
- * @brief Settings of Solitaire, kept as tool types of the program icon.
+ * @brief Settings of Solitude, kept as tool types of the program icon.
  *
  * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
  * Released under the MIT License, see LICENSE.
@@ -53,7 +53,7 @@ BOOL settings_load(struct Settings *s, CONST_STRPTR icon);
 /**
  * @brief Write the settings into the tool types of an icon.
  *
- * Replaces only the keys of Solitaire, other tool types stay.
+ * Replaces only the keys of Solitude, other tool types stay.
  *
  * @param s The settings.
  * @param icon The icon name without ".info".
