@@ -86,7 +86,7 @@ def render(svg):
 
 
 def make_sheet():
-    """The sheet: RGB tuples for the faces, mkcards colour indices elsewhere."""
+    """The sheet of RGB tuples: rendered faces, the rest from mkcards."""
     s = mkcards.Sheet(CW, CH, K)
     for row, suit in enumerate(mkcards.SUITS):
         for col, rank in enumerate(mkcards.RANKS):
@@ -106,13 +106,12 @@ def make_sheet():
 
 def quantize(s):
     """Reduce the sheet to colour 0 (transparent) plus COLOURS colours."""
-    rgb = [mkcards.PALETTE[p] if isinstance(p, int) else p for p in s.px]
     img = Image.new("RGB", (s.w, s.h))
     # the transparent pixels must not take part in the palette
-    img.putdata([(255, 255, 255) if p == mkcards.KEY else c for p, c in zip(s.px, rgb)])
+    img.putdata([mkcards.WHITE if p == mkcards.KEY else p for p in s.px])
     q = img.quantize(COLOURS, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
     pal = q.getpalette()[:3 * COLOURS]
-    palette = [mkcards.PALETTE[mkcards.KEY]] + [tuple(pal[i:i + 3]) for i in range(0, len(pal), 3)]
+    palette = [mkcards.KEY] + [tuple(pal[i:i + 3]) for i in range(0, len(pal), 3)]
     pixels = [0 if p == mkcards.KEY else i + 1 for p, i in zip(s.px, q.getdata())]
     return palette, pixels
 
@@ -124,7 +123,7 @@ def main():
     s = make_sheet()
     palette, pixels = quantize(s)
     mkcards.write_ilbm(os.path.join(out, NAME + ".iff"), s.w, s.h, palette, pixels, (44, 44),
-                       transparent=mkcards.KEY)
+                       transparent=0)
     if "--preview" in sys.argv:
         img = Image.new("RGB", (s.w, s.h))
         img.putdata([palette[p] if p else (0, 96, 32) for p in pixels])

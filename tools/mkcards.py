@@ -12,18 +12,25 @@ Colour 0 is the transparent colour (BMHD masking "transparent colour"):
 the rounded corners and everything around the markers of row 4. The
 game builds its mask from it, so the table shows through there.
 
-Everything is drawn here (own pixel font, suits as implicit shapes), the
-ILBM files are written with an own encoder (ByteRun1), so no Python
-packages are needed. With Pillow installed, --preview also writes PNG
-previews (pixel aspect applied) next to the pictures.
+Everything is drawn here, the ILBM files are written with an own encoder
+(ByteRun1), so no Python packages are needed. With Pillow installed,
+--preview also writes PNG previews (pixel aspect applied) next to the
+pictures.
+
+The suits are polygons (a heart curve, Bezier sides and circles) and are
+rendered with antialiasing: coverage from 8x8 samples, blended with the
+paper in LEVELS steps, so the palette stays small. The big sets draw
+their digits the same way, as round strokes. The corner index of the
+small sets is set pixel by pixel (pixel font, SMALL), since smoothing
+blurs symbols of 5 to 9 pixels; LoRes shows the rank only.
 
 Sets: HiRes (40x56, square pixels), LoRes (40x28, for screens with
 pixels of half height such as 640x256) and Large (64x90, high
-resolution RTG screens: font and corners at twice the size, smooth
-suit symbols). Further sizes are one line in SETS below.
+resolution RTG screens). Further sizes are one line in SETS below.
 
 Usage: tools/mkcards.py [outdir] [--preview]   (default: bin/Cards)
 """
+import math
 import os
 import struct
 import sys
@@ -79,21 +86,23 @@ def write_ilbm(path, w, h, palette, pixels, aspect, transparent=None):
         f.write(chunk(b"FORM", form))
 
 
-# --- palette ----------------------------------------------------------------
+# --- colours ----------------------------------------------------------------
+# The sheet holds RGB tuples; write_sheet() builds the palette from the
+# colours used, with the transparent colour first (index 0). Antialiased
+# edges blend ink and paper in LEVELS steps, which keeps the palette small
+# (each pair of ink and paper adds LEVELS - 1 colours).
 
-KEY, WHITE, BLACK, RED, BLUE, LBLUE, GREY, GOLD = range(8)
-PALETTE = [
-    (255, 0, 255),      # transparent
-    (255, 255, 255),
-    (0, 0, 0),
-    (204, 0, 0),
-    (0, 34, 136),       # card back
-    (85, 136, 221),     # card back pattern
-    (170, 187, 170),    # markers of row 4, frame of court cards
-    (221, 170, 34),     # court cards
-]
+KEY = (255, 0, 255)         # transparent
+WHITE = (255, 255, 255)
+BLACK = (0, 0, 0)
+RED = (204, 0, 0)
+BLUE = (0, 34, 136)         # card back
+LBLUE = (85, 136, 221)      # card back pattern
+GREY = (170, 187, 170)      # markers of row 4
+GOLD = (221, 170, 34)       # court cards
+LEVELS = 4
 
-# --- pixel font (5x7, "10" is 7 wide) ----------------------------------------
+# --- pixel font (5x7, "10" is 7 wide) of the small sets ----------------------
 
 FONT = {
     "A": [" ### ", "#   #", "#   #", "#####", "#   #", "#   #", "#   #"],
@@ -112,54 +121,189 @@ FONT = {
 }
 RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"]
 
-# small suit symbols of the corner index: 5x5 (square pixels), 5x3 (half height)
+# suit symbols of the corner index of HiRes, set pixel by pixel (LoRes has
+# none: with pixels of half height they would be too flat to read)
 SMALL = {
-    5: {
-        "c": ["  #  ", " ### ", "#####", "# # #", "  #  "],
-        "d": ["  #  ", " ### ", "#####", " ### ", "  #  "],
-        "h": [" # # ", "#####", "#####", " ### ", "  #  "],
-        "s": ["  #  ", " ### ", "#####", "# # #", " ### "],
-    },
-    3: {
-        "c": [" ### ", "#####", " ### "],
-        "d": ["  #  ", "#####", "  #  "],
-        "h": ["## ##", "#####", "  #  "],
-        "s": ["  #  ", "#####", " ### "],
-    },
+    "c": ["  ###  ", " ##### ", " ##### ", "  ###  ", "### ###", "#######", "### ###", "   #   ", "  ###  "],
+    "d": ["   #   ", "  ###  ", "  ###  ", " ##### ", "  ###  ", "  ###  ", "   #   "],
+    "h": [" ## ## ", "#######", "#######", "#######", " ##### ", "  ###  ", "   #   "],
+    "s": ["   #   ", "  ###  ", " ##### ", "#######", "#######", "## # ##", "  ###  "],
 }
 SUITS = "cdhs"                  # order of the rows
 SUIT_COLOUR = {"c": BLACK, "d": RED, "h": RED, "s": BLACK}
 
 
-# --- suits as implicit shapes in the unit square (y down) -------------------
+# --- vector shapes: suits as polygons, digits as strokes ----------------------
 
-def _circle(x, y, cx, cy, r):
-    return (x - cx) ** 2 + (y - cy) ** 2 <= r * r
-
-
-def _triangle(x, y, a, b, c):
-    def side(p, q):
-        return (q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (x - p[0])
-    d1, d2, d3 = side(a, b), side(b, c), side(c, a)
-    return not ((d1 < 0 or d2 < 0 or d3 < 0) and (d1 > 0 or d2 > 0 or d3 > 0))
+def _bezier(p0, p1, p2, n=24):
+    """Points of a quadratic Bezier curve without the first one."""
+    return [((1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0],
+             (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1])
+            for t in (i / n for i in range(1, n + 1))]
 
 
-def inside(suit, x, y):
-    """True if (x, y) in [0,1]^2 lies inside the suit symbol."""
-    if suit == "d":
-        return abs(x - 0.5) / 0.40 + abs(y - 0.5) / 0.5 <= 1
-    if suit == "h":
-        return (_circle(x, y, 0.28, 0.30, 0.25) or _circle(x, y, 0.72, 0.30, 0.25) or
-                _triangle(x, y, (0.04, 0.40), (0.96, 0.40), (0.5, 0.98)))
-    if suit == "s":
-        return (_circle(x, y, 0.28, 0.58, 0.23) or _circle(x, y, 0.72, 0.58, 0.23) or
-                _triangle(x, y, (0.06, 0.50), (0.94, 0.50), (0.5, 0.02)) or
-                _triangle(x, y, (0.5, 0.60), (0.30, 1.0), (0.70, 1.0)))
-    if suit == "c":
-        return (_circle(x, y, 0.50, 0.25, 0.22) or _circle(x, y, 0.25, 0.58, 0.22) or
-                _circle(x, y, 0.75, 0.58, 0.22) or _circle(x, y, 0.5, 0.5, 0.12) or
-                _triangle(x, y, (0.5, 0.50), (0.30, 1.0), (0.70, 1.0)))
-    return False
+def _ellipse(cx, cy, rx, ry, a0=0.0, a1=360.0, n=None):
+    """Points of an elliptic arc, angles in degrees (y down: 90 is below)."""
+    n = n or max(8, int(abs(a1 - a0) / 6))
+    return [(cx + rx * math.cos(math.radians(a0 + (a1 - a0) * i / n)),
+             cy + ry * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
+
+
+def _heart():
+    """The classic heart curve, 1.1 wide and 1 high, point down."""
+    pts = []
+    for i in range(240):
+        t = 2 * math.pi * i / 240
+        pts.append((16 * math.sin(t) ** 3,
+                    -(13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t))))
+    return pts
+
+
+def _stem(top, bottom, half):
+    """Stem of spade and club, its sides curving out towards the foot."""
+    x, y = top
+    left = [(x - 0.035, y)] + _bezier((x - 0.035, y), (x - 0.03, bottom - 0.06), (x - half, bottom))
+    right = [(x + half, bottom)] + _bezier((x + half, bottom), (x + 0.03, bottom - 0.06), (x + 0.035, y))
+    return left + right
+
+
+def _suit_polygons():
+    heart = _heart()
+    hx0 = min(p[0] for p in heart)
+    hy0 = min(p[1] for p in heart)
+    hw = max(p[0] for p in heart) - hx0
+    heart = [((x - hx0) / hw, (y - hy0) / hw) for x, y in heart]      # width 1
+    hh = max(p[1] for p in heart)
+    d = 0.14                    # how far the sides of the diamond curve in
+    tips = [(0.39, 0.0), (0.78, 0.5), (0.39, 1.0), (0.0, 0.5)]
+    diamond = []
+    for a, b in zip(tips, tips[1:] + tips[:1]):
+        m = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+        diamond += _bezier(a, (m[0] + (0.39 - m[0]) * d * 2, m[1] + (0.5 - m[1]) * d * 2), b)
+    spade_body = [(x, hh - y) for x, y in heart]
+    r = 0.25
+    return {
+        "h": [heart],
+        "d": [diamond],
+        "s": [spade_body, _stem((0.5, hh - 0.25), hh + 0.30, 0.20)],
+        "c": [_ellipse(0.5, r, r, r), _ellipse(r, 0.6, r, r), _ellipse(1 - r, 0.6, r, r),
+              _ellipse(0.5, 0.55, 0.15, 0.15), _stem((0.5, 0.6), 1.15, 0.19)],
+    }
+
+
+SUIT_POLYS = _suit_polygons()
+
+
+def _glyphs():
+    """Centre lines of the digits of the big sets; cap height 10."""
+    L = lambda *p: list(p)      # noqa: E731  a polyline
+    E = _ellipse
+    return {
+        "A": [L((0, 10), (3.5, 0), (7, 10)), L((1.5, 6.6), (5.5, 6.6))],
+        "2": [E(3.5, 3.1, 3.1, 3.1, 195, 390)[:-1] + [(0.3, 10), (7, 10)]],
+        "3": [E(3.4, 2.6, 2.7, 2.6, 205, 450), E(3.4, 7.4, 3.1, 2.6, 270, 515)],
+        "4": [L((5.2, 10), (5.2, 0), (0, 7.2), (7, 7.2))],
+        "5": [L((6.5, 0), (1.2, 0), (0.8, 4.6)) + E(3.6, 7.0, 3.2, 3.0, 215, 500)],
+        "6": [E(3.6, 7.0, 3.1, 3.0), E(8.4, 7.0, 7.8, 7.4, 180, 238)],
+        "7": [L((0, 0), (7, 0), (2.5, 10))],
+        "8": [E(3.5, 2.5, 2.6, 2.5), E(3.5, 7.4, 3.1, 2.6)],
+        "9": [E(3.4, 3.0, 3.1, 3.0), E(-1.4, 3.0, 7.8, 7.4, 0, 58)],
+        "10": [L((0, 1.8), (2, 0), (2, 10)), E(7.4, 5.0, 2.8, 5.0)],
+        "J": [L((5.6, 0), (5.6, 7.2)) + E(3.0, 7.2, 2.6, 2.8, 0, 165)],
+        "Q": [E(3.7, 5.0, 3.7, 5.0), L((4.4, 7.0), (7.4, 10.4))],
+        "K": [L((0.4, 0), (0.4, 10)), L((6.8, 0), (0.6, 6.4)), L((2.8, 4.2), (7, 10))],
+    }
+
+
+GLYPHS = _glyphs()
+
+
+def _intervals(polys, v):
+    """Union of the spans of all polygons on the horizontal line y = v."""
+    spans = []
+    for poly in polys:
+        xs = []
+        for (x0, y0), (x1, y1) in zip(poly, poly[1:] + poly[:1]):
+            if (y0 <= v) != (y1 <= v):
+                xs.append(x0 + (v - y0) * (x1 - x0) / (y1 - y0))
+        xs.sort()
+        spans += list(zip(xs[0::2], xs[1::2]))
+    spans.sort()
+    merged = []
+    for a, b in spans:
+        if merged and a <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], b)
+        else:
+            merged.append([a, b])
+    return merged
+
+
+_cache = {}
+
+
+def suit_coverage(suit, w, h, pa=1, ss=8):
+    """Coverage (0..1) of the suit symbol fitted into w x h pixels.
+
+    The symbol keeps its proportions; pa is the pixel height in pixel
+    widths (2 for pixels of half height). Rows of floats, top to bottom.
+    """
+    key = ("suit", suit, w, h, pa)
+    if key not in _cache:
+        polys = SUIT_POLYS[suit]
+        pts = [p for poly in polys for p in poly]
+        bx0, by0 = min(p[0] for p in pts), min(p[1] for p in pts)
+        bw, bh = max(p[0] for p in pts) - bx0, max(p[1] for p in pts) - by0
+        s = min(w / bw, h * pa / bh)
+        ox, oy = (w - bw * s) / 2, (h * pa - bh * s) / 2
+        cov = [[0.0] * w for _ in range(h)]
+        for y in range(h):
+            for j in range(ss):
+                spans = _intervals(polys, ((y + (j + 0.5) / ss) * pa - oy) / s + by0)
+                for a, b in spans:
+                    # subsample columns inside [a, b]
+                    i0 = math.ceil(((a - bx0) * s + ox) * ss - 0.5)
+                    i1 = math.floor(((b - bx0) * s + ox) * ss - 0.5)
+                    for i in range(max(i0, 0), min(i1, w * ss - 1) + 1):
+                        cov[y][i // ss] += 1
+        n = ss * ss
+        _cache[key] = [[c / n for c in row] for row in cov]
+    return _cache[key]
+
+
+def glyph_coverage(rank, height, weight=2.0, ss=6):
+    """Coverage of a digit drawn with round strokes, height pixels high.
+
+    Returns (width, rows). weight is the stroke width in units of the
+    cap height 10.
+    """
+    key = ("glyph", rank, height, weight)
+    if key not in _cache:
+        segs = [(a, b) for line in GLYPHS[rank] for a, b in zip(line, line[1:])]
+        xs = [p[0] for a, b in segs for p in (a, b)]
+        x0 = min(xs)
+        s = height / (10 + weight)
+        w = math.ceil((max(xs) - x0 + weight) * s)
+        r2 = (weight / 2) ** 2
+        rows = []
+        for y in range(height):
+            row = []
+            for x in range(w):
+                hits = 0
+                for j in range(ss):
+                    v = (y + (j + 0.5) / ss) / s - weight / 2
+                    for i in range(ss):
+                        u = (x + (i + 0.5) / ss) / s - weight / 2 + x0
+                        for (ax, ay), (bx, by) in segs:
+                            dx, dy = bx - ax, by - ay
+                            t = ((u - ax) * dx + (v - ay) * dy) / (dx * dx + dy * dy or 1)
+                            t = 0 if t < 0 else 1 if t > 1 else t
+                            if (ax + t * dx - u) ** 2 + (ay + t * dy - v) ** 2 <= r2:
+                                hits += 1
+                                break
+                row.append(hits / (ss * ss))
+            rows.append(row)
+        _cache[key] = (w, rows)
+    return _cache[key]
 
 
 # --- drawing ----------------------------------------------------------------
@@ -191,15 +335,22 @@ class Sheet:
                     px, py = (w - 1 - x, h - 1 - y) if flip else (x, y)
                     self.rect(x0 + px * k, y0 + py * k, x0 + px * k + k - 1, y0 + py * k + k - 1, c)
 
-    def shape(self, suit, x0, y0, w, h, c, flip=False):
-        """Suit symbol of w x h pixels, 4x4 supersampled; flip: upside down."""
+    def paint(self, x0, y0, cov, c, flip=False):
+        """Blend colour c over the sheet with the coverage rows cov.
+
+        The coverage is rounded to LEVELS steps; flip turns it upside down
+        (rotated by 180 degrees, like the lower corner index).
+        """
+        h, w = len(cov), len(cov[0])
         for y in range(h):
             for x in range(w):
-                hits = sum(inside(suit, (x + (i + 0.5) / 4) / w,
-                                  (1 - (y + (j + 0.5) / 4) / h) if flip else (y + (j + 0.5) / 4) / h)
-                           for i in range(4) for j in range(4))
-                if hits >= 8:
-                    self.put(x0 + x, y0 + y, c)
+                a = round(cov[h - 1 - y][w - 1 - x] if flip else cov[y][x], 6)
+                a = round(a * LEVELS) / LEVELS
+                if a <= 0 or not (0 <= x0 + x < self.w and 0 <= y0 + y < self.h):
+                    continue
+                i = (y0 + y) * self.w + x0 + x
+                base = self.px[i] if self.px[i] != KEY else WHITE
+                self.px[i] = tuple(round(p * (1 - a) + q * a) for p, q in zip(base, c))
 
     # top left corner of the bigger sets: T transparent, B border, " " inside
     CORNER = ["TTTB", "TBB ", "TB  ", "B   "]
@@ -246,28 +397,42 @@ def draw_face(s, col, row, suit, rank, big):
     cw, ch, k = s.cw, s.ch, s.k
     x0, y0 = col * cw, row * ch
     half = ch < cw                  # pixels of half height
+    pa = 2 if half else 1
     colour = SUIT_COLOUR[suit]
     s.frame(x0, y0, WHITE, BLACK)
-    glyph = FONT[rank]
-    gw = len(glyph[0]) * k
     m, gy = 3 * k, 2 * k
-    sy = gy + 8 * k
-    s.bitmap(x0 + m, y0 + gy, glyph, colour)
-    # the same index upside down in the opposite corner
-    s.bitmap(x0 + cw - m - gw, y0 + ch - gy - 7 * k, glyph, colour, flip=True)
     if k == 1:
-        small = SMALL[3 if half else 5][suit]
-        s.bitmap(x0 + m, y0 + sy, small, colour)
-        s.bitmap(x0 + cw - m - 5, y0 + ch - sy - len(small), small, colour, flip=True)
+        # small sets: pixel font and suits set pixel by pixel
+        glyph = FONT[rank]
+        gw, gh = len(glyph[0]), len(glyph)
+        s.bitmap(x0 + m, y0 + gy, glyph, colour)
+        s.bitmap(x0 + cw - m - gw, y0 + ch - gy - gh, glyph, colour, flip=True)
+        if not half:
+            small = SMALL[suit]
+            sw, sh = len(small[0]), len(small)
+            sx, sy = m + (gw - sw) // 2, gy + gh + 1
+            s.bitmap(x0 + sx, y0 + sy, small, colour)
+            s.bitmap(x0 + cw - sx - sw, y0 + ch - sy - sh, small, colour, flip=True)
     else:
-        n = 5 * k
-        s.shape(suit, x0 + m, y0 + sy, n, n, colour)
-        s.shape(suit, x0 + cw - m - n, y0 + ch - sy - n, n, n, colour, flip=True)
+        # big sets: digits of round strokes, smooth suits
+        gh = 7 * k
+        gw, cov = glyph_coverage(rank, gh)
+        s.paint(x0 + m, y0 + gy, cov, colour)
+        s.paint(x0 + cw - m - gw, y0 + ch - gy - gh, cov, colour, flip=True)
+        n = 6 * k
+        sx, sy = m + (gw - n) // 2, gy + gh + k + 1
+        cov = suit_coverage(suit, n, n)
+        s.paint(x0 + sx, y0 + sy, cov, colour)
+        s.paint(x0 + cw - sx - n, y0 + ch - sy - n, cov, colour, flip=True)
     # centre: big symbol, court cards in a gold frame
     bw, bh, mx, my = big
     bx = x0 + (cw - bw) // 2 + (1 if k == 1 else 0)
     by = y0 + (ch - bh) // 2
     if rank in ("J", "Q", "K"):
+        if k == 1:
+            # a narrower frame keeps clear of the corner suits
+            bw, mx = bw - 2, min(mx, 2)
+            bx = x0 + (cw - bw) // 2
         fx0, fy0 = bx - mx, by - my
         fx1, fy1 = bx + bw - 1 + mx, by + bh - 1 + my
         s.rect(fx0, fy0, fx1, fy1, GOLD)
@@ -277,7 +442,7 @@ def draw_face(s, col, row, suit, rank, big):
         for y in range(fy0, fy1 + 1):
             s.put(fx0, y, BLACK)
             s.put(fx1, y, BLACK)
-    s.shape(suit, bx, by, bw, bh, colour)
+    s.paint(bx, by, suit_coverage(suit, bw, bh, pa), colour)
 
 
 def draw_back(s, col, row):
@@ -342,10 +507,17 @@ SETS = [
 ]
 
 
+def palette_of(s):
+    """Palette (transparent colour first) and colour indices of a sheet."""
+    palette = [KEY] + sorted(set(s.px) - {KEY})
+    index = {c: i for i, c in enumerate(palette)}
+    return palette, [index[c] for c in s.px]
+
+
 def preview(path, s, aspect):
     from PIL import Image
     img = Image.new("RGB", (s.w, s.h))
-    img.putdata([PALETTE[c] if c else (0, 96, 32) for c in s.px])
+    img.putdata([c if c != KEY else (0, 96, 32) for c in s.px])
     scale = 2
     yscale = scale * aspect[1] // aspect[0]
     img = img.resize((s.w * scale, s.h * yscale), Image.NEAREST)
@@ -358,7 +530,8 @@ def main():
     os.makedirs(out, exist_ok=True)
     for name, cw, ch, aspect, k, big in SETS:
         s = make_set(cw, ch, k, big)
-        write_ilbm(os.path.join(out, name + ".iff"), s.w, s.h, PALETTE, s.px, aspect, transparent=KEY)
+        palette, pixels = palette_of(s)
+        write_ilbm(os.path.join(out, name + ".iff"), s.w, s.h, palette, pixels, aspect, transparent=0)
         if "--preview" in sys.argv:
             preview(os.path.join(out, name + ".png"), s, aspect)
 
