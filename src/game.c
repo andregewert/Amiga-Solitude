@@ -150,7 +150,7 @@ int game_undo(struct Game *g)
     struct Snapshot *s;
     int i, k = 0;
 
-    if (!g->nundo) return 0;
+    if (!g->nundo || game_won(g)) return 0;
     s = &g->undo[--g->nundo];
     for (i = 0; i < g->r->npiles; i++) {
         g->p[i].n = s->len[i];
@@ -305,7 +305,7 @@ int game_can_drag(const struct Game *g, int pile, int index)
     const struct Pile *p = &g->p[pile];
     int i;
 
-    if (index < 0 || index >= p->n || !(p->c[index] & CARD_UP)) return 0;
+    if (index < 0 || index >= p->n || !(p->c[index] & CARD_UP) || game_won(g)) return 0;
     switch (g->r->engine) {
     case ENG_PAIRS:
         return index == p->n - 1 && game_playable(g, pile);
@@ -563,6 +563,7 @@ int game_click(struct Game *g, int pile, int index)
     const struct PileRule *pr = &g->r->piles[pile];
     struct Pile *p = &g->p[pile];
 
+    if (game_won(g)) return 0;
     if (pr->type == PT_STOCK) return stock_click(g, pile);
     if (g->r->engine == ENG_GAPS && pr->type == PT_GAP) return g->r->autofill && gaps_click(g, pile);
     if (pr->type == PT_TABLEAU && index >= 0 && index == p->n - 1 && !(p->c[index] & CARD_UP)) {
@@ -581,7 +582,7 @@ int game_dblclick(struct Game *g, int pile, int index)
     int t;
 
     if (pr->type == PT_STOCK || g->r->engine == ENG_GAPS) return game_click(g, pile, index);
-    if (index < 0 || index != g->p[pile].n - 1) return 0;
+    if (index < 0 || index != g->p[pile].n - 1 || game_won(g)) return 0;
     if (g->r->engine == ENG_PAIRS) {
         if ((t = first_of(g, PT_FOUNDATION)) < 0) return 0;
         return game_move(g, pile, index, t);
@@ -700,6 +701,7 @@ static int stock_helps(const struct Game *g)
 int game_cell_move(const struct Game *g, struct Hint *h)
 {
     int i, j;
+    if (game_won(g)) return 0;
     for (j = 0; j < g->r->npiles; j++) {
         if (g->r->piles[j].type != PT_CELL || g->p[j].n) continue;
         for (i = 0; i < g->r->npiles; i++)
@@ -720,6 +722,11 @@ int game_hint(const struct Game *g, struct Hint *h)
     const struct Rules *r = g->r;
     int pass, i, k, j;
 
+    if (game_won(g)) {
+        h->kind = HINT_NONE;
+        h->src = -1;
+        return HINT_NONE;
+    }
     /* moves of cards; pass 0: to the foundations (Tableau) */
     for (pass = 0; pass < 2; pass++)
         for (i = 0; i < r->npiles; i++)

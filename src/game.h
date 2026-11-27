@@ -7,6 +7,10 @@
  * tells when the game is won. It knows nothing about graphics: the view
  * asks it what may be dragged where and calls game_move().
  *
+ * A won game is over: game_can_drag(), game_can_drop(), game_move(),
+ * game_click(), game_dblclick() and game_undo() refuse everything, and
+ * game_hint() and game_cell_move() find nothing, until the next deal.
+ *
  * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
  * Released under the MIT License, see LICENSE.
  */

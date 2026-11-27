@@ -162,7 +162,13 @@ static void random_games(const char *name, const struct Rules *r)
                 CHECK(census(&g, h) == n0 && !memcmp(h, h0, sizeof(h)), "cards lost or doubled");
             }
         }
-        if (game_won(&g)) won++;
+        if (game_won(&g)) {
+            /* a won game is over: no more moves, not even undo */
+            struct Hint h;
+            won++;
+            CHECK(!game_undo(&g) && game_hint(&g, &h) == HINT_NONE && !random_action(&g), "moves after the win");
+            continue;
+        }
         while (game_undo(&g)) moves--;
         CHECK(moves == 0 || g.nundo == 0, "undo steps");
         CHECK(same_piles(&g, &start) && g.moves == 0 && g.redeals == 0, "undo does not restore the deal");
@@ -238,6 +244,10 @@ static void test_hints(const char *text, long len, int engine)
             g.p[row * 13 + 11].c[0] = CARD_MAKE(row, 13) | CARD_UP;
             g.p[row * 13 + 11].n = 1;
         }
+        /* the twos of the first two rows swapped: else the game is won */
+        g.p[0].c[0] = CARD_MAKE(1, 2) | CARD_UP;
+        g.p[13].c[0] = CARD_MAKE(0, 2) | CARD_UP;
+        CHECK(!game_won(&g), "not won");
         CHECK(game_hint(&g, &h) == HINT_NONE, "gaps behind kings, no reshuffle");
         choice[1] = 0;
         rules_parse(text, len, &r, &errline, NULL, choice);
@@ -381,6 +391,14 @@ static void test_klondike(const char *name, const struct Rules *r)
     }
     g.total = 52;
     CHECK(game_won(&g), "won with all cards on the foundations");
+    {
+        struct Hint h;
+        CHECK(g.nundo > 0 && !game_undo(&g), "no undo after the win");
+        CHECK(!game_can_drag(&g, 5, 12) && !game_can_drop(&g, 5, 12, 6) && !game_move(&g, 5, 12, 6),
+              "no moves after the win");
+        CHECK(!game_click(&g, stock, -1) && !game_dblclick(&g, 5, 12), "no clicks after the win");
+        CHECK(game_hint(&g, &h) == HINT_NONE && !game_cell_move(&g, &h), "no hints after the win");
+    }
     g.p[5].n--;
     CHECK(!game_won(&g), "not won with a card missing");
     printf("ok   %s: deal and moves\n", name);
