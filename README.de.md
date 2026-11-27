@@ -91,7 +91,7 @@ erlaubt. Kommentare beginnen mit `;`. Beispiele in `Rules/`.
 | `Build` | `None`, `Down`, `Up`, `UpDown`, `Any` |
 | `Suit` | `Any`, `Same`, `Alternate`, `Different` |
 | `Base` | Karte für einen leeren Stapel: `Any`, `None`, `A` … `K` |
-| `Move` | `None`, `Top`, `Sequence`, `Any` |
+| `Move` | `None`, `Top`, `Sequence`, `Any`, `Limited` (Folge, so lang es freie Zellen und leere Stapel erlauben, FreeCell) |
 | `Max`, `AutoFlip` | höchste Kartenzahl; oberste verdeckte Karte aufdecken (`yes`/`no`) |
 | `Draw`, `Redeals` | Talon: Karten je Klick; wie oft der Abwurf zurück darf (`unlimited`) |
 

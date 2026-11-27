@@ -295,6 +295,35 @@ static void test_cells(const char *name, const struct Rules *r)
             g.p[i].n = 1;
         }
     CHECK(!game_cell_move(&g, &h), "no cell move with full cells");
+    if (r->piles[r->npiles - 1].move == MOVE_LIMITED) {
+        /* tableau 0: nine of spades, eight of hearts, seven of clubs; tableau 1: ten of
+         * hearts; the other piles a king each, all cells full */
+        int t = 0, cell[4], nc = 0;
+        for (i = 0; i < r->npiles; i++) {
+            if (r->piles[i].type == PT_CELL) cell[nc++] = i;
+            if (r->piles[i].type == PT_TABLEAU) {
+                if (!t) t = i;
+                g.p[i].c[0] = CARD_MAKE(1, 13) | CARD_UP;
+                g.p[i].n = 1;
+            }
+            if (r->piles[i].type == PT_FOUNDATION) g.p[i].n = 0;
+        }
+        g.p[t].c[0] = CARD_MAKE(3, 9) | CARD_UP;
+        g.p[t].c[1] = CARD_MAKE(2, 8) | CARD_UP;
+        g.p[t].c[2] = CARD_MAKE(0, 7) | CARD_UP;
+        g.p[t].n = 3;
+        g.p[t + 1].c[0] = CARD_MAKE(2, 10) | CARD_UP;
+        CHECK(game_can_drag(&g, t, 2) && !game_can_drag(&g, t, 1), "full cells: one card");
+        g.p[cell[0]].n = g.p[cell[1]].n = 0;
+        CHECK(game_can_drop(&g, t, 0, t + 1), "two free cells: three cards");
+        g.p[cell[1]].n = 1;
+        CHECK(!game_can_drop(&g, t, 0, t + 1), "one free cell: not three");
+        g.p[cell[0]].n = 1;
+        g.p[t + 2].n = 0;                       /* an empty pile, no free cell */
+        CHECK(game_can_drag(&g, t, 1) && !game_can_drag(&g, t, 0), "empty pile: two cards");
+        CHECK(!game_can_drop(&g, t, 1, t + 2) && game_can_drop(&g, t, 2, t + 2), "into the empty pile: one card");
+        CHECK(game_move(&g, t, 2, t + 2) && g.p[t].n == 2, "move");
+    }
     printf("ok   %s: free cells\n", name);
     game_free(&g);
 }

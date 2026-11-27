@@ -90,7 +90,7 @@ Comments start with `;`. See `Rules/` for examples.
 | `Build` | `None`, `Down`, `Up`, `UpDown`, `Any` |
 | `Suit` | `Any`, `Same`, `Alternate`, `Different` |
 | `Base` | card for an empty pile: `Any`, `None`, `A` … `K` |
-| `Move` | `None`, `Top`, `Sequence`, `Any` |
+| `Move` | `None`, `Top`, `Sequence`, `Any`, `Limited` (a sequence as long as free cells and empty piles allow, FreeCell) |
 | `Max`, `AutoFlip` | most cards; turn up a face-down top card (`yes`/`no`) |
 | `Draw`, `Redeals` | stock: cards per click; how often the waste may go back (`unlimited`) |
 

@@ -351,7 +351,7 @@ static int pile_key(struct Section *s, const char *key, const char *v)
     static const char *const fans[] = { "None", "Down", "Right", NULL };
     static const char *const builds[] = { "None", "Down", "Up", "UpDown", "Any", NULL };
     static const char *const suits[] = { "Any", "Same", "Alternate", "Different", NULL };
-    static const char *const moves[] = { "None", "Top", "Sequence", "Any", NULL };
+    static const char *const moves[] = { "None", "Top", "Sequence", "Any", "Limited", NULL };
     int n, x, y;
     const char *t = v;
 

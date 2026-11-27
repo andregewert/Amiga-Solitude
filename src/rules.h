@@ -94,7 +94,9 @@ enum MoveRule {
     MOVE_NONE,          /**< none */
     MOVE_TOP,           /**< only the top card */
     MOVE_SEQUENCE,      /**< a face-up sequence built by the pile's own rules */
-    MOVE_ANY            /**< any face-up card with all cards on it */
+    MOVE_ANY,           /**< any face-up card with all cards on it */
+    MOVE_LIMITED        /**< a sequence as MOVE_SEQUENCE, as long as the free cells and
+                             empty piles could take it card by card (FreeCell) */
 };
 
 /** Base rank of an empty pile: any card. */

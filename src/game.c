@@ -275,6 +275,30 @@ int game_playable(const struct Game *g, int pile)
     return 1;
 }
 
+/**
+ * @brief Longest sequence that may move at once by the rule Limited.
+ *
+ * Moving card by card through the free cells and the empty piles allows
+ * (free cells + 1) * 2^(empty piles) cards; an empty target pile does
+ * not count as a helper.
+ *
+ * @param g The game.
+ * @param src The pile the cards come from (not counted when empty).
+ * @param dst The target, -1 for any (the best case).
+ * @return The number of cards.
+ */
+static int limited_max(const struct Game *g, int src, int dst)
+{
+    int i, cells = 0, empty = 0;
+    for (i = 0; i < g->r->npiles; i++) {
+        if (g->p[i].n || i == src || i == dst) continue;
+        if (g->r->piles[i].type == PT_CELL) cells++;
+        else if (g->r->piles[i].type == PT_TABLEAU) empty++;
+    }
+    if (empty > 10) empty = 10;
+    return (cells + 1) << empty;
+}
+
 int game_can_drag(const struct Game *g, int pile, int index)
 {
     const struct PileRule *pr = &g->r->piles[pile];
@@ -292,9 +316,10 @@ int game_can_drag(const struct Game *g, int pile, int index)
     case MOVE_TOP:
         return index == p->n - 1;
     case MOVE_SEQUENCE:
+    case MOVE_LIMITED:
         for (i = index; i < p->n - 1; i++)
             if (!(p->c[i + 1] & CARD_UP) || !fits(pr, p->c[i], p->c[i + 1])) return 0;
-        return 1;
+        return pr->move == MOVE_SEQUENCE || p->n - index <= limited_max(g, pile, -1);
     case MOVE_ANY:
         return 1;
     }
@@ -331,6 +356,7 @@ int game_can_drop(const struct Game *g, int src, int index, int dst)
     case ENG_GAPS:
         return gap_fits(g, dst, card);
     }
+    if (g->r->piles[src].move == MOVE_LIMITED && g->p[src].n - index > limited_max(g, src, dst)) return 0;
     return accepts(g, dst, card, g->p[src].n - index);
 }
 
