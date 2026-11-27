@@ -30,7 +30,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `rules/*.rules` | die Spielvarianten; `make` kopiert sie nach `bin/Rules/` |
 | `cards/*.iff` | Kartensätze, **erzeugt** von `tools/mkcards.py` (`make cards`), eingecheckt; `make` kopiert sie nach `bin/Cards/` |
 | `tools/importcards.py` | baut `cards/Classic.iff` (80 × 116) aus Byron Knolls gemeinfreien SVGs (`make classic`: Download nach `build/knoll/`, rsvg-convert, Pillow); Rahmen, Rückseite und Marker aus `mkcards.py` |
-| `tools/mkicon.py` | vorläufiges Programm-Icon (Motiv `tiles` des Devkits) |
+| `tools/mkicon.py` | Programm-Icon, nur klassisch (4 Farben, Motiv `cards`: drei aufgefächerte Karten), `--preview` schreibt ein PNG |
 | `test/hosttest.c` | Host-Test (ASan/UBSan) von rules/game/layout: Geben, Einzelfälle, 200 Zufallsspiele je Variante mit Undo-Prüfung |
 
 ## Regeln
