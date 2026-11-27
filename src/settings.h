@@ -23,12 +23,16 @@
 /** Default colour of the table. */
 #define DEFAULT_TABLE 0x006a2a
 
+/** Default colour of the selection frame (a bright blue). */
+#define DEFAULT_SELECT 0x0090ff
+
 /** The settings. */
 struct Settings {
     char game[NAMELEN];     /**< GAME: rule file without ".rules" */
     char cards[PATHLEN];    /**< CARDS: card set in Cards/ without extension, or a path; empty: chosen by the screen */
     char pubscreen[NAMELEN];/**< PUBSCREEN: public screen, empty: the default one */
     ULONG table;            /**< TABLECOLOR: colour of the table, 0xRRGGBB */
+    ULONG select;           /**< SELECTCOLOR: colour of the selection frame, 0xRRGGBB */
     WORD left;              /**< LEFT: window position, -1: centred */
     WORD top;               /**< TOP: window position, -1: centred */
     WORD width;             /**< WIDTH: table width (inner window size), 0: preferred */

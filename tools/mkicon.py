@@ -22,6 +22,7 @@ TOOLTYPES = (
     "(GAME=Klondike)",
     "(CARDS=HiRes)",
     "(TABLECOLOR=006A2A)",
+    "(SELECTCOLOR=0090FF)",
     "(PUBSCREEN=Workbench)",
     "(WIDTH=480)",
     "(HEIGHT=360)",

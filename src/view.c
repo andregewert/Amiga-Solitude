@@ -68,13 +68,11 @@ LONG view_obtain_colour(struct Screen *scr, ULONG rgb, BOOL *own)
     return *own ? pen : 0;
 }
 
-void view_pens(struct GameView *v, struct Screen *scr, ULONG table)
+void view_pens(struct GameView *v, struct Screen *scr, ULONG table, ULONG select)
 {
-    struct ColorMap *cm = scr->ViewPort.ColorMap;
     v->scr = scr;
     v->tablepen = view_obtain_colour(scr, table, &v->own_table);
-    v->selpen = ObtainBestPen(cm, c32(255), c32(204), c32(0), OBP_Precision, PRECISION_GUI, TAG_END);
-    v->own_sel = v->selpen != -1;
+    v->selpen = view_obtain_colour(scr, select, &v->own_sel);
     if (!v->own_sel) v->selpen = 2;
 }
 

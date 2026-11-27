@@ -1,6 +1,7 @@
 /**
  * @file colorwin.c
- * @brief The window "Table colour": three sliders and a preview (GadTools).
+ * @brief The colour window (table and selection frame): three sliders and
+ *        a preview (GadTools).
  *
  * Sliders instead of colorwheel.gadget: the wheel needs many free pens and
  * looks poor on screens with 8 to 64 colours, sliders work everywhere. The
@@ -170,7 +171,7 @@ static void service_game(struct GameView *v)
     }
 }
 
-BOOL colorwin_run(struct GameView *v, APTR visual, ULONG *rgb, ULONG defrgb)
+BOOL colorwin_run(struct GameView *v, APTR visual, CONST_STRPTR title, ULONG *rgb, ULONG defrgb)
 {
     struct ColorWin cw;
     struct Screen *scr = v->scr;
@@ -196,7 +197,7 @@ BOOL colorwin_run(struct GameView *v, APTR visual, ULONG *rgb, ULONG defrgb)
                             WA_Top, top,
                             WA_InnerWidth, w,
                             WA_InnerHeight, h,
-                            WA_Title, (ULONG)S(MSG_COLOUR_TITLE),
+                            WA_Title, (ULONG)title,
                             WA_Gadgets, (ULONG)cw.glist,
                             WA_DragBar, TRUE,
                             WA_DepthGadget, TRUE,

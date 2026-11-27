@@ -27,14 +27,15 @@
 #include "solitude.h"
 
 /** Our keys, also used to recognise our tool types when writing. */
-static const char *const keys[] = { "GAME", "CARDS", "PUBSCREEN", "TABLECOLOR", "LEFT", "TOP",
-                                     "WIDTH", "HEIGHT", "OPTIONS", NULL };
+static const char *const keys[] = { "GAME", "CARDS", "PUBSCREEN", "TABLECOLOR", "SELECTCOLOR",
+                                     "LEFT", "TOP", "WIDTH", "HEIGHT", "OPTIONS", NULL };
 
 void settings_default(struct Settings *s)
 {
     memset(s, 0, sizeof(*s));
     strcpy(s->game, "Klondike");
     s->table = DEFAULT_TABLE;
+    s->select = DEFAULT_SELECT;
     s->left = s->top = -1;
 }
 
@@ -120,6 +121,7 @@ BOOL settings_load(struct Settings *s, CONST_STRPTR icon)
         if ((v = FindToolType(tt, (STRPTR)"CARDS"))) copy_str(s->cards, sizeof(s->cards), v);
         if ((v = FindToolType(tt, (STRPTR)"PUBSCREEN"))) copy_str(s->pubscreen, sizeof(s->pubscreen), v);
         if ((v = FindToolType(tt, (STRPTR)"TABLECOLOR"))) parse_colour(v, &s->table);
+        if ((v = FindToolType(tt, (STRPTR)"SELECTCOLOR"))) parse_colour(v, &s->select);
         if ((v = FindToolType(tt, (STRPTR)"LEFT")) && StrToLong(v, &n) > 0 && n >= 0) s->left = n;
         if ((v = FindToolType(tt, (STRPTR)"TOP")) && StrToLong(v, &n) > 0 && n >= 0) s->top = n;
         if ((v = FindToolType(tt, (STRPTR)"WIDTH")) && StrToLong(v, &n) > 0 && n > 0 && n < 0x7fff) s->width = n;
@@ -161,7 +163,7 @@ static void entry(char *buf, const char *key, const char *value)
 
 BOOL settings_save(const struct Settings *s, CONST_STRPTR icon)
 {
-    enum { ENTRY = PATHLEN + 16, OWN = 8 };
+    enum { ENTRY = PATHLEN + 16, OWN = 9 };
     struct DiskObject *dob;
     STRPTR *old, *tt;
     char *mine, *opt;
@@ -190,6 +192,8 @@ BOOL settings_save(const struct Settings *s, CONST_STRPTR icon)
     for (i = 0; i < 6; i++) colour[i] = hex[(s->table >> (20 - 4 * i)) & 15];
     colour[6] = 0;
     entry(mine + k * ENTRY, "TABLECOLOR", colour), tt[k] = (STRPTR)(mine + k * ENTRY), k++;
+    for (i = 0; i < 6; i++) colour[i] = hex[(s->select >> (20 - 4 * i)) & 15];
+    entry(mine + k * ENTRY, "SELECTCOLOR", colour), tt[k] = (STRPTR)(mine + k * ENTRY), k++;
     if (s->left >= 0) {
         args[0] = s->left;
         str_format(num, sizeof(num), "%ld", args);

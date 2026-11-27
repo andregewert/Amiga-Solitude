@@ -68,7 +68,7 @@ struct Entry {
 /** Menu commands (user data of the menu items). */
 enum {
     CMD_NEW = 1, CMD_RESTART, CMD_UNDO, CMD_SAVE, CMD_ABOUT, CMD_QUIT,
-    CMD_TABLECOLOUR, CMD_LOADCARDS, CMD_HINT,
+    CMD_TABLECOLOUR, CMD_LOADCARDS, CMD_HINT, CMD_SELCOLOUR,
     CMD_GAME = 0x100,       /**< + index of the game */
     CMD_CARDS = 0x200,      /**< + index of the card set */
     CMD_OPTION = 0x300      /**< + 16 * option + choice */
@@ -486,6 +486,7 @@ static BOOL make_menu(void)
     ITEM(NM_ITEM, S(MSG_MENU_HINT), "H", 0, 0, CMD_HINT);
     ITEM(NM_ITEM, NM_BARLABEL, NULL, 0, 0, 0);
     ITEM(NM_ITEM, S(MSG_MENU_TABLECOLOUR), "T", 0, 0, CMD_TABLECOLOUR);
+    ITEM(NM_ITEM, S(MSG_MENU_SELCOLOUR), NULL, 0, 0, CMD_SELCOLOUR);
     ITEM(NM_ITEM, S(MSG_MENU_SAVESETTINGS), "S", 0, 0, CMD_SAVE);
     ITEM(NM_ITEM, NM_BARLABEL, NULL, 0, 0, 0);
     ITEM(NM_ITEM, S(MSG_MENU_ABOUT), "?", 0, 0, CMD_ABOUT);
@@ -735,7 +736,7 @@ static void choose_colour(void)
     LONG oldpen = view.tablepen;
     BOOL oldown = view.own_table;
 
-    if (!colorwin_run(&view, visual, &rgb, DEFAULT_TABLE) || rgb == set.table) return;
+    if (!colorwin_run(&view, visual, S(MSG_COLOUR_TITLE), &rgb, DEFAULT_TABLE) || rgb == set.table) return;
     view.tablepen = view_obtain_colour(screen, rgb, &view.own_table);
     if (!load_cards(cardpath, &cs)) {
         if (view.own_table) ReleasePen(screen->ViewPort.ColorMap, view.tablepen);
@@ -748,6 +749,26 @@ static void choose_colour(void)
     if (oldown) ReleasePen(screen->ViewPort.ColorMap, oldpen);
     set.table = rgb;
     view.cs = &cards;
+    view_redraw(&view);
+}
+
+/**
+ * @brief Let the user choose the colour of the selection frame.
+ */
+static void choose_select_colour(void)
+{
+    ULONG rgb = set.select;
+    LONG pen;
+    BOOL own;
+
+    if (!colorwin_run(&view, visual, S(MSG_SELCOLOUR_TITLE), &rgb, DEFAULT_SELECT) || rgb == set.select)
+        return;
+    pen = view_obtain_colour(screen, rgb, &own);
+    if (!own) return;
+    if (view.own_sel) ReleasePen(screen->ViewPort.ColorMap, view.selpen);
+    view.selpen = pen;
+    view.own_sel = TRUE;
+    set.select = rgb;
     view_redraw(&view);
 }
 
@@ -810,6 +831,9 @@ static BOOL command(ULONG cmd)
         break;
     case CMD_HINT:
         hint();
+        break;
+    case CMD_SELCOLOUR:
+        choose_select_colour();
         break;
     case CMD_TABLECOLOUR:
         choose_colour();
@@ -909,7 +933,7 @@ static BOOL start(void)
         message(MSG_ERR_CARDS, (ULONG)"PROGDIR:Cards", 0);
         return FALSE;
     }
-    view_pens(&view, screen, set.table);
+    view_pens(&view, screen, set.table, set.select);
 
     /* the card set: the tool type (a name in Cards/ or a path), else by the screen */
     curset = -1;

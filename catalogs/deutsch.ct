@@ -183,3 +183,11 @@ Keine sinnvollen Züge mehr.\n\nZüge zurücknehmen oder neues Spiel beginnen.
 MSG_LOST_GADGETS
 Neues Spiel|Rückgängig|Schließen
 ; New game|Undo|Close
+;
+MSG_MENU_SELCOLOUR
+Rahmenfarbe...
+; Selection colour...
+;
+MSG_SELCOLOUR_TITLE
+Rahmenfarbe
+; Selection colour

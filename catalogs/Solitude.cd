@@ -149,3 +149,10 @@ No more useful moves.\n\nTake moves back or start a new game.
 ;
 MSG_LOST_GADGETS (//)
 New game|Undo|Close
+;
+; colour of the selection frame (menu "Project", window like "Table colour")
+MSG_MENU_SELCOLOUR (//)
+Selection colour...
+;
+MSG_SELCOLOUR_TITLE (//)
+Selection colour

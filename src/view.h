@@ -88,13 +88,14 @@ BOOL view_open(struct GameView *v, struct Screen *scr, struct Game *g, struct Ca
 void view_close(struct GameView *v);
 
 /**
- * @brief Obtain the table pen before the window is open (also needed
- *        to load a card set).
+ * @brief Obtain the pens of the table and the selection frame before the
+ *        window is open (the table pen is also needed to load a card set).
  * @param v The view.
  * @param scr The screen.
- * @param table Colour, 0xRRGGBB.
+ * @param table Colour of the table, 0xRRGGBB.
+ * @param select Colour of the selection frame, 0xRRGGBB.
  */
-void view_pens(struct GameView *v, struct Screen *scr, ULONG table);
+void view_pens(struct GameView *v, struct Screen *scr, ULONG table, ULONG select);
 
 /**
  * @brief Obtain a pen for a colour: exact if a pen is free, else the nearest.

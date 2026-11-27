@@ -40,13 +40,14 @@ Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
 | `GAME=<name>` | game at start (file in `Rules/` without `.rules`), default `Klondike` |
 | `CARDS=<name>` | card set (file in `Cards/` without extension, or a full path); chosen by the screen if not set (`Large` from 1200×900, `Classic` from 1440×1000) |
 | `TABLECOLOR=RRGGBB` | colour of the table (also `#RRGGBB`, `$RRGGBB` or three digits `RGB`), default `006A2A` |
+| `SELECTCOLOR=RRGGBB` | colour of the frame around the selected card (written like `TABLECOLOR`), default `0090FF` |
 | `PUBSCREEN=<name>` | public screen, default the default one |
 | `LEFT=`, `TOP=` | window position |
 | `WIDTH=`, `HEIGHT=` | size of the table (inside of the window), within the limits of the game |
 | `OPTIONS.<game>=` | choices of the game options, e.g. `OPTIONS.Klondike=2,1,1` (counted from 1, in the order of the menu) |
 
-*Project → Table colour…* picks the colour with sliders, *Cards → Load card set…* a card
-set also outside `Cards/`. *Project → Save settings* writes game, card set, table colour, game options, window position and size into the icon.
+*Project → Table colour…* and *Project → Selection colour…* pick the colours of the table and the selection frame with sliders, *Cards → Load card set…* a card
+set also outside `Cards/`. *Project → Save settings* writes game, card set, table and selection colour, game options, window position and size into the icon.
 From the Shell: `Solitude [GAME] [CARDS=<name>] [PUBSCREEN=<name>]`.
 
 ## Rule files

@@ -47,7 +47,9 @@
 #define MSG_STATUS_NOMOVES           42
 #define MSG_LOST                     43
 #define MSG_LOST_GADGETS             44
-#define MSG_COUNT                    45
+#define MSG_MENU_SELCOLOUR           45
+#define MSG_SELCOLOUR_TITLE          46
+#define MSG_COUNT                    47
 
 /* the built-in (English) strings, defined where SOLITUDE_STRINGS is set */
 #ifdef SOLITUDE_STRINGS
@@ -97,6 +99,8 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "No more moves",
     "No more useful moves.\n\nTake moves back or start a new game.",
     "New game|Undo|Close",
+    "Selection colour...",
+    "Selection colour",
 };
 #endif
 
