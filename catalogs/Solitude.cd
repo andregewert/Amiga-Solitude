@@ -193,3 +193,6 @@ Number (1-999999)
 ;
 MSG_STATUS_GAME (//)
 %s #%ld
+;
+MSG_MENU_REDO (//)
+Redo

@@ -8,7 +8,7 @@
  * asks it what may be dragged where and calls game_move().
  *
  * A won game is over: game_can_drag(), game_can_drop(), game_move(),
- * game_click(), game_dblclick(), game_autoplay() and game_undo() refuse
+ * game_click(), game_dblclick(), game_autoplay(), game_undo() and game_redo() refuse
  * everything, and
  * game_hint() and game_cell_move() find nothing, until the next deal.
  *
@@ -79,12 +79,15 @@ struct Game {
     struct Snapshot *undo;          /**< undo history (malloc) */
     int nundo;                      /**< used entries */
     int maxundo;                    /**< allocated entries */
+    struct Snapshot *redo;          /**< steps taken back that may be redone (malloc) */
+    int nredo;                      /**< used entries */
+    int maxredo;                    /**< allocated entries */
 };
 
 /**
  * @brief Start a game: shuffle with the seed and deal.
  *
- * Clears the undo history. The same seed gives the same deal.
+ * Clears the undo and redo history. The same seed gives the same deal.
  *
  * @param g The game (its undo history may be set or NULL, from game_init()).
  * @param r The variant; must stay valid while the game uses it.
@@ -99,7 +102,7 @@ void game_deal(struct Game *g, const struct Rules *r, unsigned long seed);
 void game_init(struct Game *g);
 
 /**
- * @brief Free the undo history.
+ * @brief Free the undo and redo history.
  * @param g The game.
  */
 void game_free(struct Game *g);
@@ -133,7 +136,6 @@ int game_can_drop(const struct Game *g, int src, int index, int dst);
  * Saves an undo step, moves the cards (Pairs: both cards to the discard
  * pile) and turns up uncovered cards where the rules say so. Complete
  * runs go to "Runs" foundations in the same step.
-
  *
  * @param g The game.
  * @param src The pile the cards come from.
@@ -149,7 +151,6 @@ int game_move(struct Game *g, int src, int index, int dst);
  * Stock: deal to the waste or turn the waste over (Gaps: reshuffle);
  * without a waste deal one card to every tableau pile (Spider), unless
  * the stock's DealToEmpty forbids it while a tableau pile is empty.
-
  * Gaps with AutoFill: a click on a gap fills it with the fitting card, a
  * click on a card moves it into the gap it fits (without AutoFill the
  * view selects the card and a click on a gap moves it there).
@@ -211,11 +212,31 @@ int game_playable(const struct Game *g, int pile);
  * @brief Take back the last move.
  *
  * Restores the score of that time and adds the Undo points of the rules.
+ * The state before goes to the redo history.
  *
  * @param g The game.
  * @return Non-zero if there was one.
  */
 int game_undo(struct Game *g);
+
+/**
+ * @brief Make a move taken back with game_undo() again.
+ *
+ * Restores the state before that undo, with its moves, but keeps the
+ * Undo points: undo and redo together cost what the undo did. Any new
+ * move (or click that changes the game) clears the redo history.
+ *
+ * @param g The game.
+ * @return Non-zero if there was one.
+ */
+int game_redo(struct Game *g);
+
+/**
+ * @brief Is there a move to redo?
+ * @param g The game.
+ * @return Non-zero if game_redo() would do something.
+ */
+int game_can_redo(const struct Game *g);
 
 /**
  * @brief Find a useful move.

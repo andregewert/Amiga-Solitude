@@ -187,9 +187,19 @@ static void random_games(const char *name, const struct Rules *r)
             CHECK(!game_undo(&g) && game_hint(&g, &h) == HINT_NONE && !random_action(&g), "moves after the win");
             continue;
         }
-        while (game_undo(&g)) moves--;
-        CHECK(moves == 0 || g.nundo == 0, "undo steps");
-        CHECK(same_piles(&g, &start) && g.moves == 0 && g.redeals == 0, "undo does not restore the deal");
+        {
+            /* back to the deal and all the way forward again */
+            struct Game end = g;            /* shares the histories: only compared */
+            int undone = 0;
+            while (game_undo(&g)) moves--, undone++;
+            CHECK(moves == 0 || g.nundo == 0, "undo steps");
+            CHECK(same_piles(&g, &start) && g.moves == 0 && g.redeals == 0, "undo does not restore the deal");
+            CHECK(g.nredo == undone || undone > 500, "a redo step for every undo");
+            while (game_redo(&g)) undone--;
+            CHECK(undone == 0 && same_piles(&g, &end) && g.moves == end.moves && g.redeals == end.redeals,
+                  "redo does not restore the end");
+            while (game_undo(&g)) ;
+        }
     }
     printf("ok   %s: 200 random games (%d won)\n", name, won);
     game_free(&g);
@@ -511,6 +521,11 @@ static void test_spider(const char *name, const struct Rules *r)
 
     CHECK(!game_won(&g), "not won yet");
     CHECK(game_undo(&g) && g.p[0].n == 0 && g.p[t].n == 13 && g.p[t + 1].n == 1, "one undo takes back both");
+    CHECK(g.score == score - 1 && game_can_redo(&g), "points after the undo");
+    CHECK(game_redo(&g) && g.p[0].n == 13 && g.p[t].n == 1 && g.score == score - 1 + 100 - 1,
+          "redo: the run again, the undo still costs");
+    CHECK(!game_can_redo(&g) && game_undo(&g) && game_can_redo(&g), "undo again");
+    CHECK(game_move(&g, t + 1, 0, t) && !game_can_redo(&g), "a new move ends the redo");
     printf("ok   %s: deal, runs and stock\n", name);
     game_free(&g);
 }

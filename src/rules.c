@@ -705,7 +705,6 @@ int rules_parse(const char *text, long len, struct Rules *r, int *errline, const
     memset(r, 0, sizeof(*r));
     r->decks = 1;
     r->suits = 4;
-
     r->sum = 13;
     r->first = 2;
     r->win = WIN_FOUNDATIONS;

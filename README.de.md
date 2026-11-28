@@ -10,7 +10,7 @@ Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
   Bildschirms angepasst; vier Sätze liegen bei (HiRes für quadratische Pixel, LoRes für 640×256, Large und Classic für große RTG-Bildschirme)
 - Fenster in der Größe veränderbar: mehr Platz heißt breitere Abstände und längere Fächer,
   die Karten werden nicht skaliert
-- Ziehen und Ablegen mit Markierung des Ziels, Klick-Klick, Doppelklick legt auf die Ablage, Rückgängig über bis zu 500 Züge
+- Ziehen und Ablegen mit Markierung des Ziels, Klick-Klick, Doppelklick legt auf die Ablage, Rückgängig und Wiederholen über bis zu 500 Züge
 - Hinweis auf einen sinnvollen Zug; Meldung, wenn keiner mehr möglich ist
 - Karten, die anderswo nicht mehr gebraucht werden, wandern von selbst auf die Ablage (*Projekt → Automatisch ablegen*)
 - Ein gewonnenes Spiel endet mit Karten, die über den Tisch springen (*Projekt → Gewinnanimation*, ein Klick bricht ab)
@@ -36,6 +36,7 @@ Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 | Klick auf den Talon | Karten aufdecken bzw. den Abwurf zurücklegen (Gaps: neu mischen) |
 | Gaps | Karte ziehen oder anklicken und dann die Lücke anklicken |
 | Amiga+Z | Rückgängig |
+| Amiga+Y | zurückgenommenen Zug wiederholen (bis zum nächsten Zug) |
 | Amiga+H | Hinweis: markiert einen sinnvollen Zug (ein Klick auf den markierten Stapel führt ihn aus) oder den Talon |
 
 ## Tooltypes
@@ -78,7 +79,7 @@ erlaubt. Kommentare beginnen mit `;`. Beispiele in `Rules/`.
 | `[Score]` | Werte |
 |---|---|
 | `Von>Nach` | Punkte für einen Zug zwischen Stapeltypen (Abschnittsnamen), z. B. `Waste>Tableau = 5`, `Grid>Grid = -1`; `*` für jeden Typ, spätere Zeilen gewinnen; Pairs: je Karte |
-| `Start`, `Flip`, `Redeal`, `Undo`, `Win` | Punkte beim Geben, für das Aufdecken einer Karte, das Zurücklegen des Abwurfs (oder Neumischen), ein Rückgängig, den Gewinn |
+| `Start`, `Flip`, `Redeal`, `Undo`, `Win` | Punkte beim Geben, für das Aufdecken einer Karte, das Zurücklegen des Abwurfs (oder Neumischen), ein Rückgängig (Wiederholen erstattet sie nicht), den Gewinn |
 | `Min` | niedrigster Punktestand (`none`: keine Grenze) |
 | `Enabled` | `no` schaltet die Punkte ab (für eine Option) |
 

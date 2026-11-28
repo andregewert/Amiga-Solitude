@@ -71,7 +71,7 @@ struct Entry {
 enum {
     CMD_NEW = 1, CMD_RESTART, CMD_UNDO, CMD_SAVE, CMD_ABOUT, CMD_QUIT,
     CMD_TABLECOLOUR, CMD_LOADCARDS, CMD_HINT, CMD_SELCOLOUR, CMD_AUTOPLAY, CMD_STATS, CMD_ANIMATION,
-    CMD_NUMBER,
+    CMD_NUMBER, CMD_REDO,
     CMD_GAME = 0x100,       /**< + index of the game */
     CMD_CARDS = 0x200,      /**< + index of the card set */
     CMD_OPTION = 0x300      /**< + 16 * option + choice */
@@ -532,7 +532,7 @@ static void check_item(int menunum, int count, int checked)
  */
 static BOOL make_menu(void)
 {
-    static struct NewMenu nm[26 + 2 * MAXENTRIES + MAXOPTIONS * (1 + MAXCHOICES)];
+    static struct NewMenu nm[27 + 2 * MAXENTRIES + MAXOPTIONS * (1 + MAXCHOICES)];
     int k = 0, i, j;
 
     ITEM(NM_TITLE, S(MSG_MENU_PROJECT), NULL, 0, 0, 0);
@@ -540,6 +540,7 @@ static BOOL make_menu(void)
     ITEM(NM_ITEM, S(MSG_MENU_RESTART), "R", 0, 0, CMD_RESTART);
     ITEM(NM_ITEM, S(MSG_MENU_NUMBER), "G", 0, 0, CMD_NUMBER);
     ITEM(NM_ITEM, S(MSG_MENU_UNDO), "Z", 0, 0, CMD_UNDO);
+    ITEM(NM_ITEM, S(MSG_MENU_REDO), "Y", 0, 0, CMD_REDO);
     ITEM(NM_ITEM, S(MSG_MENU_HINT), "H", 0, 0, CMD_HINT);
     ITEM(NM_ITEM, S(MSG_MENU_AUTOPLAY), NULL, CHECKIT | MENUTOGGLE | (set.autoplay ? CHECKED : 0), 0, CMD_AUTOPLAY);
     ITEM(NM_ITEM, S(MSG_MENU_ANIMATION), NULL, CHECKIT | MENUTOGGLE | (set.animate ? CHECKED : 0), 0, CMD_ANIMATION);
@@ -833,7 +834,6 @@ static void choose_select_colour(void)
     if (view.own_sel) ReleasePen(screen->ViewPort.ColorMap, view.selpen);
     view.selpen = own ? pen : 2;    /* as view_pens(): the white of the Workbench */
     view.own_sel = own;
-
     set.select = rgb;
     view_redraw(&view);
 }
@@ -976,6 +976,13 @@ static BOOL command(ULONG cmd)
 
     case CMD_UNDO:
         undo();
+        break;
+    case CMD_REDO:
+        if (game_redo(&game)) {
+            view_reset(&view);
+            view_redraw(&view);
+            after_move();
+        }
         break;
     case CMD_HINT:
         hint();

@@ -98,6 +98,9 @@ void game_free(struct Game *g)
     free(g->undo);
     g->undo = NULL;
     g->nundo = g->maxundo = 0;
+    free(g->redo);
+    g->redo = NULL;
+    g->nredo = g->maxredo = 0;
 }
 
 /*****************************************************************************/
@@ -119,28 +122,36 @@ static void add_score(struct Game *g, long n)
 /* undo                                                                      */
 
 /**
- * @brief Save the current state as an undo step.
+ * @brief Push the current state onto a history (undo or redo).
+ *
+ * A full history drops its oldest step; if memory runs out, the step is
+ * not kept.
+ *
  * @param g The game.
+ * @param[in,out] h The history (malloc, may be NULL).
+ * @param[in,out] n Its used entries.
+ * @param[in,out] max Its allocated entries.
+ * @return The new step, or NULL.
  */
-static void save(struct Game *g)
+static struct Snapshot *push(struct Game *g, struct Snapshot **h, int *n, int *max)
 {
     struct Snapshot *s;
     int i, k = 0;
 
-    if (g->nundo == g->maxundo) {
-        if (g->maxundo >= MAXUNDO) {
-            memmove(g->undo, g->undo + 1, (g->nundo - 1) * sizeof(*g->undo));
-            g->nundo--;
+    if (*n == *max) {
+        if (*max >= MAXUNDO) {
+            memmove(*h, *h + 1, (*n - 1) * sizeof(**h));
+            (*n)--;
         } else {
-            int m = g->maxundo ? g->maxundo * 2 : 32;
+            int m = *max ? *max * 2 : 32;
             struct Snapshot *u;
             if (m > MAXUNDO) m = MAXUNDO;
-            if (!(u = realloc(g->undo, m * sizeof(*u)))) return;    /* no undo then */
-            g->undo = u;
-            g->maxundo = m;
+            if (!(u = realloc(*h, m * sizeof(*u)))) return NULL;
+            *h = u;
+            *max = m;
         }
     }
-    s = &g->undo[g->nundo++];
+    s = &(*h)[(*n)++];
     for (i = 0; i < g->r->npiles; i++) {
         s->len[i] = (unsigned char)g->p[i].n;
         memcpy(s->cards + k, g->p[i].c, g->p[i].n);
@@ -150,15 +161,17 @@ static void save(struct Game *g)
     s->moves = g->moves;
     s->score = g->score;
     s->rng = g->rng;
+    return s;
 }
 
-int game_undo(struct Game *g)
+/**
+ * @brief Make a saved state the current one.
+ * @param g The game.
+ * @param s The step.
+ */
+static void restore(struct Game *g, const struct Snapshot *s)
 {
-    struct Snapshot *s;
     int i, k = 0;
-
-    if (!g->nundo || game_won(g)) return 0;
-    s = &g->undo[--g->nundo];
     for (i = 0; i < g->r->npiles; i++) {
         g->p[i].n = s->len[i];
         memcpy(g->p[i].c, s->cards + k, s->len[i]);
@@ -168,8 +181,45 @@ int game_undo(struct Game *g)
     g->moves = s->moves;
     g->score = s->score;
     g->rng = s->rng;
+}
+
+/**
+ * @brief Save the current state as an undo step before a move; a new
+ *        move ends what could be redone.
+ * @param g The game.
+ */
+static void save(struct Game *g)
+{
+    push(g, &g->undo, &g->nundo, &g->maxundo);
+    g->nredo = 0;
+}
+
+int game_undo(struct Game *g)
+{
+    struct Snapshot *r;
+    long before;
+
+    if (!g->nundo || game_won(g)) return 0;
+    r = push(g, &g->redo, &g->nredo, &g->maxredo);
+    restore(g, &g->undo[--g->nundo]);
+    before = g->score;
     add_score(g, g->r->score.undo);
+    /* the points of the undo stay when the move is redone */
+    if (r) r->score += g->score - before;
     return 1;
+}
+
+int game_redo(struct Game *g)
+{
+    if (!g->nredo || game_won(g)) return 0;
+    push(g, &g->undo, &g->nundo, &g->maxundo);
+    restore(g, &g->redo[--g->nredo]);
+    return 1;
+}
+
+int game_can_redo(const struct Game *g)
+{
+    return g->nredo > 0 && !game_won(g);
 }
 
 /*****************************************************************************/
@@ -189,7 +239,7 @@ void game_deal(struct Game *g, const struct Rules *r, unsigned long seed)
     g->redeals = g->moves = 0;
     g->score = 0;
     add_score(g, r->score.start);
-    g->nundo = 0;
+    g->nundo = g->nredo = 0;
     memset(g->p, 0, sizeof(g->p));
 
     for (k = 0; k < r->decks; k++)
@@ -336,7 +386,6 @@ int game_can_drag(const struct Game *g, int pile, int index)
     int i;
 
     if (index < 0 || index >= p->n || !(p->c[index] & CARD_UP) || pr->runs || game_won(g)) return 0;
-
     switch (g->r->engine) {
     case ENG_PAIRS:
         return index == p->n - 1 && game_playable(g, pile);
@@ -823,7 +872,6 @@ static int useful(const struct Game *g, int src, int index, int dst)
     if (index == 0) return !blocked && g->p[dst].n > 0;     /* empties a pile */
     if (blocked && d->type == PT_TABLEAU && !g->p[dst].n && !fits(s, p->c[index - 1], p->c[index]))
         return 1;
-
     if (!(p->c[index - 1] & CARD_UP) || to_foundation(g, p->c[index - 1])) return 1;
     /* joins a run it is not part of yet (MoveSuit: a card of its suit) */
     return s->movesuit >= 0 && d->type == PT_TABLEAU && g->p[dst].n &&
@@ -876,7 +924,6 @@ static int stock_helps(const struct Game *g)
     if (stock < 0) return 0;
     if (g->r->engine == ENG_GAPS) return game_redeals_left(g) != 0;
     if (first_of(g, PT_WASTE) < 0) return can_deal_tableau(g, stock);
-
     n = stock_cards(g, c);
     for (i = 0; i < n; i++) {
         if (g->r->engine == ENG_PAIRS) {

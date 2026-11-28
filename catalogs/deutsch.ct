@@ -239,3 +239,7 @@ Nummer (1-999999)
 MSG_STATUS_GAME
 %s Nr. %ld
 ; %s #%ld
+;
+MSG_MENU_REDO
+Wiederholen
+; Redo

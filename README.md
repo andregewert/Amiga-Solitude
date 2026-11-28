@@ -9,7 +9,7 @@ Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
 - Card sets are single pictures in `Cards/`, loaded with datatypes and remapped to the
   screen's palette; four sets come along (HiRes for square pixels, LoRes for 640×256, Large and Classic for big RTG screens)
 - Resizable window: more room means wider gaps and longer fans, the cards are not scaled
-- Drag and drop with the target marked, click-click, double click to the foundation, undo of up to 500 moves
+- Drag and drop with the target marked, click-click, double click to the foundation, undo and redo of up to 500 moves
 - Hint for a useful move; a message when none is left
 - Cards that are no longer needed elsewhere go to the foundations by themselves (*Project → Auto-move to foundations*)
 - A won game ends with the cards bouncing off the table (*Project → Win animation*, a click stops it)
@@ -35,6 +35,7 @@ Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
 | Click the stock | turn cards or turn the waste over (Gaps: reshuffle) |
 | Gaps | drag the card, or click it and then the gap |
 | Amiga+Z | undo |
+| Amiga+Y | redo a move taken back (until the next move) |
 | Amiga+H | hint: marks a useful move (a click on the marked pile makes it) or the stock |
 
 ## Tool types
@@ -77,7 +78,7 @@ Comments start with `;`. See `Rules/` for examples.
 | `[Score]` | Values |
 |---|---|
 | `From>To` | points for a move between pile types (section names), e.g. `Waste>Tableau = 5`, `Grid>Grid = -1`; `*` for any type, later lines win; Pairs: per card |
-| `Start`, `Flip`, `Redeal`, `Undo`, `Win` | points at the deal, for turning a card up, turning the waste over (or reshuffling), an undo, the win |
+| `Start`, `Flip`, `Redeal`, `Undo`, `Win` | points at the deal, for turning a card up, turning the waste over (or reshuffling), an undo (a redo keeps them), the win |
 | `Min` | lowest score (`none`: no limit) |
 | `Enabled` | `no` turns the points off (for an option) |
 
