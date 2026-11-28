@@ -13,6 +13,7 @@ Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 - Ziehen und Ablegen mit Markierung des Ziels, Klick-Klick, Doppelklick legt auf die Ablage, Rückgängig und Wiederholen über bis zu 500 Züge
 - Hinweis auf einen sinnvollen Zug; Meldung, wenn keiner mehr möglich ist
 - Karten, die anderswo nicht mehr gebraucht werden, wandern von selbst auf die Ablage (*Projekt → Automatisch ablegen*)
+- Nicht gezogene Karten fliegen an ihren Platz: Doppelklick, Klick-Klick, Hinweis, Talon, automatisches Ablegen, Rückgängig und Wiederholen (*Projekt → Züge animieren*)
 - Ein gewonnenes Spiel endet mit Karten, die über den Tisch springen (*Projekt → Gewinnanimation*, ein Klick bricht ab)
 - Statistik je Spiel und Optionen: gespielt, gewonnen, Siege in Folge, beste Zeit und Punkte (*Projekt → Statistik…*, gespeichert in `ENVARC:Solitude.stats`)
 - Talon und Abwurf deuten an, wie viele Karten sie enthalten
@@ -49,6 +50,7 @@ Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 | `SELECTCOLOR=RRGGBB` | Farbe des Rahmens um die ausgewählte Karte (Schreibweisen wie `TABLECOLOR`), Vorgabe `0090FF` |
 | `AUTOPLAY=YES\|NO` | sichere Karten von selbst auf die Ablage legen, Vorgabe `YES` |
 | `ANIMATION=YES\|NO` | Gewinnanimation, Vorgabe `YES` |
+| `ANIMATEMOVES=YES\|NO` | Züge animieren, Vorgabe `YES` |
 | `PUBSCREEN=<Name>` | öffentlicher Bildschirm, Vorgabe der Standard-Bildschirm |
 | `LEFT=`, `TOP=` | Fensterposition |
 | `WIDTH=`, `HEIGHT=` | Größe der Spielfläche (Fensterinneres), innerhalb der Grenzen des Spiels |

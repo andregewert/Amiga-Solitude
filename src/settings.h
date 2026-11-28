@@ -35,6 +35,7 @@ struct Settings {
     ULONG select;           /**< SELECTCOLOR: colour of the selection frame, 0xRRGGBB */
     BOOL autoplay;          /**< AUTOPLAY: move safe cards to the foundations by themselves (YES/NO) */
     BOOL animate;           /**< ANIMATION: cards bounce off the table when a game is won (YES/NO) */
+    BOOL animmoves;         /**< ANIMATEMOVES: cards fly to their place when not dragged (YES/NO) */
 
     WORD left;              /**< LEFT: window position, -1: centred */
     WORD top;               /**< TOP: window position, -1: centred */

@@ -18,6 +18,11 @@
  * game_click() (stock, Gaps), and else selects the card. A double click
  * goes to game_dblclick() (to the foundation, remove a king).
  *
+ * Moves that are not dragged fly: view_begin_change() keeps a copy of
+ * the piles and the layout, view_end_change() compares them with the
+ * new state, draws "scene" without the cards that arrived somewhere
+ * (hide[]) and moves those cards over it frame by frame in "work".
+ *
  * The win animation (view_celebrate()) draws straight into "work" and
  * leaves "scene" alone, so the trail is gone with the next redraw. It
  * waits for the display (WaitTOF()) after each step of a card and reads
@@ -286,6 +291,7 @@ static void draw_pile(struct GameView *v, struct RastPort *rp, int i)
     int n = p->n, start = 0, k, x, y;
 
     if (v->dragging && i == v->press_pile) n = v->press_index;
+    if (v->hiding && v->hide[i] < n) n = v->hide[i];
     if (!n) {
         int cell = CS_SLOT;
         if (pr->type == PT_PYRAMID) return;
@@ -761,6 +767,7 @@ BOOL view_button(struct GameView *v, UWORD code, WORD mx, WORD my, ULONG secs, U
     v->click_secs = secs;
     v->click_micros = micros;
 
+    view_begin_change(v);
     if (dbl) {
         changed = game_dblclick(v->g, pile, idx);
         v->sel_pile = -1;
@@ -775,7 +782,8 @@ BOOL view_button(struct GameView *v, UWORD code, WORD mx, WORD my, ULONG secs, U
         v->sel_index = idx;
     } else
         v->sel_pile = -1;
-    view_redraw(v);
+    view_end_change(v, changed);
+    if (!changed) view_redraw(v);
     return changed;
 }
 
@@ -905,4 +913,168 @@ void view_celebrate(struct GameView *v)
             if (anim_stop(v)) return;
         }
     }
+}
+
+/*****************************************************************************/
+/* animated moves                                                            */
+
+/** The game before a change (view_begin_change()); only its piles are used. */
+static struct Game anim_old;
+
+/** The layout before a change. */
+static struct Layout anim_lay;
+
+/** A card flying from one place to another. */
+struct Flight {
+    short x0;               /**< start, buffer coordinates */
+    short y0;               /**< start */
+    short x1;               /**< end */
+    short y1;               /**< end */
+    unsigned char card;     /**< the card as it lies at the end */
+};
+
+void view_begin_change(struct GameView *v)
+{
+    v->changing = FALSE;
+    if (!v->animate || !v->win || !v->scene) return;
+    anim_old = *v->g;
+    anim_lay = v->lay;
+    v->changing = TRUE;
+}
+
+/**
+ * @brief Number of cards at the bottom of two piles that are the same.
+ *
+ * Only the identity counts, not the side shown: a card turned over in
+ * place does not fly.
+ *
+ * @param a One pile.
+ * @param b The other.
+ * @return The number.
+ */
+static int common_cards(const struct Pile *a, const struct Pile *b)
+{
+    int k = 0;
+    while (k < a->n && k < b->n && CARD_ID(a->c[k]) == CARD_ID(b->c[k])) k++;
+    return k;
+}
+
+/**
+ * @brief Grow a rectangle (x0, y0, x1, y1, end exclusive) by a card at x, y.
+ * @param[in,out] box The rectangle.
+ * @param x The card.
+ * @param y The card.
+ * @param cw Card width.
+ * @param ch Card height.
+ */
+static void box_add(int *box, int x, int y, int cw, int ch)
+{
+    if (x < box[0]) box[0] = x;
+    if (y < box[1]) box[1] = y;
+    if (x + cw > box[2]) box[2] = x + cw;
+    if (y + ch > box[3]) box[3] = y + ch;
+}
+
+void view_end_change(struct GameView *v, BOOL changed)
+{
+    static struct Flight fl[MAXCARDS];
+    static unsigned char gone[MAXPILES][MAXCARDS];
+    const struct Game *g = v->g;
+    struct RastPort *rp;
+    int np, i, j, k, m, n = 0, far = 0, steps, f, cw, ch, th;
+    int prev[4], box[4];
+
+    if (!changed) {
+        v->changing = FALSE;
+        return;
+    }
+    if (!v->changing || anim_old.r != g->r) {
+        v->changing = FALSE;
+        view_redraw(v);
+        return;
+    }
+    v->changing = FALSE;
+    np = g->r->npiles;
+    cw = v->cs->cw;
+    ch = v->cs->ch;
+    th = v->bh - v->status_h;
+    layout_arrange(&v->lay, g, v->bw, th);
+
+    for (i = 0; i < np; i++) {
+        v->hide[i] = common_cards(&anim_old.p[i], &g->p[i]);
+        memset(gone[i], 0, sizeof(gone[i]));
+    }
+    /* match each card that arrived with one that left */
+    for (i = 0; i < np; i++)
+        for (k = v->hide[i]; k < g->p[i].n; k++) {
+            int id = CARD_ID(g->p[i].c[k]), found = 0, x, y;
+            for (j = 0; j < np && !found; j++)
+                for (m = v->hide[j]; m < anim_old.p[j].n && !found; m++)
+                    if (!gone[j][m] && CARD_ID(anim_old.p[j].c[m]) == id) {
+                        gone[j][m] = 1;
+                        found = 1;
+                        layout_card_pos(&anim_lay, &anim_old, j, m, &x, &y);
+                        fl[n].x0 = x;
+                        fl[n].y0 = y;
+                    }
+            if (!found) continue;   /* it just appears at the end */
+            layout_card_pos(&v->lay, g, i, k, &x, &y);
+            fl[n].x1 = x;
+            fl[n].y1 = y;
+            fl[n].card = g->p[i].c[k];
+            x = fl[n].x1 - fl[n].x0;
+            y = fl[n].y1 - fl[n].y0;
+            if (x < 0) x = -x;
+            if (y < 0) y = -y;
+            if (x > far) far = x;
+            if (y > far) far = y;
+            n++;
+        }
+    if (!n || !far) {
+        view_redraw(v);
+        return;
+    }
+
+    /* the table as it is now, without the cards in flight */
+    v->hiding = TRUE;
+    draw_scene(v);
+    v->hiding = FALSE;
+    BltBitMap(v->scene, 0, 0, v->work, 0, 0, v->bw, v->bh, 0xc0, 0xff, NULL);
+    rp = v->wlayer->rp;
+    /* four fifths of the frames of a quarter card each, at least 2 and at
+     * most 10 frames (a fifth of a second on PAL)                         */
+    steps = (far / (cw / 4 + 1) + 2) * 4 / 5;
+    if (steps < 2) steps = 2;
+    if (steps > 10) steps = 10;
+    prev[0] = 0;
+    prev[1] = 0;
+    prev[2] = v->bw;
+    prev[3] = th;           /* the first frame shows the whole table */
+    for (f = 0; f <= steps; f++) {
+        box[0] = prev[0];
+        box[1] = prev[1];
+        box[2] = prev[2];
+        box[3] = prev[3];
+        prev[0] = prev[1] = 0x7fff;
+        prev[2] = prev[3] = -0x7fff;
+        for (k = 0; k < n; k++) {
+            int x = fl[k].x0 + (fl[k].x1 - fl[k].x0) * f / steps;
+            int y = fl[k].y0 + (fl[k].y1 - fl[k].y0) * f / steps;
+            box_add(prev, x, y, cw, ch);
+        }
+        box_add(box, prev[0], prev[1], prev[2] - prev[0], prev[3] - prev[1]);   /* old and new places */
+        if (box[0] < 0) box[0] = 0;
+        if (box[1] < 0) box[1] = 0;
+        if (box[2] > v->bw) box[2] = v->bw;
+        if (box[3] > th) box[3] = th;
+        if (box[2] <= box[0] || box[3] <= box[1]) continue;
+        BltBitMap(v->scene, box[0], box[1], v->work, box[0], box[1], box[2] - box[0], box[3] - box[1],
+                  0xc0, 0xff, NULL);
+        for (k = 0; k < n; k++)
+            draw_card(v, rp, fl[k].card, fl[k].x0 + (fl[k].x1 - fl[k].x0) * f / steps,
+                      fl[k].y0 + (fl[k].y1 - fl[k].y0) * f / steps);
+        show(v, box[0], box[1], box[2] - box[0], box[3] - box[1]);
+        WaitTOF();
+    }
+    view_redraw(v);
 }

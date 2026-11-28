@@ -62,6 +62,10 @@ struct GameView {
     ULONG click_micros;             /**< time of the last click */
     WORD click_pile;                /**< pile of the last click */
     WORD click_index;               /**< card of the last click */
+    BOOL animate;                   /**< animate moves (set by the caller after view_open()) */
+    BOOL changing;                  /**< view_begin_change() has saved the state before a change */
+    BOOL hiding;                    /**< draw_scene() leaves out the cards in flight */
+    short hide[MAXPILES];           /**< while hiding: cards drawn of each pile */
 };
 
 /**
@@ -217,6 +221,34 @@ void view_hint(struct GameView *v, int src, int index, int dst);
  * @param v The view (the game is won).
  */
 void view_celebrate(struct GameView *v);
+
+/**
+ * @brief Remember the state before a change of the game, so that
+ *        view_end_change() can animate it.
+ *
+ * Does nothing unless moves are animated (animate). Cheap enough to call
+ * before every click: it copies the piles and the layout.
+ *
+ * @param v The view.
+ */
+void view_begin_change(struct GameView *v);
+
+/**
+ * @brief Show a change of the game, the cards flying from where they
+ *        were to where they are now.
+ *
+ * Compares the piles with the state saved by view_begin_change(): on each
+ * pile the cards above the part both have in common have left or
+ * arrived, and each card that arrived is matched with a card that left
+ * (the same card; with two decks any copy). All of them fly at once, in
+ * a few frames (WaitTOF()), then everything is drawn again. Without a
+ * saved state, or when nothing moved, it just redraws.
+ *
+ * @param v The view.
+ * @param changed The game changed; FALSE only forgets the saved state
+ *        and draws nothing.
+ */
+void view_end_change(struct GameView *v, BOOL changed);
 
 /**
  * @brief Forget selection, hint and drag (after undo or a new game).

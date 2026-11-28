@@ -62,7 +62,8 @@
 #define MSG_NUMBER_LABEL             57
 #define MSG_STATUS_GAME              58
 #define MSG_MENU_REDO                59
-#define MSG_COUNT                    60
+#define MSG_MENU_ANIMMOVES           60
+#define MSG_COUNT                    61
 
 /* the built-in (English) strings, defined where SOLITUDE_STRINGS is set */
 #ifdef SOLITUDE_STRINGS
@@ -127,6 +128,7 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "Number (1-999999)",
     "%s #%ld",
     "Redo",
+    "Animated moves",
 };
 #endif
 

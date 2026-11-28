@@ -196,3 +196,6 @@ MSG_STATUS_GAME (//)
 ;
 MSG_MENU_REDO (//)
 Redo
+;
+MSG_MENU_ANIMMOVES (//)
+Animated moves

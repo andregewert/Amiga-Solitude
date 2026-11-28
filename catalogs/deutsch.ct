@@ -243,3 +243,7 @@ MSG_STATUS_GAME
 MSG_MENU_REDO
 Wiederholen
 ; Redo
+;
+MSG_MENU_ANIMMOVES
+Züge animieren
+; Animated moves

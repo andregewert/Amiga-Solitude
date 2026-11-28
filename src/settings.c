@@ -28,7 +28,7 @@
 
 /** Our keys, also used to recognise our tool types when writing. */
 static const char *const keys[] = { "GAME", "CARDS", "PUBSCREEN", "TABLECOLOR", "SELECTCOLOR",
-                                     "AUTOPLAY", "ANIMATION", "LEFT", "TOP", "WIDTH", "HEIGHT", "OPTIONS", NULL };
+                                     "AUTOPLAY", "ANIMATION", "ANIMATEMOVES", "LEFT", "TOP", "WIDTH", "HEIGHT", "OPTIONS", NULL };
 
 void settings_default(struct Settings *s)
 {
@@ -38,6 +38,7 @@ void settings_default(struct Settings *s)
     s->select = DEFAULT_SELECT;
     s->autoplay = TRUE;
     s->animate = TRUE;
+    s->animmoves = TRUE;
     s->left = s->top = -1;
 }
 
@@ -128,6 +129,8 @@ BOOL settings_load(struct Settings *s, CONST_STRPTR icon)
             s->autoplay = !MatchToolValue(v, (STRPTR)"NO") && !MatchToolValue(v, (STRPTR)"OFF");
         if ((v = FindToolType(tt, (STRPTR)"ANIMATION")))
             s->animate = !MatchToolValue(v, (STRPTR)"NO") && !MatchToolValue(v, (STRPTR)"OFF");
+        if ((v = FindToolType(tt, (STRPTR)"ANIMATEMOVES")))
+            s->animmoves = !MatchToolValue(v, (STRPTR)"NO") && !MatchToolValue(v, (STRPTR)"OFF");
         if ((v = FindToolType(tt, (STRPTR)"LEFT")) && StrToLong(v, &n) > 0 && n >= 0) s->left = n;
         if ((v = FindToolType(tt, (STRPTR)"TOP")) && StrToLong(v, &n) > 0 && n >= 0) s->top = n;
         if ((v = FindToolType(tt, (STRPTR)"WIDTH")) && StrToLong(v, &n) > 0 && n > 0 && n < 0x7fff) s->width = n;
@@ -169,7 +172,7 @@ static void entry(char *buf, const char *key, const char *value)
 
 BOOL settings_save(const struct Settings *s, CONST_STRPTR icon)
 {
-    enum { ENTRY = PATHLEN + 16, OWN = 11 };
+    enum { ENTRY = PATHLEN + 16, OWN = 12 };
     struct DiskObject *dob;
     STRPTR *old, *tt;
     char *mine, *opt;
@@ -202,6 +205,7 @@ BOOL settings_save(const struct Settings *s, CONST_STRPTR icon)
     entry(mine + k * ENTRY, "SELECTCOLOR", colour), tt[k] = (STRPTR)(mine + k * ENTRY), k++;
     entry(mine + k * ENTRY, "AUTOPLAY", s->autoplay ? "YES" : "NO"), tt[k] = (STRPTR)(mine + k * ENTRY), k++;
     entry(mine + k * ENTRY, "ANIMATION", s->animate ? "YES" : "NO"), tt[k] = (STRPTR)(mine + k * ENTRY), k++;
+    entry(mine + k * ENTRY, "ANIMATEMOVES", s->animmoves ? "YES" : "NO"), tt[k] = (STRPTR)(mine + k * ENTRY), k++;
 
     if (s->left >= 0) {
         args[0] = s->left;

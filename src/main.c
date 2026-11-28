@@ -71,7 +71,7 @@ struct Entry {
 enum {
     CMD_NEW = 1, CMD_RESTART, CMD_UNDO, CMD_SAVE, CMD_ABOUT, CMD_QUIT,
     CMD_TABLECOLOUR, CMD_LOADCARDS, CMD_HINT, CMD_SELCOLOUR, CMD_AUTOPLAY, CMD_STATS, CMD_ANIMATION,
-    CMD_NUMBER, CMD_REDO,
+    CMD_NUMBER, CMD_REDO, CMD_ANIMMOVES,
     CMD_GAME = 0x100,       /**< + index of the game */
     CMD_CARDS = 0x200,      /**< + index of the card set */
     CMD_OPTION = 0x300      /**< + 16 * option + choice */
@@ -476,10 +476,14 @@ static void game_changed(void)
  */
 static void undo(void)
 {
-    if (!game_undo(&game)) return;
-    view_reset(&view);
-    game_changed();
-    view_redraw(&view);
+    BOOL ok;
+    view_begin_change(&view);
+    ok = game_undo(&game);
+    if (ok) {
+        view_reset(&view);
+        game_changed();
+    }
+    view_end_change(&view, ok);     /* draws the new state */
 }
 
 /**
@@ -532,7 +536,7 @@ static void check_item(int menunum, int count, int checked)
  */
 static BOOL make_menu(void)
 {
-    static struct NewMenu nm[27 + 2 * MAXENTRIES + MAXOPTIONS * (1 + MAXCHOICES)];
+    static struct NewMenu nm[28 + 2 * MAXENTRIES + MAXOPTIONS * (1 + MAXCHOICES)];
     int k = 0, i, j;
 
     ITEM(NM_TITLE, S(MSG_MENU_PROJECT), NULL, 0, 0, 0);
@@ -543,6 +547,7 @@ static BOOL make_menu(void)
     ITEM(NM_ITEM, S(MSG_MENU_REDO), "Y", 0, 0, CMD_REDO);
     ITEM(NM_ITEM, S(MSG_MENU_HINT), "H", 0, 0, CMD_HINT);
     ITEM(NM_ITEM, S(MSG_MENU_AUTOPLAY), NULL, CHECKIT | MENUTOGGLE | (set.autoplay ? CHECKED : 0), 0, CMD_AUTOPLAY);
+    ITEM(NM_ITEM, S(MSG_MENU_ANIMMOVES), NULL, CHECKIT | MENUTOGGLE | (set.animmoves ? CHECKED : 0), 0, CMD_ANIMMOVES);
     ITEM(NM_ITEM, S(MSG_MENU_ANIMATION), NULL, CHECKIT | MENUTOGGLE | (set.animate ? CHECKED : 0), 0, CMD_ANIMATION);
     ITEM(NM_ITEM, S(MSG_MENU_STATS), NULL, 0, 0, CMD_STATS);
     ITEM(NM_ITEM, NM_BARLABEL, NULL, 0, 0, 0);
@@ -847,12 +852,15 @@ static void choose_select_colour(void)
  */
 static void autoplay(void)
 {
+    BOOL moved;
     if (!set.autoplay) return;
-    while (game_autoplay(&game)) {
+    do {
+        view_begin_change(&view);
+        moved = game_autoplay(&game);
         view_reset(&view);
-        view_redraw(&view);
-        Delay(3);
-    }
+        view_end_change(&view, moved);
+        if (moved && !view.animate) Delay(3);
+    } while (moved);
 }
 
 /**
@@ -977,13 +985,15 @@ static BOOL command(ULONG cmd)
     case CMD_UNDO:
         undo();
         break;
-    case CMD_REDO:
-        if (game_redo(&game)) {
-            view_reset(&view);
-            view_redraw(&view);
-            after_move();
-        }
+    case CMD_REDO: {
+        BOOL ok;
+        view_begin_change(&view);
+        ok = game_redo(&game);
+        if (ok) view_reset(&view);
+        view_end_change(&view, ok);
+        if (ok) after_move();
         break;
+    }
     case CMD_HINT:
         hint();
         break;
@@ -993,6 +1003,9 @@ static BOOL command(ULONG cmd)
         break;
     case CMD_ANIMATION:
         set.animate = !set.animate;
+        break;
+    case CMD_ANIMMOVES:
+        view.animate = set.animmoves = !set.animmoves;
         break;
     case CMD_STATS:
         show_stats();
@@ -1132,6 +1145,7 @@ static BOOL start(void)
         message(MSG_ERR_WINDOW, 0, 0);
         return FALSE;
     }
+    view.animate = set.animmoves;
     game_changed();
     return TRUE;
 }
