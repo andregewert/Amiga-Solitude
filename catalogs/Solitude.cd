@@ -208,3 +208,6 @@ Help...
 ;
 MSG_ERR_HELP (//)
 Cannot show the help: it needs Solitude.guide\nnext to the program and MultiView.
+;
+MSG_MENU_ICONIFY (//)
+Iconify

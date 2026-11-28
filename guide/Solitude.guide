@@ -104,6 +104,7 @@ The status bar shows the game and its number, the moves, redeals left, the point
 @{b}Statistics...@{ub} - games played and won of the current game and options, see @{" Points and statistics " link en_stats}.
 @{b}Table colour...@{ub} (Amiga-T), @{b}Selection colour...@{ub} - colours of the table and of the frame around the selected card.
 @{b}Save settings@{ub} (Amiga-S) - writes game, options, card set, colours, switches and window into the tool types.
+@{b}Iconify@{ub} (Amiga-I) - closes the window and leaves an icon on the Workbench; a double click on it brings the game back. The gadget at the right of the title bar does the same.
 @{b}Help...@{ub} - this guide.
 @{b}About...@{ub}, @{b}Quit@{ub} (Amiga-Q).
 
@@ -412,6 +413,7 @@ Die Statuszeile zeigt das Spiel und seine Nummer, die Züge, das verbleibende Neu
 @{b}Statistik...@{ub} - gespielte und gewonnene Spiele des aktuellen Spiels und seiner Optionen, siehe @{" Punkte und Statistik " link de_stats}.
 @{b}Tischfarbe...@{ub} (Amiga-T), @{b}Rahmenfarbe...@{ub} - Farben des Tisches und des Rahmens um die gewählte Karte.
 @{b}Einstellungen speichern@{ub} (Amiga-S) - schreibt Spiel, Optionen, Kartensatz, Farben, Schalter und Fenster in die Tooltypes.
+@{b}Ikonifizieren@{ub} (Amiga-I) - schließt das Fenster und lässt ein Icon auf der Workbench zurück; ein Doppelklick darauf holt das Spiel zurück. Das Gadget rechts in der Titelleiste tut dasselbe.
 @{b}Hilfe...@{ub} - diese Anleitung.
 @{b}Über...@{ub}, @{b}Beenden@{ub} (Amiga-Q).
 

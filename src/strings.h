@@ -66,7 +66,8 @@
 #define MSG_MENU_BACK                61
 #define MSG_MENU_HELP                62
 #define MSG_ERR_HELP                 63
-#define MSG_COUNT                    64
+#define MSG_MENU_ICONIFY             64
+#define MSG_COUNT                    65
 
 /* the built-in (English) strings, defined where SOLITUDE_STRINGS is set */
 #ifdef SOLITUDE_STRINGS
@@ -135,6 +136,7 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "Card back",
     "Help...",
     "Cannot show the help: it needs Solitude.guide\nnext to the program and MultiView.",
+    "Iconify",
 };
 #endif
 

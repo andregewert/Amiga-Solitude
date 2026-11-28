@@ -259,3 +259,7 @@ Hilfe...
 MSG_ERR_HELP
 Die Hilfe lässt sich nicht zeigen: Sie braucht\nSolitude.guide neben dem Programm und MultiView.
 ; Cannot show the help: it needs Solitude.guide\nnext to the program and MultiView.
+;
+MSG_MENU_ICONIFY
+Ikonifizieren
+; Iconify

@@ -20,6 +20,7 @@ Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 - Punkte aus der Regeldatei: Klondike mit Standard- oder Vegas-Wertung, Pyramide, Gaps
 - Jedes Spiel hat eine Nummer von 1 bis 999999; *Projekt → Spielnummer…* gibt ein Spiel noch einmal oder eines, das jemand anders gespielt hat
 - Statuszeile mit Spiel und Nummer, Zügen, verbleibendem Neugeben, Punkten und Spielzeit (pausiert, solange das Fenster inaktiv ist)
+- Ikonifizieren (Gadget in der Titelleiste oder *Projekt → Ikonifizieren*, Amiga+I): Das Fenster wird zum Icon auf der Workbench, ein Doppelklick holt das Spiel zurück
 - Anleitung als AmigaGuide auf Deutsch und Englisch (`Solitude.guide`): *Projekt → Hilfe…* oder die Help-Taste zeigen sie in MultiView
 - Läuft auf jedem öffentlichen Bildschirm, auch RTG; Deutsch und Englisch
 

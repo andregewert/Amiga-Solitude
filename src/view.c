@@ -570,6 +570,7 @@ BOOL view_open(struct GameView *v, struct Screen *scr, struct Game *g, struct Ca
                             WA_DragBar, TRUE,
                             WA_DepthGadget, TRUE,
                             WA_CloseGadget, TRUE,
+                            WA_IconifyGadget, TRUE,     /* V46: IDCMP_CLOSEWINDOW, code 1 */
                             WA_SizeGadget, TRUE,
                             WA_SizeBBottom, TRUE,
                             WA_SimpleRefresh, TRUE,

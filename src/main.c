@@ -26,6 +26,7 @@
 #include <proto/graphics.h>
 #include <proto/gadtools.h>
 #include <proto/icon.h>
+#include <proto/wb.h>
 #include <proto/datatypes.h>
 #include <proto/utility.h>
 #include <proto/asl.h>
@@ -56,6 +57,7 @@ struct Library *DataTypesBase = NULL;   /**< datatypes.library */
 struct Library *GadToolsBase = NULL;    /**< gadtools.library (menus) */
 struct Library *IconBase = NULL;        /**< icon.library (tool types) */
 struct Library *AslBase = NULL;         /**< asl.library (file requester), optional */
+struct Library *WorkbenchBase = NULL;   /**< workbench.library (AppIcon), opened by iconify() */
 /** @} */
 
 /** Most games and card sets in the menus. */
@@ -75,7 +77,7 @@ struct Entry {
 enum {
     CMD_NEW = 1, CMD_RESTART, CMD_UNDO, CMD_SAVE, CMD_ABOUT, CMD_QUIT,
     CMD_TABLECOLOUR, CMD_LOADCARDS, CMD_HINT, CMD_SELCOLOUR, CMD_AUTOPLAY, CMD_STATS, CMD_ANIMATION,
-    CMD_NUMBER, CMD_REDO, CMD_ANIMMOVES, CMD_HELP,
+    CMD_NUMBER, CMD_REDO, CMD_ANIMMOVES, CMD_HELP, CMD_ICONIFY,
     CMD_GAME = 0x100,       /**< + index of the game */
     CMD_CARDS = 0x200,      /**< + index of the card set */
     CMD_OPTION = 0x300,     /**< + 16 * option + choice */
@@ -123,6 +125,7 @@ static ULONG clock_last_us;                 /**< and microseconds */
 static BOOL clock_running;                  /**< the clock runs */
 static BOOL game_counted;                   /**< the current game is in the statistics */
 static BOOL nomoves;                        /**< no useful move left (game_hint()), set by game_changed() */
+static BOOL iconify_wanted;                 /**< iconify gadget or menu: run() calls iconify() */
 /** @} */
 
 /**
@@ -561,6 +564,7 @@ static BOOL make_menu(void)
     ITEM(NM_ITEM, S(MSG_MENU_SELCOLOUR), NULL, 0, 0, CMD_SELCOLOUR);
     ITEM(NM_ITEM, S(MSG_MENU_SAVESETTINGS), "S", 0, 0, CMD_SAVE);
     ITEM(NM_ITEM, NM_BARLABEL, NULL, 0, 0, 0);
+    ITEM(NM_ITEM, S(MSG_MENU_ICONIFY), "I", 0, 0, CMD_ICONIFY);
     ITEM(NM_ITEM, S(MSG_MENU_HELP), NULL, 0, 0, CMD_HELP);
     ITEM(NM_ITEM, S(MSG_MENU_ABOUT), "?", 0, 0, CMD_ABOUT);
     ITEM(NM_ITEM, S(MSG_MENU_QUIT), "Q", 0, 0, CMD_QUIT);
@@ -1044,6 +1048,9 @@ static BOOL command(ULONG cmd)
         if (!settings_save(&set, (CONST_STRPTR)iconname))
             message(MSG_ERR_SAVE, (ULONG)iconname, 0);
         break;
+    case CMD_ICONIFY:
+        iconify_wanted = TRUE;      /* run() does it: the window's port goes away */
+        break;
     case CMD_HELP:
         if (!help_show(set.pubscreen)) message(MSG_ERR_HELP, 0, 0);
         break;
@@ -1173,6 +1180,69 @@ static BOOL start(void)
 }
 
 /**
+ * @brief Iconify: close the window, show an AppIcon, reopen on a double click.
+ *
+ * The window closes and the AppIcon (the program's icon, else the default
+ * tool icon, named "Solitude") appears on the Workbench, where the
+ * Workbench places it. A double click or Icons > Open brings the window
+ * back with the same position, size and game; the clock stood still
+ * meanwhile (no IDCMP_INTUITICKS, see clock_update()). Without
+ * workbench.library or icon.library the window stays and the screen
+ * flashes. Called by run() outside its message loop, since the window's
+ * port goes away.
+ *
+ * @return FALSE if the program is to end (Ctrl-C, or the window could not
+ *         be opened again).
+ */
+static BOOL iconify(void)
+{
+    struct MsgPort *port;
+    struct DiskObject *dobj = NULL;
+    struct AppIcon *appicon = NULL;
+    struct AppMessage *amsg;
+    WORD left = view.win->LeftEdge, top = view.win->TopEdge, width = view.bw, height = view.bh;
+    BOOL quit = FALSE, open = FALSE;
+
+    if (!WorkbenchBase) WorkbenchBase = OpenLibrary((STRPTR)"workbench.library", 44);
+    if (!WorkbenchBase || !IconBase || !(port = CreateMsgPort())) {
+        DisplayBeep(screen);
+        return TRUE;
+    }
+    if (!(dobj = GetDiskObjectNew((STRPTR)iconname))) dobj = GetDefDiskObject(WBTOOL);
+    if (dobj) {
+        dobj->do_CurrentX = dobj->do_CurrentY = NO_ICON_POSITION;
+        appicon = AddAppIcon(0, 0, (STRPTR)APPNAME, port, 0, dobj, WBAPPICONA_SupportsOpen, TRUE, TAG_END);
+    }
+    if (!appicon) {
+        if (dobj) FreeDiskObject(dobj);
+        DeleteMsgPort(port);
+        DisplayBeep(screen);
+        return TRUE;
+    }
+    view_close(&view);
+
+    while (!open && !quit) {
+        ULONG sig = Wait(1UL << port->mp_SigBit | SIGBREAKF_CTRL_C);
+        if (sig & SIGBREAKF_CTRL_C) quit = TRUE;
+        while ((amsg = (struct AppMessage *)GetMsg(port))) {
+            if (amsg->am_Type == AMTYPE_APPICON) open = TRUE;
+            ReplyMsg((struct Message *)amsg);
+        }
+    }
+
+    RemoveAppIcon(appicon);
+    while ((amsg = (struct AppMessage *)GetMsg(port))) ReplyMsg((struct Message *)amsg);
+    DeleteMsgPort(port);
+    FreeDiskObject(dobj);
+    if (quit) return FALSE;
+    if (!view_open(&view, screen, &game, &cards, left, top, width, height, menu)) {
+        message(MSG_ERR_WINDOW, 0, 0);
+        return FALSE;
+    }
+    return TRUE;
+}
+
+/**
  * @brief The event loop.
  */
 static void run(void)
@@ -1184,14 +1254,15 @@ static void run(void)
         struct IntuiMessage *msg;
         ULONG sig = Wait(1UL << port->mp_SigBit | SIGBREAKF_CTRL_C);
         if (sig & SIGBREAKF_CTRL_C) break;
-        while (!done && (msg = (struct IntuiMessage *)GetMsg(port))) {
+        while (!done && !iconify_wanted && (msg = (struct IntuiMessage *)GetMsg(port))) {
             ULONG class = msg->Class, secs = msg->Seconds, micros = msg->Micros;
             UWORD code = msg->Code;
             WORD mx = msg->MouseX, my = msg->MouseY;
             ReplyMsg((struct Message *)msg);
             switch (class) {
             case IDCMP_CLOSEWINDOW:
-                done = TRUE;
+                if (code == 1) iconify_wanted = TRUE;   /* the iconify gadget (V46) */
+                else done = TRUE;
                 break;
             case IDCMP_MOUSEMOVE: {
                 /* only the last of several moves counts */
@@ -1221,11 +1292,16 @@ static void run(void)
                     struct MenuItem *it = ItemAddress(menu, code);
                     if (!it) break;
                     if (!command((ULONG)GTMENUITEM_USERDATA(it))) done = TRUE;
-                    if (menu_rebuilt) break;    /* it is freed */
+                    if (menu_rebuilt || iconify_wanted) break;   /* it is freed / the window goes */
                     code = it->NextSelect;
                 }
                 break;
             }
+        }
+        if (iconify_wanted && !done) {
+            iconify_wanted = FALSE;
+            if (!iconify()) done = TRUE;
+            else port = view.win->UserPort;
         }
     }
 }
@@ -1269,6 +1345,7 @@ out:
     if (DataTypesBase) CloseLibrary(DataTypesBase);
     if (IconBase) CloseLibrary(IconBase);
     if (AslBase) CloseLibrary(AslBase);
+    if (WorkbenchBase) CloseLibrary(WorkbenchBase);
     locale_close();
     return rc;
 }
