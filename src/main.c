@@ -40,6 +40,7 @@
 #include "cardset.h"
 #include "view.h"
 #include "colorwin.h"
+#include "numberwin.h"
 #include "stats.h"
 
 /** Stack of the program (the Workbench may give only 4 KB). */
@@ -70,6 +71,7 @@ struct Entry {
 enum {
     CMD_NEW = 1, CMD_RESTART, CMD_UNDO, CMD_SAVE, CMD_ABOUT, CMD_QUIT,
     CMD_TABLECOLOUR, CMD_LOADCARDS, CMD_HINT, CMD_SELCOLOUR, CMD_AUTOPLAY, CMD_STATS, CMD_ANIMATION,
+    CMD_NUMBER,
     CMD_GAME = 0x100,       /**< + index of the game */
     CMD_CARDS = 0x200,      /**< + index of the card set */
     CMD_OPTION = 0x300      /**< + 16 * option + choice */
@@ -282,15 +284,18 @@ static int default_cards(void)
     return i < 0 ? 0 : i;
 }
 
+/** Highest game number; the number of a deal is its seed. */
+#define MAXNUMBER 999999UL
+
 /**
- * @brief Random seed from the clock.
- * @return The seed.
+ * @brief Random game number from the clock.
+ * @return The number, 1 to #MAXNUMBER.
  */
 static ULONG new_seed(void)
 {
     ULONG secs, micros;
     CurrentTime(&secs, &micros);
-    return secs ^ (micros << 12) ^ (micros >> 4);
+    return (secs ^ (micros << 12) ^ (micros >> 4)) % MAXNUMBER + 1;
 }
 
 /**
@@ -425,7 +430,8 @@ static void status_add(const char *part)
 static void update_status(void)
 {
     LONG arg;
-    char time[12], part[40];
+    char time[12], part[40], title[64];
+    LONG args[2];
     int i, limited = 0;
     for (i = 0; i < rules.npiles; i++)
         if (rules.piles[i].type == PT_STOCK && rules.piles[i].redeals != REDEALS_UNLIMITED) limited = 1;
@@ -446,7 +452,10 @@ static void update_status(void)
     str_format(part, sizeof(part), S(MSG_STATUS_TIME), &arg);
     status_add(part);
     if (nomoves) status_add(S(MSG_STATUS_NOMOVES));
-    view_status(&view, rules.name, status);
+    args[0] = (LONG)rules.name;
+    args[1] = (LONG)game.seed;
+    str_format(title, sizeof(title), S(MSG_STATUS_GAME), args);
+    view_status(&view, title, status);
 }
 
 /**
@@ -523,12 +532,13 @@ static void check_item(int menunum, int count, int checked)
  */
 static BOOL make_menu(void)
 {
-    static struct NewMenu nm[25 + 2 * MAXENTRIES + MAXOPTIONS * (1 + MAXCHOICES)];
+    static struct NewMenu nm[26 + 2 * MAXENTRIES + MAXOPTIONS * (1 + MAXCHOICES)];
     int k = 0, i, j;
 
     ITEM(NM_TITLE, S(MSG_MENU_PROJECT), NULL, 0, 0, 0);
     ITEM(NM_ITEM, S(MSG_MENU_NEW), "N", 0, 0, CMD_NEW);
     ITEM(NM_ITEM, S(MSG_MENU_RESTART), "R", 0, 0, CMD_RESTART);
+    ITEM(NM_ITEM, S(MSG_MENU_NUMBER), "G", 0, 0, CMD_NUMBER);
     ITEM(NM_ITEM, S(MSG_MENU_UNDO), "Z", 0, 0, CMD_UNDO);
     ITEM(NM_ITEM, S(MSG_MENU_HINT), "H", 0, 0, CMD_HINT);
     ITEM(NM_ITEM, S(MSG_MENU_AUTOPLAY), NULL, CHECKIT | MENUTOGGLE | (set.autoplay ? CHECKED : 0), 0, CMD_AUTOPLAY);
@@ -820,10 +830,10 @@ static void choose_select_colour(void)
     if (!colorwin_run(&view, visual, S(MSG_SELCOLOUR_TITLE), &rgb, DEFAULT_SELECT) || rgb == set.select)
         return;
     pen = view_obtain_colour(screen, rgb, &own);
-    if (!own) return;
     if (view.own_sel) ReleasePen(screen->ViewPort.ColorMap, view.selpen);
-    view.selpen = pen;
-    view.own_sel = TRUE;
+    view.selpen = own ? pen : 2;    /* as view_pens(): the white of the Workbench */
+    view.own_sel = own;
+
     set.select = rgb;
     view_redraw(&view);
 }
@@ -958,6 +968,12 @@ static BOOL command(ULONG cmd)
     case CMD_RESTART:
         deal(game.seed);
         break;
+    case CMD_NUMBER: {
+        ULONG n = game.seed;
+        if (numberwin_run(&view, visual, &n, MAXNUMBER)) deal(n);
+        break;
+    }
+
     case CMD_UNDO:
         undo();
         break;

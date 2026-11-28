@@ -181,3 +181,15 @@ Reset|Cancel
 ;
 MSG_MENU_ANIMATION (//)
 Win animation
+;
+MSG_MENU_NUMBER (//)
+Game number...
+;
+MSG_NUMBER_TITLE (//)
+Game number
+;
+MSG_NUMBER_LABEL (//)
+Number (1-999999)
+;
+MSG_STATUS_GAME (//)
+%s #%ld

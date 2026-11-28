@@ -64,6 +64,20 @@ static int census(const struct Game *g, int hist[53])
 }
 
 /**
+ * @brief Do two games have the same cards on the same piles?
+ * @param a One game.
+ * @param b The other.
+ * @return Non-zero if so.
+ */
+static int same_piles(const struct Game *a, const struct Game *b)
+{
+    int i;
+    for (i = 0; i < a->r->npiles; i++)
+        if (a->p[i].n != b->p[i].n || memcmp(a->p[i].c, b->p[i].c, a->p[i].n)) return 0;
+    return 1;
+}
+
+/**
  * @brief Every variant: each card of the decks is dealt exactly once
  *        (Gaps: without the removed rank), face down only below others.
  * @param name Name of the variant.
@@ -88,8 +102,19 @@ static void test_deal(const char *name, const struct Rules *r)
         if (r->piles[i].type == PT_TABLEAU && g.p[i].n)
             for (k = 0; k < g.p[i].n; k++)
                 if (!(g.p[i].c[k] & CARD_UP)) CHECK(k < g.p[i].n - 1, "no face-down top card");
+    {
+        /* a game number gives always the same deal, another one another */
+        static struct Game g2;
+        game_init(&g2);
+        game_deal(&g2, r, 99);
+        CHECK(same_piles(&g, &g2), "same number, same deal");
+        game_deal(&g2, r, 100);
+        CHECK(!same_piles(&g, &g2), "other number, other deal");
+        game_free(&g2);
+    }
     printf("ok   %s: deal of %d cards\n", name, want);
     game_free(&g);
+
 }
 
 /**
@@ -106,20 +131,6 @@ static int piles_of(const struct Game *g, int type, int *cards)
     for (i = 0; i < g->r->npiles; i++)
         if (g->r->piles[i].type == type) n++, *cards += g->p[i].n;
     return n;
-}
-
-/**
- * @brief Do two games have the same cards on the same piles?
- * @param a One game.
- * @param b The other.
- * @return Non-zero if so.
- */
-static int same_piles(const struct Game *a, const struct Game *b)
-{
-    int i;
-    for (i = 0; i < a->r->npiles; i++)
-        if (a->p[i].n != b->p[i].n || memcmp(a->p[i].c, b->p[i].c, a->p[i].n)) return 0;
-    return 1;
 }
 
 /**

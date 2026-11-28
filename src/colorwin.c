@@ -156,21 +156,6 @@ static BOOL make_gadgets(struct ColorWin *cw, struct Screen *scr, WORD *w, WORD 
     return gad != NULL;
 }
 
-/**
- * @brief Handle the messages of the game window while it is blocked.
- * @param v The game window.
- */
-static void service_game(struct GameView *v)
-{
-    struct IntuiMessage *msg;
-    while ((msg = (struct IntuiMessage *)GetMsg(v->win->UserPort))) {
-        ULONG class = msg->Class;
-        ReplyMsg((struct Message *)msg);
-        if (class == IDCMP_REFRESHWINDOW) view_refresh(v);
-        else if (class == IDCMP_NEWSIZE) view_newsize(v);
-    }
-}
-
 BOOL colorwin_run(struct GameView *v, APTR visual, CONST_STRPTR title, ULONG *rgb, ULONG defrgb)
 {
     struct ColorWin cw;
@@ -219,7 +204,7 @@ BOOL colorwin_run(struct GameView *v, APTR visual, CONST_STRPTR title, ULONG *rg
     while (!done) {
         struct IntuiMessage *msg;
         ULONG sig = Wait(1UL << cw.win->UserPort->mp_SigBit | gamesig);
-        if (sig & gamesig) service_game(v);
+        if (sig & gamesig) view_service(v);
         while (!done && (msg = GT_GetIMsg(cw.win->UserPort))) {
             ULONG class = msg->Class;
             UWORD code = msg->Code;

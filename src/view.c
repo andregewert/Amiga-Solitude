@@ -49,7 +49,18 @@
 #define DRAG_START 3
 
 /**
+ * @brief Largest difference of a pen from the colour asked for in any of
+ *        red, green and blue (0-255 each) that view_obtain_colour()
+ *        accepts for the nearest pen.
+ *
+ * Per channel, not summed: a dark grey 333333 for the green 006A2A is
+ * only 115 off in sum, but 55 in green, and looks wrong.
+ */
+#define MAXCOLOURDIFF 48
+
+/**
  * @brief Expand 8 bits of colour to the 32 bits ObtainBestPen() wants.
+
  * @param c The colour, 0-255.
  * @return The 32-bit value.
  */
@@ -67,9 +78,28 @@ LONG view_obtain_colour(struct Screen *scr, ULONG rgb, BOOL *own)
      * gets that pen instead of a new one                                */
     LONG pen = ObtainBestPen(cm, c32(rgb >> 16), c32(rgb >> 8), c32(rgb),
                              OBP_Precision, PRECISION_EXACT, OBP_FailIfBad, TRUE, TAG_END);
-    if (pen == -1)
+    if (pen == -1) {
         pen = ObtainBestPen(cm, c32(rgb >> 16), c32(rgb >> 8), c32(rgb),
                             OBP_Precision, PRECISION_IMAGE, TAG_END);
+        /* the nearest colour may be far off on a screen with few colours
+         * (black for a green table): then rather pen 0, the grey of the
+         * Workbench                                                      */
+        if (pen != -1) {
+            ULONG c[3];
+            LONG d = 0, i;
+            GetRGB32(cm, pen, 1, c);
+            for (i = 0; i < 3; i++) {
+                LONG diff = (LONG)(c[i] >> 24) - (LONG)((rgb >> (16 - 8 * i)) & 0xff);
+                if (diff < 0) diff = -diff;
+                if (diff > d) d = diff;
+            }
+
+            if (d > MAXCOLOURDIFF) {
+                ReleasePen(cm, pen);
+                pen = -1;
+            }
+        }
+    }
     *own = pen != -1;
     return *own ? pen : 0;
 }
@@ -460,7 +490,19 @@ void view_refresh(struct GameView *v)
     EndRefresh(v->win, TRUE);
 }
 
+void view_service(struct GameView *v)
+{
+    struct IntuiMessage *msg;
+    while ((msg = (struct IntuiMessage *)GetMsg(v->win->UserPort))) {
+        ULONG class = msg->Class;
+        ReplyMsg((struct Message *)msg);
+        if (class == IDCMP_REFRESHWINDOW) view_refresh(v);
+        else if (class == IDCMP_NEWSIZE) view_newsize(v);
+    }
+}
+
 void view_hint(struct GameView *v, int src, int index, int dst)
+
 {
     v->sel_pile = dst >= 0 ? src : -1;
     v->sel_index = index;

@@ -99,10 +99,16 @@ void view_pens(struct GameView *v, struct Screen *scr, ULONG table, ULONG select
 
 /**
  * @brief Obtain a pen for a colour: exact if a pen is free, else the nearest.
+ *
+ * A nearest pen too far off the colour (screens with few colours) is
+ * not taken: the result is then pen 0, the background grey of the
+ * Workbench, as when no pen can be obtained at all.
+ *
  * @param scr The screen.
  * @param rgb The colour, 0xRRGGBB.
  * @param[out] own TRUE if the pen was obtained and must be released.
- * @return The pen (0 if none could be obtained).
+ * @return The pen (0 if none could be obtained or the nearest is too far off).
+
  */
 LONG view_obtain_colour(struct Screen *scr, ULONG rgb, BOOL *own);
 
@@ -148,7 +154,16 @@ void view_newsize(struct GameView *v);
 void view_refresh(struct GameView *v);
 
 /**
+ * @brief Handle the messages of the game window while another window
+ *        blocks it: refresh and new size are carried out, the rest is
+ *        dropped.
+ * @param v The view.
+ */
+void view_service(struct GameView *v);
+
+/**
  * @brief A mouse button.
+
  * @param v The view.
  * @param code SELECTDOWN or SELECTUP (others are ignored).
  * @param mx Pointer, window coordinates.

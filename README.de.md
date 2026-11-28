@@ -17,7 +17,8 @@ Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 - Statistik je Spiel und Optionen: gespielt, gewonnen, Siege in Folge, beste Zeit und Punkte (*Projekt → Statistik…*, gespeichert in `ENVARC:Solitude.stats`)
 - Talon und Abwurf deuten an, wie viele Karten sie enthalten
 - Punkte aus der Regeldatei: Klondike mit Standard- oder Vegas-Wertung, Pyramide, Gaps
-- Statuszeile mit Spiel, Zügen, verbleibendem Neugeben, Punkten und Spielzeit (pausiert, solange das Fenster inaktiv ist)
+- Jedes Spiel hat eine Nummer von 1 bis 999999; *Projekt → Spielnummer…* gibt ein Spiel noch einmal oder eines, das jemand anders gespielt hat
+- Statuszeile mit Spiel und Nummer, Zügen, verbleibendem Neugeben, Punkten und Spielzeit (pausiert, solange das Fenster inaktiv ist)
 - Läuft auf jedem öffentlichen Bildschirm, auch RTG; Deutsch und Englisch
 
 ## Voraussetzungen
@@ -43,7 +44,7 @@ Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 |---|---|
 | `GAME=<Name>` | Spiel beim Start (Datei in `Rules/` ohne `.rules`), Vorgabe `Klondike` |
 | `CARDS=<Name>` | Kartensatz (Datei in `Cards/` ohne Endung, oder ein vollständiger Pfad); ohne Angabe nach dem Bildschirm (`Large` ab 1200×900, `Classic` ab 1440×1000) |
-| `TABLECOLOR=RRGGBB` | Farbe des Tisches (auch `#RRGGBB`, `$RRGGBB` oder drei Stellen `RGB`), Vorgabe `006A2A` |
+| `TABLECOLOR=RRGGBB` | Farbe des Tisches (auch `#RRGGBB`, `$RRGGBB` oder drei Stellen `RGB`), Vorgabe `006A2A`; grau, wenn der Bildschirm keine ähnliche Farbe hat |
 | `SELECTCOLOR=RRGGBB` | Farbe des Rahmens um die ausgewählte Karte (Schreibweisen wie `TABLECOLOR`), Vorgabe `0090FF` |
 | `AUTOPLAY=YES\|NO` | sichere Karten von selbst auf die Ablage legen, Vorgabe `YES` |
 | `ANIMATION=YES\|NO` | Gewinnanimation, Vorgabe `YES` |

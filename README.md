@@ -16,7 +16,8 @@ Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
 - Statistics per game and options: games played and won, wins in a row, best time and points (*Project → Statistics…*, kept in `ENVARC:Solitude.stats`)
 - Stock and waste show roughly how many cards they hold
 - Points from the rule file: Klondike standard or Vegas scoring, Pyramid, Gaps
-- Status bar with game, moves, redeals left, points and time played (pauses while the window is inactive)
+- Every deal has a number from 1 to 999999; *Project → Game number…* deals a game again or one somebody else played
+- Status bar with game and number, moves, redeals left, points and time played (pauses while the window is inactive)
 - Runs on any public screen, RTG included; English and German
 
 ## Requirements
@@ -42,7 +43,7 @@ Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
 |---|---|
 | `GAME=<name>` | game at start (file in `Rules/` without `.rules`), default `Klondike` |
 | `CARDS=<name>` | card set (file in `Cards/` without extension, or a full path); chosen by the screen if not set (`Large` from 1200×900, `Classic` from 1440×1000) |
-| `TABLECOLOR=RRGGBB` | colour of the table (also `#RRGGBB`, `$RRGGBB` or three digits `RGB`), default `006A2A` |
+| `TABLECOLOR=RRGGBB` | colour of the table (also `#RRGGBB`, `$RRGGBB` or three digits `RGB`), default `006A2A`; grey if the screen has no similar colour |
 | `SELECTCOLOR=RRGGBB` | colour of the frame around the selected card (written like `TABLECOLOR`), default `0090FF` |
 | `AUTOPLAY=YES\|NO` | move safe cards to the foundations by themselves, default `YES` |
 | `ANIMATION=YES\|NO` | win animation, default `YES` |

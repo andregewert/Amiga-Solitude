@@ -22,7 +22,8 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `src/layout.c/.h` | portabel: Raster (halbe Einheiten) → Pixel, Mindest-/Wunschgröße, Fächer stauchen, Treffertest, Ablageziel |
 | `src/cardset.c/.h` | Kartensatz per picture.datatype (V43-Modus, Remap auf den Screen), Transparenz ohne Maske |
 | `src/view.c/.h` | Fenster, Offscreen-Puffer mit Layern (Clipping), Statuszeile, Zeichnen, Maus (Ziehen, Klick-Klick, Doppelklick) |
-| `src/colorwin.c/.h` | Fenster „Tischfarbe“ (GadTools: drei Regler, Vorschau), blockiert das Spielfenster und bedient dessen Refresh |
+| `src/colorwin.c/.h` | Fenster „Tischfarbe“ (GadTools: drei Regler, Vorschau), blockiert das Spielfenster und bedient dessen Refresh (`view_service()`) |
+| `src/numberwin.c/.h` | Fenster „Spielnummer“ (GadTools: Zahlenfeld, OK/Abbrechen), gebaut wie `colorwin`; die Nummer ist der Seed von `game_deal()` |
 | `src/main.c` | Start, Tooltypes/Argumente, Menüs, Verzeichnis-Scan von `Rules/` und `Cards/`, Kartensatz per ASL, Tischfarbe übernehmen, Event-Schleife |
 | `src/settings.c/.h` | Tooltypes des Programm-Icons lesen und schreiben |
 | `src/stats.c/.h` | Statistik je Spiel und Optionen (Schlüssel `Klondike:2,1,1,1`), Textdatei in `ENV:`/`ENVARC:Solitude.stats`, nach jedem gezählten Spiel geschrieben |

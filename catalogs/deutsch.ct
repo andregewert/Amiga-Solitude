@@ -223,3 +223,19 @@ Zurücksetzen|Abbrechen
 MSG_MENU_ANIMATION
 Gewinnanimation
 ; Win animation
+;
+MSG_MENU_NUMBER
+Spielnummer...
+; Game number...
+;
+MSG_NUMBER_TITLE
+Spielnummer
+; Game number
+;
+MSG_NUMBER_LABEL
+Nummer (1-999999)
+; Number (1-999999)
+;
+MSG_STATUS_GAME
+%s Nr. %ld
+; %s #%ld
