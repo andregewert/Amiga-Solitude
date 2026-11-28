@@ -15,8 +15,11 @@
 /** Program name. */
 #define APPNAME "Solitude"
 
-/** Version shown in the About requester (raised only for a release). */
-#define VERSION_TEXT "1.0 (27.11.2026)"
+/** Version number, shown in the window and screen title (raised only for a release). */
+#define VERSION_NUMBER "1.0"
+
+/** Version with date, for $VER and the About requester. */
+#define VERSION_TEXT VERSION_NUMBER " (27.11.2026)"
 
 /**
  * @brief Open the catalog in the user's language (locale.c).
