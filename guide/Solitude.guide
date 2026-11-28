@@ -39,7 +39,7 @@ Patiencen für die Workbench von AmigaOS 3.2
 @toc en_main
 @{b}Introduction@{ub}
 
-Solitude brings seventeen solitaire games to the Workbench: Klondike and Double Klondike, Canfield, Yukon, Scorpion, FreeCell, Eight Off, Seahaven Towers, Forty Thieves, Streets and Alleys, Beleaguered Castle, Baker's Dozen, Spider, Spiderette, Golf, Pyramid and Gaps, many of them with options such as the number of cards drawn or the scoring.
+Solitude brings seventeen solitaire games to the Workbench: Baker's Dozen, Beleaguered Castle, Canfield, Double Klondike, Eight Off, FreeCell, Forty Thieves, Gaps, Golf, Klondike, Pyramid, Scorpion, Seahaven Towers, Spider, Spiderette, Streets and Alleys and Yukon, many of them with options such as the number of cards drawn or the scoring.
 
 The game runs in a window on any public screen, RTG included. The window can be resized: more room means wider gaps and longer fans; the cards themselves are not scaled. Card sets are single pictures, so you can make your own, and every game is a small text file in the drawer Rules, so new variants need no new program.
 
@@ -125,49 +125,67 @@ The card sets of the drawer Cards, then @{b}Card back@{ub} with the backs of the
 @toc en_main
 @{b}The games@{ub}
 
-   @{" Klondike            " link en_Klondike}
-   @{" Double Klondike     " link en_DoubleKlondike}
-   @{" Canfield            " link en_Canfield}
-   @{" Yukon               " link en_Yukon}
-   @{" Scorpion            " link en_Scorpion}
-   @{" FreeCell            " link en_FreeCell}
-   @{" Eight Off           " link en_EightOff}
-   @{" Seahaven Towers     " link en_SeahavenTowers}
-   @{" Forty Thieves       " link en_FortyThieves}
-   @{" Streets and Alleys  " link en_StreetsAndAlleys}
-   @{" Beleaguered Castle  " link en_BeleagueredCastle}
    @{" Baker's Dozen       " link en_BakersDozen}
+   @{" Beleaguered Castle  " link en_BeleagueredCastle}
+   @{" Canfield            " link en_Canfield}
+   @{" Double Klondike     " link en_DoubleKlondike}
+   @{" Eight Off           " link en_EightOff}
+   @{" FreeCell            " link en_FreeCell}
+   @{" Forty Thieves       " link en_FortyThieves}
+   @{" Gaps                " link en_Gaps}
+   @{" Golf                " link en_Golf}
+   @{" Klondike            " link en_Klondike}
+   @{" Pyramid             " link en_Pyramid}
+   @{" Scorpion            " link en_Scorpion}
+   @{" Seahaven Towers     " link en_SeahavenTowers}
    @{" Spider              " link en_Spider}
    @{" Spiderette          " link en_Spiderette}
-   @{" Golf                " link en_Golf}
-   @{" Pyramid             " link en_Pyramid}
-   @{" Gaps                " link en_Gaps}
+   @{" Streets and Alleys  " link en_StreetsAndAlleys}
+   @{" Yukon               " link en_Yukon}
 
 A few words used here: the @{b}tableau@{ub} are the piles you build on, the @{b}foundations@{ub} the piles where the cards end, built up from the ace in one suit. The @{b}stock@{ub} holds the cards not yet dealt, the @{b}waste@{ub} the cards turned up from it. To @{b}build down in alternating colours@{ub} means a red six on a black seven and so on.
 @endnode
 
-@node en_Klondike "Klondike"
+@node en_BakersDozen "Baker's Dozen"
 @toc en_main
-@{b}Klondike@{ub}
+@{b}Baker's Dozen@{ub}
 
-The classic patience. Seven piles, the first with one card, the last with seven, only the top card face up. Build the tableau down in alternating colours; a face-up sequence moves as a whole, and an empty pile takes a king. Click the stock to turn up cards; bring all cards up to the foundations.
-
-@{b}Options@{ub}
-  Draw - one or three cards per click.
-  Redeals - how often the waste may be turned over: unlimited, twice or never.
-  Empty pile - a king only, or any card.
-  Scoring - standard (5 points for a card from the waste to the tableau, 10 for a card to the foundation, 5 for turning a card up, minus 15 for a card back from the foundation, minus 100 for turning the waste over, minus 20 when drawing three; never below zero), Vegas (pay 52 at the start, win 5 for every card on the foundations) or none.
+Thirteen piles of four cards, all face up; a king is put to the bottom of its pile. Build down regardless of suit, one card at a time. An empty pile stays empty. There is no stock, but most deals can be won.
 @endnode
 
-@node en_Yukon "Yukon"
+@node en_BeleagueredCastle "Beleaguered Castle"
 @toc en_main
-@{b}Yukon@{ub}
+@{b}Beleaguered Castle@{ub}
 
-Like Klondike without a stock: all cards are dealt to seven piles, the last five of each pile face up. Any face-up card may be moved together with all cards on it, even if they are not in sequence. Build down in alternating colours; an empty pile takes a king.
+The aces start on the foundations; the other cards are dealt face up to eight piles of six. Build down regardless of suit, one card at a time; an empty pile takes any card. There is no stock.
+@endnode
+
+@node en_Canfield "Canfield"
+@toc en_main
+@{b}Canfield@{ub} (also Demon)
+
+A reserve of thirteen cards, only the top one face up, four tableau piles of one card, and one card on the first foundation: its rank is the start of all four foundations, which are built up in suit and go on from king to ace. Build the tableau down in alternating colours, also from ace to king; a sequence moves as a whole, an empty pile takes any card (best the top card of the reserve). The stock turns up three cards at a time, as often as you like.
 
 @{b}Options@{ub}
-  Build - alternating colours (Yukon), the same suit (Russian Solitaire) or up or down in the same suit (Alaska).
-  Scoring - 10 points for a card to the foundation, 5 for turning a card up, minus 15 for a card back; or no points.
+  Draw - three cards or one card per click.
+  Scoring - Vegas style: pay 52 at the start, win 5 for every card on the foundations; or no points.
+@endnode
+
+@node en_DoubleKlondike "Double Klondike"
+@toc en_main
+@{b}Double Klondike@{ub}
+
+Klondike with two decks: nine piles, the first with one card, the last with nine, only the top card face up. Build down in alternating colours; an empty pile takes a king. Bring all 104 cards up to the eight foundations.
+
+@{b}Options@{ub}
+  The same as in @{" Klondike " link en_Klondike}; Vegas scoring starts at minus 104.
+@endnode
+
+@node en_EightOff "Eight Off"
+@toc en_main
+@{b}Eight Off@{ub}
+
+All cards are dealt face up to eight piles of six; the other four go into the first four of eight free cells. Build down in the same suit. A sequence moves at once as long as the free cells could take it card by card; an empty pile takes a king only, so it does not help there.
 @endnode
 
 @node en_FreeCell "FreeCell"
@@ -193,36 +211,6 @@ Two decks. Ten piles of four cards, all face up. Build down in the same suit, on
   Move - single cards, or sequences in the build order as a whole (Josephine).
 @endnode
 
-@node en_StreetsAndAlleys "Streets and Alleys"
-@toc en_main
-@{b}Streets and Alleys@{ub}
-
-All cards are dealt face up to eight piles. Build down regardless of suit, one card at a time; an empty pile takes any card. There is no stock: plan ahead.
-@endnode
-
-@node en_Spider "Spider"
-@toc en_main
-@{b}Spider@{ub}
-
-Two decks. Ten piles, the first four with six cards, the others with five, only the top card face up. Build down regardless of suit, but only a run of one suit moves as a whole; an empty pile takes any card or run. A run from king to ace in one suit goes to the foundations by itself. A click on the stock deals one card to every pile, but only when no pile is empty.
-
-@{b}Options@{ub}
-  Suits - one suit (easy), two or all four (hard).
-
-Points: 500 at the start, minus one for every move, deal and undo, 100 for every run completed.
-@endnode
-
-@node en_Pyramid "Pyramid"
-@toc en_main
-@{b}Pyramid@{ub}
-
-Remove pairs of free cards that add up to 13: ace 1, jack 11, queen 12; a king alone. A card is free when no card lies on it; the top card of the waste is free as well. Click a card and then its partner, or drag one onto the other; a double click removes a king. Clear the pyramid to win.
-
-@{b}Options@{ub}
-  Redeals - the waste may be turned over twice, as often as you like, or never.
-  Scoring - 5 points for every card removed, 100 for clearing the pyramid; or no points.
-@endnode
-
 @node en_Gaps "Gaps"
 @toc en_main
 @{b}Gaps@{ub} (also Montana)
@@ -237,25 +225,39 @@ Build every row from two to king in one suit. When you are stuck, click the stoc
   Scoring - 1000 at the start, minus one for every move, minus 100 for every reshuffle and minus 10 for every undo, 500 more for a won game; or no points.
 @endnode
 
-@node en_DoubleKlondike "Double Klondike"
+@node en_Golf "Golf"
 @toc en_main
-@{b}Double Klondike@{ub}
+@{b}Golf@{ub}
 
-Klondike with two decks: nine piles, the first with one card, the last with nine, only the top card face up. Build down in alternating colours; an empty pile takes a king. Bring all 104 cards up to the eight foundations.
+Seven columns of five cards, all face up, and one card on the foundation. Move the top card of a column to the foundation when it is one higher or one lower than the card on it, regardless of suit. A click on the stock turns its next card onto the foundation. Clear the columns to win.
 
 @{b}Options@{ub}
-  The same as in @{" Klondike " link en_Klondike}; Vegas scoring starts at minus 104.
+  Kings - no ace on a king (and no king on an ace), or ace and king join.
+  Scoring - one point for every card from the columns; or no points.
 @endnode
 
-@node en_Canfield "Canfield"
+@node en_Klondike "Klondike"
 @toc en_main
-@{b}Canfield@{ub} (also Demon)
+@{b}Klondike@{ub}
 
-A reserve of thirteen cards, only the top one face up, four tableau piles of one card, and one card on the first foundation: its rank is the start of all four foundations, which are built up in suit and go on from king to ace. Build the tableau down in alternating colours, also from ace to king; a sequence moves as a whole, an empty pile takes any card (best the top card of the reserve). The stock turns up three cards at a time, as often as you like.
+The classic patience. Seven piles, the first with one card, the last with seven, only the top card face up. Build the tableau down in alternating colours; a face-up sequence moves as a whole, and an empty pile takes a king. Click the stock to turn up cards; bring all cards up to the foundations.
 
 @{b}Options@{ub}
-  Draw - three cards or one card per click.
-  Scoring - Vegas style: pay 52 at the start, win 5 for every card on the foundations; or no points.
+  Draw - one or three cards per click.
+  Redeals - how often the waste may be turned over: unlimited, twice or never.
+  Empty pile - a king only, or any card.
+  Scoring - standard (5 points for a card from the waste to the tableau, 10 for a card to the foundation, 5 for turning a card up, minus 15 for a card back from the foundation, minus 100 for turning the waste over, minus 20 when drawing three; never below zero), Vegas (pay 52 at the start, win 5 for every card on the foundations) or none.
+@endnode
+
+@node en_Pyramid "Pyramid"
+@toc en_main
+@{b}Pyramid@{ub}
+
+Remove pairs of free cards that add up to 13: ace 1, jack 11, queen 12; a king alone. A card is free when no card lies on it; the top card of the waste is free as well. Click a card and then its partner, or drag one onto the other; a double click removes a king. Clear the pyramid to win.
+
+@{b}Options@{ub}
+  Redeals - the waste may be turned over twice, as often as you like, or never.
+  Scoring - 5 points for every card removed, 100 for clearing the pyramid; or no points.
 @endnode
 
 @node en_Scorpion "Scorpion"
@@ -265,13 +267,6 @@ A reserve of thirteen cards, only the top one face up, four tableau piles of one
 Seven piles of seven cards; in the first four the first three cards are face down. Build down in the same suit; any face-up card moves together with all cards on it, even if they are not in sequence. An empty pile takes a king. A run from king to ace in one suit goes to the foundations by itself. A click on the stock deals its three cards to the first three piles.
 @endnode
 
-@node en_EightOff "Eight Off"
-@toc en_main
-@{b}Eight Off@{ub}
-
-All cards are dealt face up to eight piles of six; the other four go into the first four of eight free cells. Build down in the same suit. A sequence moves at once as long as the free cells could take it card by card; an empty pile takes a king only, so it does not help there.
-@endnode
-
 @node en_SeahavenTowers "Seahaven Towers"
 @toc en_main
 @{b}Seahaven Towers@{ub}
@@ -279,18 +274,16 @@ All cards are dealt face up to eight piles of six; the other four go into the fi
 Ten piles of five cards, all face up, and four free cells, two of them holding a card. Build down in the same suit. A sequence moves at once as long as the free cells could take it card by card; an empty pile takes a king only.
 @endnode
 
-@node en_BeleagueredCastle "Beleaguered Castle"
+@node en_Spider "Spider"
 @toc en_main
-@{b}Beleaguered Castle@{ub}
+@{b}Spider@{ub}
 
-The aces start on the foundations; the other cards are dealt face up to eight piles of six. Build down regardless of suit, one card at a time; an empty pile takes any card. There is no stock.
-@endnode
+Two decks. Ten piles, the first four with six cards, the others with five, only the top card face up. Build down regardless of suit, but only a run of one suit moves as a whole; an empty pile takes any card or run. A run from king to ace in one suit goes to the foundations by itself. A click on the stock deals one card to every pile, but only when no pile is empty.
 
-@node en_BakersDozen "Baker's Dozen"
-@toc en_main
-@{b}Baker's Dozen@{ub}
+@{b}Options@{ub}
+  Suits - one suit (easy), two or all four (hard).
 
-Thirteen piles of four cards, all face up; a king is put to the bottom of its pile. Build down regardless of suit, one card at a time. An empty pile stays empty. There is no stock, but most deals can be won.
+Points: 500 at the start, minus one for every move, deal and undo, 100 for every run completed.
 @endnode
 
 @node en_Spiderette "Spiderette"
@@ -305,15 +298,22 @@ Spider with one deck: seven piles as in Klondike, only the top card face up. Bui
 Points as in @{" Spider " link en_Spider}.
 @endnode
 
-@node en_Golf "Golf"
+@node en_StreetsAndAlleys "Streets and Alleys"
 @toc en_main
-@{b}Golf@{ub}
+@{b}Streets and Alleys@{ub}
 
-Seven columns of five cards, all face up, and one card on the foundation. Move the top card of a column to the foundation when it is one higher or one lower than the card on it, regardless of suit. A click on the stock turns its next card onto the foundation. Clear the columns to win.
+All cards are dealt face up to eight piles. Build down regardless of suit, one card at a time; an empty pile takes any card. There is no stock: plan ahead.
+@endnode
+
+@node en_Yukon "Yukon"
+@toc en_main
+@{b}Yukon@{ub}
+
+Like Klondike without a stock: all cards are dealt to seven piles, the last five of each pile face up. Any face-up card may be moved together with all cards on it, even if they are not in sequence. Build down in alternating colours; an empty pile takes a king.
 
 @{b}Options@{ub}
-  Kings - no ace on a king (and no king on an ace), or ace and king join.
-  Scoring - one point for every card from the columns; or no points.
+  Build - alternating colours (Yukon), the same suit (Russian Solitaire) or up or down in the same suit (Alaska).
+  Scoring - 10 points for a card to the foundation, 5 for turning a card up, minus 15 for a card back; or no points.
 @endnode
 
 @node en_stats "Points and statistics"
@@ -442,7 +442,7 @@ Built with bebbo's amiga-gcc and the NDK 3.2.
 @toc de_main
 @{b}Einführung@{ub}
 
-Solitude bringt siebzehn Patiencen auf die Workbench: Klondike und Doppel-Klondike, Canfield, Yukon, Scorpion, FreeCell, Eight Off, Seahaven Towers, Vierzig Räuber, Streets and Alleys, Beleaguered Castle, Baker's Dozen, Spider, Spiderette, Golf, Pyramide und Gaps, viele davon mit Optionen wie der Zahl der gezogenen Karten oder der Punktwertung.
+Solitude bringt siebzehn Patiencen auf die Workbench: Baker's Dozen, Beleaguered Castle, Canfield, Doppel-Klondike, Eight Off, FreeCell, Gaps, Golf, Klondike, Pyramide, Scorpion, Seahaven Towers, Spider, Spiderette, Streets and Alleys, Vierzig Räuber und Yukon, viele davon mit Optionen wie der Zahl der gezogenen Karten oder der Punktwertung.
 
 Das Spiel läuft in einem Fenster auf jedem Public Screen, auch auf RTG. Das Fenster lässt sich in der Größe ändern: Mehr Platz bedeutet breitere Abstände und längere Fächer; die Karten selbst werden nicht skaliert. Kartensätze sind einzelne Bilder, eigene sind also möglich, und jedes Spiel ist eine kleine Textdatei in der Schublade Rules; neue Varianten brauchen kein neues Programm.
 
@@ -528,49 +528,67 @@ Die Kartensätze der Schublade Cards, dann @{b}Rückseite@{ub} mit den Rückseiten 
 @toc de_main
 @{b}Die Spiele@{ub}
 
-   @{" Klondike            " link de_Klondike}
-   @{" Doppel-Klondike     " link de_DoubleKlondike}
-   @{" Canfield            " link de_Canfield}
-   @{" Yukon               " link de_Yukon}
-   @{" Scorpion            " link de_Scorpion}
-   @{" FreeCell            " link de_FreeCell}
-   @{" Eight Off           " link de_EightOff}
-   @{" Seahaven Towers     " link de_SeahavenTowers}
-   @{" Vierzig Räuber      " link de_FortyThieves}
-   @{" Streets and Alleys  " link de_StreetsAndAlleys}
-   @{" Beleaguered Castle  " link de_BeleagueredCastle}
    @{" Baker's Dozen       " link de_BakersDozen}
+   @{" Beleaguered Castle  " link de_BeleagueredCastle}
+   @{" Canfield            " link de_Canfield}
+   @{" Doppel-Klondike     " link de_DoubleKlondike}
+   @{" Eight Off           " link de_EightOff}
+   @{" FreeCell            " link de_FreeCell}
+   @{" Gaps                " link de_Gaps}
+   @{" Golf                " link de_Golf}
+   @{" Klondike            " link de_Klondike}
+   @{" Pyramide            " link de_Pyramid}
+   @{" Scorpion            " link de_Scorpion}
+   @{" Seahaven Towers     " link de_SeahavenTowers}
    @{" Spider              " link de_Spider}
    @{" Spiderette          " link de_Spiderette}
-   @{" Golf                " link de_Golf}
-   @{" Pyramide            " link de_Pyramid}
-   @{" Gaps                " link de_Gaps}
+   @{" Streets and Alleys  " link de_StreetsAndAlleys}
+   @{" Vierzig Räuber      " link de_FortyThieves}
+   @{" Yukon               " link de_Yukon}
 
 Einige Begriffe: Das @{b}Tableau@{ub} sind die Stapel, auf denen gebaut wird, die @{b}Ablage@{ub} die Stapel, auf denen die Karten am Ende liegen, aufgebaut vom Ass an in einer Farbe. Der @{b}Talon@{ub} enthält die noch nicht gegebenen Karten, der @{b}Abwurf@{ub} die von dort aufgedeckten. @{b}Abwärts in wechselnden Farben bauen@{ub} heißt: eine rote Sechs auf eine schwarze Sieben und so weiter.
 @endnode
 
-@node de_Klondike "Klondike"
+@node de_BakersDozen "Baker's Dozen"
 @toc de_main
-@{b}Klondike@{ub}
+@{b}Baker's Dozen@{ub}
 
-Die klassische Patience. Sieben Stapel, der erste mit einer Karte, der letzte mit sieben, nur die oberste aufgedeckt. Das Tableau wird abwärts in wechselnden Farben gebaut; eine aufgedeckte Folge bewegt sich als Ganzes, ein leerer Stapel nimmt einen König. Ein Klick auf den Talon deckt Karten auf; alle Karten müssen auf die Ablage.
-
-@{b}Optionen@{ub}
-  Ziehen - eine oder drei Karten je Klick.
-  Neu geben - wie oft der Abwurf zurückgelegt werden darf: beliebig oft, zweimal oder nie.
-  Leerer Stapel - nur ein König oder jede Karte.
-  Punkte - Standard (5 Punkte für eine Karte vom Abwurf aufs Tableau, 10 für eine Karte auf die Ablage, 5 fürs Aufdecken, minus 15 für eine Karte zurück von der Ablage, minus 100 fürs Zurücklegen des Abwurfs, minus 20 beim Ziehen von drei; nie unter null), Vegas (52 Einsatz zu Beginn, 5 für jede Karte auf der Ablage) oder keine.
+Dreizehn Stapel mit je vier Karten, alle aufgedeckt; ein König kommt nach unten in seinen Stapel. Abwärts ohne Rücksicht auf die Farbe bauen, immer nur eine Karte. Ein leerer Stapel bleibt leer. Es gibt keinen Talon, aber die meisten Spiele sind lösbar.
 @endnode
 
-@node de_Yukon "Yukon"
+@node de_BeleagueredCastle "Beleaguered Castle"
 @toc de_main
-@{b}Yukon@{ub}
+@{b}Beleaguered Castle@{ub}
 
-Wie Klondike ohne Talon: Alle Karten werden auf sieben Stapel gegeben, die letzten fünf jedes Stapels aufgedeckt. Jede aufgedeckte Karte darf mit allen Karten darauf bewegt werden, auch wenn sie keine Folge bilden. Abwärts in wechselnden Farben bauen; ein leerer Stapel nimmt einen König.
+Die Asse liegen zu Beginn auf der Ablage, die übrigen Karten werden aufgedeckt auf acht Stapel zu sechs gegeben. Abwärts ohne Rücksicht auf die Farbe bauen, immer nur eine Karte; ein leerer Stapel nimmt jede Karte. Es gibt keinen Talon.
+@endnode
+
+@node de_Canfield "Canfield"
+@toc de_main
+@{b}Canfield@{ub} (auch Demon)
+
+Eine Reserve von dreizehn Karten, nur die oberste aufgedeckt, vier Tableau-Stapel mit je einer Karte und eine Karte auf der ersten Ablage: Ihr Rang ist der Anfang aller vier Ablagen, die in gleicher Farbe aufwärts gebaut werden und vom König zum Ass weitergehen. Das Tableau wird abwärts in wechselnden Farben gebaut, auch vom Ass zum König; eine Folge bewegt sich als Ganzes, ein leerer Stapel nimmt jede Karte (am besten die oberste der Reserve). Der Talon deckt drei Karten auf einmal auf, beliebig oft.
 
 @{b}Optionen@{ub}
-  Bauen - wechselnde Farben (Yukon), gleiche Farbe (Russian Solitaire) oder auf- oder abwärts in gleicher Farbe (Alaska).
-  Punkte - 10 für eine Karte auf die Ablage, 5 fürs Aufdecken, minus 15 für eine Karte zurück; oder keine Punkte.
+  Ziehen - drei Karten oder eine Karte je Klick.
+  Punkte - nach Vegas-Art: 52 Einsatz zu Beginn, 5 für jede Karte auf der Ablage; oder keine Punkte.
+@endnode
+
+@node de_DoubleKlondike "Doppel-Klondike"
+@toc de_main
+@{b}Doppel-Klondike@{ub}
+
+Klondike mit zwei Kartenspielen: neun Stapel, der erste mit einer Karte, der letzte mit neun, nur die oberste aufgedeckt. Abwärts in wechselnden Farben bauen; ein leerer Stapel nimmt einen König. Alle 104 Karten müssen auf die acht Ablagen.
+
+@{b}Optionen@{ub}
+  Dieselben wie bei @{" Klondike " link de_Klondike}; Vegas beginnt mit minus 104.
+@endnode
+
+@node de_EightOff "Eight Off"
+@toc de_main
+@{b}Eight Off@{ub}
+
+Alle Karten werden aufgedeckt auf acht Stapel zu sechs gegeben, die übrigen vier in die ersten vier von acht freien Zellen. Abwärts in gleicher Farbe bauen. Eine Folge bewegt sich auf einmal, solange die freien Zellen sie Karte für Karte aufnehmen könnten; ein leerer Stapel nimmt nur einen König und hilft dabei nicht.
 @endnode
 
 @node de_FreeCell "FreeCell"
@@ -581,49 +599,6 @@ Alle Karten werden aufgedeckt auf acht Stapel gegeben. Abwärts in wechselnden Fa
 
 @{b}Optionen@{ub}
   Bauen - wechselnde Farben (FreeCell) oder gleiche Farbe (Baker's Game, schwerer).
-@endnode
-
-@node de_FortyThieves "Vierzig Räuber"
-@toc de_main
-@{b}Vierzig Räuber@{ub}
-
-Zwei Kartenspiele. Zehn Stapel mit je vier Karten, alle aufgedeckt. Abwärts in gleicher Farbe bauen, immer nur eine Karte; ein leerer Stapel nimmt jede Karte. Der Talon gibt eine Karte je Klick. Alle 104 Karten müssen auf die acht Ablagen - ein schweres Spiel.
-
-@{b}Optionen@{ub}
-  Neu geben - der Abwurf wird nie zurückgelegt oder einmal.
-  Punkte - 5 für jede Karte auf der Ablage, oder keine Punkte.
-  Bauen - gleiche Farbe oder wechselnde Farben (Streets).
-  Ziehen - einzelne Karten oder Folgen in Baureihenfolge als Ganzes (Josephine).
-@endnode
-
-@node de_StreetsAndAlleys "Streets and Alleys"
-@toc de_main
-@{b}Streets and Alleys@{ub}
-
-Alle Karten werden aufgedeckt auf acht Stapel gegeben. Abwärts ohne Rücksicht auf die Farbe bauen, immer nur eine Karte; ein leerer Stapel nimmt jede Karte. Es gibt keinen Talon: vorausplanen.
-@endnode
-
-@node de_Spider "Spider"
-@toc de_main
-@{b}Spider@{ub}
-
-Zwei Kartenspiele. Zehn Stapel, die ersten vier mit sechs Karten, die übrigen mit fünf, nur die oberste aufgedeckt. Abwärts ohne Rücksicht auf die Farbe bauen, aber nur eine Folge in einer Farbe bewegt sich als Ganzes; ein leerer Stapel nimmt jede Karte oder Folge. Eine Folge vom König bis zum Ass in einer Farbe wandert von selbst auf die Ablage. Ein Klick auf den Talon gibt jedem Stapel eine Karte, aber nur, wenn kein Stapel leer ist.
-
-@{b}Optionen@{ub}
-  Farben - eine Farbe (leicht), zwei oder alle vier (schwer).
-
-Punkte: 500 zu Beginn, minus eins für jeden Zug, jedes Geben und jedes Rückgängig, 100 für jede fertige Folge.
-@endnode
-
-@node de_Pyramid "Pyramide"
-@toc de_main
-@{b}Pyramide@{ub}
-
-Paare freier Karten entfernen, die zusammen 13 ergeben: Ass 1, Bube 11, Dame 12; einen König allein. Eine Karte ist frei, wenn keine Karte auf ihr liegt; die oberste Karte des Abwurfs ist ebenfalls frei. Eine Karte und dann ihren Partner anklicken oder eine auf die andere ziehen; ein Doppelklick entfernt einen König. Wer die Pyramide abräumt, gewinnt.
-
-@{b}Optionen@{ub}
-  Neu geben - der Abwurf darf zweimal zurückgelegt werden, beliebig oft oder nie.
-  Punkte - 5 für jede entfernte Karte, 100 fürs Abräumen der Pyramide; oder keine Punkte.
 @endnode
 
 @node de_Gaps "Gaps"
@@ -640,25 +615,39 @@ Jede Reihe muss von der Zwei bis zum König in einer Farbe liegen. Geht nichts me
   Punkte - 1000 zu Beginn, minus eins für jeden Zug, minus 100 für jedes Mischen und minus 10 für jedes Rückgängig, 500 mehr für ein gewonnenes Spiel; oder keine Punkte.
 @endnode
 
-@node de_DoubleKlondike "Doppel-Klondike"
+@node de_Golf "Golf"
 @toc de_main
-@{b}Doppel-Klondike@{ub}
+@{b}Golf@{ub}
 
-Klondike mit zwei Kartenspielen: neun Stapel, der erste mit einer Karte, der letzte mit neun, nur die oberste aufgedeckt. Abwärts in wechselnden Farben bauen; ein leerer Stapel nimmt einen König. Alle 104 Karten müssen auf die acht Ablagen.
+Sieben Spalten mit je fünf Karten, alle aufgedeckt, und eine Karte auf der Ablage. Die oberste Karte einer Spalte darf auf die Ablage, wenn sie eins höher oder eins niedriger ist als die Karte dort, ohne Rücksicht auf die Farbe. Ein Klick auf den Talon legt seine nächste Karte auf die Ablage. Wer die Spalten abräumt, gewinnt.
 
 @{b}Optionen@{ub}
-  Dieselben wie bei @{" Klondike " link de_Klondike}; Vegas beginnt mit minus 104.
+  Könige - kein Ass auf einen König (und kein König auf ein Ass), oder Ass und König passen aneinander.
+  Punkte - ein Punkt für jede Karte aus den Spalten; oder keine Punkte.
 @endnode
 
-@node de_Canfield "Canfield"
+@node de_Klondike "Klondike"
 @toc de_main
-@{b}Canfield@{ub} (auch Demon)
+@{b}Klondike@{ub}
 
-Eine Reserve von dreizehn Karten, nur die oberste aufgedeckt, vier Tableau-Stapel mit je einer Karte und eine Karte auf der ersten Ablage: Ihr Rang ist der Anfang aller vier Ablagen, die in gleicher Farbe aufwärts gebaut werden und vom König zum Ass weitergehen. Das Tableau wird abwärts in wechselnden Farben gebaut, auch vom Ass zum König; eine Folge bewegt sich als Ganzes, ein leerer Stapel nimmt jede Karte (am besten die oberste der Reserve). Der Talon deckt drei Karten auf einmal auf, beliebig oft.
+Die klassische Patience. Sieben Stapel, der erste mit einer Karte, der letzte mit sieben, nur die oberste aufgedeckt. Das Tableau wird abwärts in wechselnden Farben gebaut; eine aufgedeckte Folge bewegt sich als Ganzes, ein leerer Stapel nimmt einen König. Ein Klick auf den Talon deckt Karten auf; alle Karten müssen auf die Ablage.
 
 @{b}Optionen@{ub}
-  Ziehen - drei Karten oder eine Karte je Klick.
-  Punkte - nach Vegas-Art: 52 Einsatz zu Beginn, 5 für jede Karte auf der Ablage; oder keine Punkte.
+  Ziehen - eine oder drei Karten je Klick.
+  Neu geben - wie oft der Abwurf zurückgelegt werden darf: beliebig oft, zweimal oder nie.
+  Leerer Stapel - nur ein König oder jede Karte.
+  Punkte - Standard (5 Punkte für eine Karte vom Abwurf aufs Tableau, 10 für eine Karte auf die Ablage, 5 fürs Aufdecken, minus 15 für eine Karte zurück von der Ablage, minus 100 fürs Zurücklegen des Abwurfs, minus 20 beim Ziehen von drei; nie unter null), Vegas (52 Einsatz zu Beginn, 5 für jede Karte auf der Ablage) oder keine.
+@endnode
+
+@node de_Pyramid "Pyramide"
+@toc de_main
+@{b}Pyramide@{ub}
+
+Paare freier Karten entfernen, die zusammen 13 ergeben: Ass 1, Bube 11, Dame 12; einen König allein. Eine Karte ist frei, wenn keine Karte auf ihr liegt; die oberste Karte des Abwurfs ist ebenfalls frei. Eine Karte und dann ihren Partner anklicken oder eine auf die andere ziehen; ein Doppelklick entfernt einen König. Wer die Pyramide abräumt, gewinnt.
+
+@{b}Optionen@{ub}
+  Neu geben - der Abwurf darf zweimal zurückgelegt werden, beliebig oft oder nie.
+  Punkte - 5 für jede entfernte Karte, 100 fürs Abräumen der Pyramide; oder keine Punkte.
 @endnode
 
 @node de_Scorpion "Scorpion"
@@ -668,13 +657,6 @@ Eine Reserve von dreizehn Karten, nur die oberste aufgedeckt, vier Tableau-Stape
 Sieben Stapel mit je sieben Karten; in den ersten vier sind die ersten drei Karten verdeckt. Abwärts in gleicher Farbe bauen; jede aufgedeckte Karte bewegt sich mit allen Karten darauf, auch wenn sie keine Folge bilden. Ein leerer Stapel nimmt einen König. Eine Folge vom König bis zum Ass in einer Farbe wandert von selbst auf die Ablage. Ein Klick auf den Talon gibt seine drei Karten auf die ersten drei Stapel.
 @endnode
 
-@node de_EightOff "Eight Off"
-@toc de_main
-@{b}Eight Off@{ub}
-
-Alle Karten werden aufgedeckt auf acht Stapel zu sechs gegeben, die übrigen vier in die ersten vier von acht freien Zellen. Abwärts in gleicher Farbe bauen. Eine Folge bewegt sich auf einmal, solange die freien Zellen sie Karte für Karte aufnehmen könnten; ein leerer Stapel nimmt nur einen König und hilft dabei nicht.
-@endnode
-
 @node de_SeahavenTowers "Seahaven Towers"
 @toc de_main
 @{b}Seahaven Towers@{ub}
@@ -682,18 +664,16 @@ Alle Karten werden aufgedeckt auf acht Stapel zu sechs gegeben, die übrigen vier
 Zehn Stapel mit je fünf Karten, alle aufgedeckt, und vier freie Zellen, in zweien liegt eine Karte. Abwärts in gleicher Farbe bauen. Eine Folge bewegt sich auf einmal, solange die freien Zellen sie Karte für Karte aufnehmen könnten; ein leerer Stapel nimmt nur einen König.
 @endnode
 
-@node de_BeleagueredCastle "Beleaguered Castle"
+@node de_Spider "Spider"
 @toc de_main
-@{b}Beleaguered Castle@{ub}
+@{b}Spider@{ub}
 
-Die Asse liegen zu Beginn auf der Ablage, die übrigen Karten werden aufgedeckt auf acht Stapel zu sechs gegeben. Abwärts ohne Rücksicht auf die Farbe bauen, immer nur eine Karte; ein leerer Stapel nimmt jede Karte. Es gibt keinen Talon.
-@endnode
+Zwei Kartenspiele. Zehn Stapel, die ersten vier mit sechs Karten, die übrigen mit fünf, nur die oberste aufgedeckt. Abwärts ohne Rücksicht auf die Farbe bauen, aber nur eine Folge in einer Farbe bewegt sich als Ganzes; ein leerer Stapel nimmt jede Karte oder Folge. Eine Folge vom König bis zum Ass in einer Farbe wandert von selbst auf die Ablage. Ein Klick auf den Talon gibt jedem Stapel eine Karte, aber nur, wenn kein Stapel leer ist.
 
-@node de_BakersDozen "Baker's Dozen"
-@toc de_main
-@{b}Baker's Dozen@{ub}
+@{b}Optionen@{ub}
+  Farben - eine Farbe (leicht), zwei oder alle vier (schwer).
 
-Dreizehn Stapel mit je vier Karten, alle aufgedeckt; ein König kommt nach unten in seinen Stapel. Abwärts ohne Rücksicht auf die Farbe bauen, immer nur eine Karte. Ein leerer Stapel bleibt leer. Es gibt keinen Talon, aber die meisten Spiele sind lösbar.
+Punkte: 500 zu Beginn, minus eins für jeden Zug, jedes Geben und jedes Rückgängig, 100 für jede fertige Folge.
 @endnode
 
 @node de_Spiderette "Spiderette"
@@ -708,15 +688,35 @@ Spider mit einem Kartenspiel: sieben Stapel wie bei Klondike, nur die oberste Ka
 Punkte wie bei @{" Spider " link de_Spider}.
 @endnode
 
-@node de_Golf "Golf"
+@node de_StreetsAndAlleys "Streets and Alleys"
 @toc de_main
-@{b}Golf@{ub}
+@{b}Streets and Alleys@{ub}
 
-Sieben Spalten mit je fünf Karten, alle aufgedeckt, und eine Karte auf der Ablage. Die oberste Karte einer Spalte darf auf die Ablage, wenn sie eins höher oder eins niedriger ist als die Karte dort, ohne Rücksicht auf die Farbe. Ein Klick auf den Talon legt seine nächste Karte auf die Ablage. Wer die Spalten abräumt, gewinnt.
+Alle Karten werden aufgedeckt auf acht Stapel gegeben. Abwärts ohne Rücksicht auf die Farbe bauen, immer nur eine Karte; ein leerer Stapel nimmt jede Karte. Es gibt keinen Talon: vorausplanen.
+@endnode
+
+@node de_FortyThieves "Vierzig Räuber"
+@toc de_main
+@{b}Vierzig Räuber@{ub}
+
+Zwei Kartenspiele. Zehn Stapel mit je vier Karten, alle aufgedeckt. Abwärts in gleicher Farbe bauen, immer nur eine Karte; ein leerer Stapel nimmt jede Karte. Der Talon gibt eine Karte je Klick. Alle 104 Karten müssen auf die acht Ablagen - ein schweres Spiel.
 
 @{b}Optionen@{ub}
-  Könige - kein Ass auf einen König (und kein König auf ein Ass), oder Ass und König passen aneinander.
-  Punkte - ein Punkt für jede Karte aus den Spalten; oder keine Punkte.
+  Neu geben - der Abwurf wird nie zurückgelegt oder einmal.
+  Punkte - 5 für jede Karte auf der Ablage, oder keine Punkte.
+  Bauen - gleiche Farbe oder wechselnde Farben (Streets).
+  Ziehen - einzelne Karten oder Folgen in Baureihenfolge als Ganzes (Josephine).
+@endnode
+
+@node de_Yukon "Yukon"
+@toc de_main
+@{b}Yukon@{ub}
+
+Wie Klondike ohne Talon: Alle Karten werden auf sieben Stapel gegeben, die letzten fünf jedes Stapels aufgedeckt. Jede aufgedeckte Karte darf mit allen Karten darauf bewegt werden, auch wenn sie keine Folge bilden. Abwärts in wechselnden Farben bauen; ein leerer Stapel nimmt einen König.
+
+@{b}Optionen@{ub}
+  Bauen - wechselnde Farben (Yukon), gleiche Farbe (Russian Solitaire) oder auf- oder abwärts in gleicher Farbe (Alaska).
+  Punkte - 10 für eine Karte auf die Ablage, 5 fürs Aufdecken, minus 15 für eine Karte zurück; oder keine Punkte.
 @endnode
 
 @node de_stats "Punkte und Statistik"

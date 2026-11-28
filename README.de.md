@@ -2,10 +2,10 @@
 
 Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 
-- 17 Spiele: Klondike (eine oder drei Karten), Doppel-Klondike, Canfield, Yukon (auch Russian
-  Solitaire und Alaska), Scorpion, FreeCell (auch Baker's Game), Eight Off, Seahaven Towers,
-  Vierzig Räuber (auch Streets und Josephine), Streets and Alleys, Beleaguered Castle,
-  Baker's Dozen, Spider und Spiderette (eine, zwei oder vier Farben), Golf, Pyramide und Gaps (Montana)
+- 17 Spiele: Baker's Dozen, Beleaguered Castle, Canfield, Doppel-Klondike, Eight Off,
+  FreeCell (auch Baker's Game), Gaps (Montana), Golf, Klondike (eine oder drei Karten),
+  Pyramide, Scorpion, Seahaven Towers, Spider und Spiderette (eine, zwei oder vier Farben),
+  Streets and Alleys, Vierzig Räuber (auch Streets und Josephine), Yukon (auch Russian Solitaire und Alaska)
 - Jede Variante ist eine kleine Textdatei in `Rules/`; neue Varianten brauchen keinen neuen Code
 - Spieloptionen aus der Regeldatei im Menü *Optionen* (Klondike: eine oder drei Karten, Neugeben, was ein leerer Stapel nimmt, Punkte)
 - Kartensätze sind einzelne Bilder in `Cards/`, geladen per Datatypes und an die Palette des
