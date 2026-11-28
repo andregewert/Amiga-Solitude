@@ -44,6 +44,7 @@
 #include "numberwin.h"
 #include "stats.h"
 #include "help.h"
+#include "sound.h"
 
 /** Stack of the program (the Workbench may give only 4 KB). */
 unsigned long __stack = 32768;
@@ -77,7 +78,7 @@ struct Entry {
 enum {
     CMD_NEW = 1, CMD_RESTART, CMD_UNDO, CMD_SAVE, CMD_ABOUT, CMD_QUIT,
     CMD_TABLECOLOUR, CMD_LOADCARDS, CMD_HINT, CMD_SELCOLOUR, CMD_AUTOPLAY, CMD_STATS, CMD_ANIMATION,
-    CMD_NUMBER, CMD_REDO, CMD_ANIMMOVES, CMD_HELP, CMD_ICONIFY,
+    CMD_NUMBER, CMD_REDO, CMD_ANIMMOVES, CMD_HELP, CMD_ICONIFY, CMD_SOUND,
     CMD_GAME = 0x100,       /**< + index of the game */
     CMD_CARDS = 0x200,      /**< + index of the card set */
     CMD_OPTION = 0x300,     /**< + 16 * option + choice */
@@ -492,6 +493,7 @@ static void undo(void)
         game_changed();
     }
     view_end_change(&view, ok);     /* draws the new state */
+    if (ok) sound_play(SND_PLACE);
 }
 
 /**
@@ -545,7 +547,7 @@ static void check_item(int menunum, int count, int checked)
 static BOOL make_menu(void)
 {
     static char backname[CS_MAXBACKS][2];
-    static struct NewMenu nm[29 + CS_MAXBACKS + 2 * MAXENTRIES + MAXOPTIONS * (1 + MAXCHOICES)];
+    static struct NewMenu nm[30 + CS_MAXBACKS + 2 * MAXENTRIES + MAXOPTIONS * (1 + MAXCHOICES)];
     int k = 0, i, j;
 
     ITEM(NM_TITLE, S(MSG_MENU_PROJECT), NULL, 0, 0, 0);
@@ -558,6 +560,7 @@ static BOOL make_menu(void)
     ITEM(NM_ITEM, S(MSG_MENU_AUTOPLAY), NULL, CHECKIT | MENUTOGGLE | (set.autoplay ? CHECKED : 0), 0, CMD_AUTOPLAY);
     ITEM(NM_ITEM, S(MSG_MENU_ANIMMOVES), NULL, CHECKIT | MENUTOGGLE | (set.animmoves ? CHECKED : 0), 0, CMD_ANIMMOVES);
     ITEM(NM_ITEM, S(MSG_MENU_ANIMATION), NULL, CHECKIT | MENUTOGGLE | (set.animate ? CHECKED : 0), 0, CMD_ANIMATION);
+    ITEM(NM_ITEM, S(MSG_MENU_SOUND), NULL, CHECKIT | MENUTOGGLE | (set.sound ? CHECKED : 0), 0, CMD_SOUND);
     ITEM(NM_ITEM, S(MSG_MENU_STATS), NULL, 0, 0, CMD_STATS);
     ITEM(NM_ITEM, NM_BARLABEL, NULL, 0, 0, 0);
     ITEM(NM_ITEM, S(MSG_MENU_TABLECOLOUR), "T", 0, 0, CMD_TABLECOLOUR);
@@ -633,6 +636,7 @@ static void deal(ULONG seed)
     clock_reset();
     view_reset(&view);
     game_changed();
+    sound_play(SND_SHUFFLE);
     view_redraw(&view);
 }
 
@@ -664,6 +668,7 @@ static void select_game(int index)
     clock_reset();
     view_set_game(&view, &game, &cards);
     game_changed();
+    sound_play(SND_SHUFFLE);
     rebuild_menu();
 }
 
@@ -713,6 +718,7 @@ static void select_option(int opt, int ch)
     clock_reset();
     view_set_game(&view, &game, &cards);
     game_changed();
+    sound_play(SND_SHUFFLE);
     rebuild_menu();
 }
 
@@ -877,6 +883,7 @@ static void autoplay(void)
         moved = game_autoplay(&game);
         view_reset(&view);
         view_end_change(&view, moved);
+        if (moved) sound_play(SND_FOUNDATION);
         if (moved && !view.animate) Delay(3);
     } while (moved);
 }
@@ -951,6 +958,7 @@ static void after_move(void)
     if (won) {
         struct EasyStruct es = { sizeof(struct EasyStruct), 0, (UBYTE *)APPNAME, NULL, NULL };
         char time[12];
+        sound_play(SND_WIN);
         if (set.animate) {
             view_celebrate(&view);
             view_redraw(&view);
@@ -1012,6 +1020,7 @@ static BOOL command(ULONG cmd)
         ok = game_redo(&game);
         if (ok) view_reset(&view);
         view_end_change(&view, ok);
+        if (ok) sound_play(SND_PLACE);
         if (ok) after_move();
         break;
     }
@@ -1027,6 +1036,10 @@ static BOOL command(ULONG cmd)
         break;
     case CMD_ANIMMOVES:
         view.animate = set.animmoves = !set.animmoves;
+        break;
+    case CMD_SOUND:
+        set.sound = !set.sound;
+        sound_enable(set.sound);
         break;
     case CMD_STATS:
         show_stats();
@@ -1176,6 +1189,7 @@ static BOOL start(void)
         return FALSE;
     }
     game_changed();
+    sound_enable(set.sound);
     return TRUE;
 }
 
@@ -1335,6 +1349,7 @@ int main(void)
     }
 
 out:
+    sound_close();
     view_close(&view);
     if (menu) FreeMenus(menu);
     if (visual) FreeVisualInfo(visual);

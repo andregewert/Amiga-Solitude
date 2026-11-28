@@ -19,6 +19,7 @@ Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 - Karten, die anderswo nicht mehr gebraucht werden, wandern von selbst auf die Ablage (*Projekt → Automatisch ablegen*)
 - Nicht gezogene Karten fliegen an ihren Platz: Doppelklick, Klick-Klick, Hinweis, Talon, automatisches Ablegen, Rückgängig und Wiederholen (*Projekt → Züge animieren*)
 - Ein gewonnenes Spiel endet mit einer von vier zufällig gewählten Animationen: springende Karten, Stern, Spirale, Fontäne (*Projekt → Gewinnanimation*, ein Klick bricht ab)
+- Auf Wunsch Klänge beim Aufnehmen, Ablegen, Geben und Mischen der Karten und für ein gewonnenes Spiel (*Projekt → Klänge*, anfangs aus); kurze 8SVX-Samples in `Sounds/`, die sich durch eigene ersetzen lassen (8 Bit, unkomprimiert)
 - Statistik je Spiel und Optionen: gespielt, gewonnen, Siege in Folge, beste Zeit und Punkte (*Projekt → Statistik…*, gespeichert in `ENVARC:Solitude.stats`)
 - Talon und Abwurf deuten an, wie viele Karten sie enthalten
 - Punkte aus der Regeldatei: Klondike mit Standard- oder Vegas-Wertung, Pyramide, Gaps
@@ -58,6 +59,7 @@ Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 | `AUTOPLAY=YES\|NO` | sichere Karten von selbst auf die Ablage legen, Vorgabe `YES` |
 | `ANIMATION=YES\|NO` | Gewinnanimation, Vorgabe `YES` |
 | `ANIMATEMOVES=YES\|NO` | Züge animieren, Vorgabe `YES` |
+| `SOUND=YES\|NO` | Klänge, Vorgabe `NO` |
 | `BACK=<n>` | Kartenrückseite, gezählt ab 1, Vorgabe `1` |
 | `PUBSCREEN=<Name>` | öffentlicher Bildschirm, Vorgabe der Standard-Bildschirm |
 | `LEFT=`, `TOP=` | Fensterposition |
@@ -65,7 +67,7 @@ Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 | `OPTIONS.<Spiel>=` | gewählte Spieloptionen, z. B. `OPTIONS.Klondike=2,1,1` (ab 1 gezählt, in der Reihenfolge des Menüs) |
 
 *Projekt → Tischfarbe…* und *Projekt → Rahmenfarbe…* wählen die Farben von Tisch und Auswahlrahmen mit Reglern, *Karten → Kartensatz laden…* einen
-Kartensatz auch außerhalb von `Cards/`. *Projekt → Einstellungen speichern* schreibt Spiel, Kartensatz, Tisch- und Rahmenfarbe, automatisches Ablegen, Spieloptionen, Fensterposition und -größe ins Icon.
+Kartensatz auch außerhalb von `Cards/`. *Projekt → Einstellungen speichern* schreibt Spiel, Kartensatz, Tisch- und Rahmenfarbe, automatisches Ablegen, Klänge, Spieloptionen, Fensterposition und -größe ins Icon.
 Aus der Shell: `Solitude [GAME] [CARDS=<Name>] [PUBSCREEN=<Name>]`.
 
 ## Regeldateien
@@ -135,10 +137,11 @@ Mit bebbos amiga-gcc unter `/opt/amiga`:
 
 ```
 git submodule update --init
-make            # bin/ mit Programm, Icon, Regeln, Kartensätzen, Katalogen
+make            # bin/ mit Programm, Icon, Regeln, Kartensätzen, Klängen, Katalogen
 make check      # Host-Test der Spiellogik
 make cards      # Kartensätze neu zeichnen (Python)
 make classic    # Classic aus Byron Knolls SVGs bauen (Download, rsvg-convert, Pillow)
+make sounds     # Klänge neu erzeugen (Python)
 make dist       # Aminet-Archiv dist/Solitude.lha
 ```
 

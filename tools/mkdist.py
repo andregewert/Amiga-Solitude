@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds the Aminet archive dist/Solitude.lha from the built tree (make dist).
 
-dist/Solitude/ holds the program with its rules, card sets and catalogs as
+dist/Solitude/ holds the program with its rules, card sets, sounds and catalogs as
 in bin/ (it runs from the archive), the AmigaGuide help Solitude.guide next to
 the program, the Aminet readme, LICENSE, the
 documentation (README*.md converted to ISO-8859-1) and the sources, which
@@ -38,7 +38,7 @@ def main():
     copy(b("bin", NAME), os.path.join(PKG, NAME))
     copy(b("bin", NAME + ".info"), os.path.join(PKG, NAME + ".info"))
     copy(b("bin", NAME + ".guide"), os.path.join(PKG, NAME + ".guide"))
-    for d in ("Rules", "Cards", "Catalogs"):
+    for d in ("Rules", "Cards", "Sounds", "Catalogs"):
         copytree(b("bin", d), os.path.join(PKG, d))
     docs = os.path.join(PKG, "Docs")
     for name in ("README.md", "README.de.md"):      # they link to each other
@@ -46,7 +46,7 @@ def main():
 
     # sources in the layout of the repository, so "make" works there
     src = os.path.join(PKG, "Source")
-    for d in ("src", "test", "tools", "rules", "cards", "catalogs", "guide", "package"):
+    for d in ("src", "test", "tools", "rules", "cards", "sounds", "catalogs", "guide", "package"):
         copytree(b(d), os.path.join(src, d), ignore=("__pycache__", "hosttest", "*.png"))
     for f in ("Makefile", "README.md", "README.de.md", "TECHNICAL.md", "CLAUDE.md", "LICENSE"):
         copy(b(f), os.path.join(src, f))
@@ -55,7 +55,7 @@ def main():
     # classic icons: the package drawer, the drawers in it, the texts
     write_icon(PKG, "Classic", "drawer", WBDRAWER)
     langs = ["Catalogs/" + l for l in sorted(os.listdir(os.path.join(PKG, "Catalogs")))]
-    for d in ["Rules", "Cards", "Catalogs", "Docs", "Source"] + langs:
+    for d in ["Rules", "Cards", "Sounds", "Catalogs", "Docs", "Source"] + langs:
         write_icon(os.path.join(PKG, d), "Classic", "drawer", WBDRAWER)
     for path, role in ((NAME + ".readme", "readme"), (NAME + ".guide", "readme"), ("LICENSE", "license"),
                        ("Docs/README.md", "readme"), ("Docs/README.de.md", "readme")):

@@ -27,15 +27,17 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `src/main.c` | Start, Tooltypes/Argumente, Menüs, Verzeichnis-Scan von `Rules/` und `Cards/`, Kartensatz per ASL, Tischfarbe übernehmen, Event-Schleife |
 | `src/help.c/.h` | Hilfe: startet `MultiView` abgekoppelt (`SystemTags()`, `SYS_Asynch`, Befehlspfad der Workbench per `NP_Path` wie in TinyDev) mit `Solitude.guide` neben dem Programm (Hauptseite, MultiView 3.2 kennt kein NODE); Menü *Hilfe…* und Help-Taste |
 | `guide/Solitude.guide` | zweisprachige AmigaGuide-Anleitung (ISO-8859-1, von Hand geschrieben), `make` kopiert sie nach `bin/`; je Spiel ein Knoten `en_<Regeldatei>`/`de_<Regeldatei>`. Neue Spiele, Optionen, Menüpunkte, Tooltypes und Regel-Schlüssel auch hier eintragen; `$VER` folgt dem Release |
+| `src/sound.c/.h` | Klänge (optional, Menü *Projekt → Klänge*, `SOUND`): 8SVX aus `PROGDIR:Sounds` ganz ins Chip-RAM, ein Paula-Kanal per `audio.device` mit niedriger Priorität (`ADIOF_NOWAIT`, gestohlen → beim nächsten Klang neu belegen), `BeginIO()` statt `SendIO()` (sonst fehlt `ADIOF_PERVOL`); welcher Klang zu einem Zug gehört, entscheidet `change_sound()` in `view.c` |
 | `src/settings.c/.h` | Tooltypes des Programm-Icons lesen und schreiben |
 | `src/stats.c/.h` | Statistik je Spiel und Optionen (Schlüssel `Klondike:2,1,1,1`), Textdatei in `ENV:`/`ENVARC:Solitude.stats`, nach jedem gezählten Spiel geschrieben |
 | `src/locale.c` | Kataloge, `S()`, `str_format()` (ohne stdio) |
 | `src/strings.h` | **erzeugt** aus `catalogs/Solitude.cd` (`catcomp.py`), eingecheckt |
 | `rules/*.rules` | die Spielvarianten; `make` kopiert sie nach `bin/Rules/` |
 | `cards/*.iff` | Kartensätze, **erzeugt** von `tools/mkcards.py` (`make cards`), eingecheckt; `make` kopiert sie nach `bin/Cards/` |
+| `sounds/*.8svx` | Klänge, **erzeugt** von `tools/mksounds.py` (`make sounds`, synthetisch, fester Seed, WAV-Kopien in `build/sounds/`), eingecheckt; `make` kopiert sie nach `bin/Sounds/` |
 | `tools/importcards.py` | baut `cards/Classic.iff` (80 × 116) aus Byron Knolls gemeinfreien SVGs (`make classic`: Download nach `build/knoll/`, rsvg-convert, Pillow); Rahmen, Rückseite und Marker aus `mkcards.py` |
 | `tools/mkicon.py` | Programm-Icon, nur klassisch (4 Farben, Motiv `cards`: drei aufgefächerte Karten), `--preview` schreibt ein PNG |
-| `package/Solitude.readme`, `tools/mkdist.py` | Aminet-Readme (englisch/deutsch, knapp); `make dist` baut `dist/Solitude.lha` (Programm mit Rules/Cards/Catalogs, Docs, Source mit Devkit, nur klassische Icons) |
+| `package/Solitude.readme`, `tools/mkdist.py` | Aminet-Readme (englisch/deutsch, knapp); `make dist` baut `dist/Solitude.lha` (Programm mit Rules/Cards/Sounds/Catalogs, Docs, Source mit Devkit, nur klassische Icons) |
 | `test/hosttest.c` | Host-Test (ASan/UBSan) von rules/game/layout: Geben, Einzelfälle, 200 Zufallsspiele je Variante mit Undo-Prüfung |
 
 ## Regeln

@@ -211,3 +211,6 @@ Cannot show the help: it needs Solitude.guide\nnext to the program and MultiView
 ;
 MSG_MENU_ICONIFY (//)
 Iconify
+;
+MSG_MENU_SOUND (//)
+Sound effects

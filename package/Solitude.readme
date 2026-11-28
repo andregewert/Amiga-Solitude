@@ -10,7 +10,7 @@ Distribution: Aminet
 Solitaire games for the Workbench of AmigaOS 3.2, in a resizable window
 on any public screen (RTG included). Every variant is a small text file in
 Rules/, so new ones need no new code. Four card sets come along, from
-640x256 to big RTG screens. English and German.
+640x256 to big RTG screens. Optional sound effects. English and German.
 
 Variants:
  - Baker's Dozen, Beleaguered Castle, Canfield, Double Klondike
@@ -39,7 +39,7 @@ Patiencen für die Workbench von AmigaOS 3.2, in einem Fenster beliebiger
 Größe auf jedem Public Screen (auch RTG). Jede Variante ist eine kleine
 Textdatei in Rules/, neue Varianten brauchen keinen neuen Code. Vier
 Kartensätze liegen bei, von 640x256 bis zu großen RTG-Bildschirmen.
-Deutsch und Englisch.
+Auf Wunsch mit Klängen. Deutsch und Englisch.
 
 Varianten: Baker's Dozen, Beleaguered Castle, Canfield, Doppel-Klondike,
 Eight Off, FreeCell (auch Baker's Game), Gaps (Montana), Golf, Klondike

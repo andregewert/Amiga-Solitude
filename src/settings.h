@@ -36,6 +36,7 @@ struct Settings {
     BOOL autoplay;          /**< AUTOPLAY: move safe cards to the foundations by themselves (YES/NO) */
     BOOL animate;           /**< ANIMATION: cards bounce off the table when a game is won (YES/NO) */
     BOOL animmoves;         /**< ANIMATEMOVES: cards fly to their place when not dragged (YES/NO) */
+    BOOL sound;             /**< SOUND: sound effects (YES/NO) */
     WORD back;              /**< BACK: card back, 0 is the first (the tool type counts from 1) */
 
     WORD left;              /**< LEFT: window position, -1: centred */

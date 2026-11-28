@@ -49,6 +49,7 @@
 
 #include "solitude.h"
 #include "view.h"
+#include "sound.h"
 
 /** Pixels the pointer must move before a press becomes a drag. */
 #define DRAG_START 3
@@ -649,6 +650,70 @@ void view_set_game(struct GameView *v, struct Game *g, struct CardSet *cs)
     ChangeWindowBox(v->win, left, top, ow, oh);
 }
 
+/** What a change of the game is measured against for its sound. */
+struct Before {
+    int found;          /**< cards on foundations */
+    int stock;          /**< cards in stocks */
+    short redeals;      /**< redeals (Gaps: reshuffles) used */
+};
+
+/**
+ * @brief Count the cards of piles of one type.
+ * @param g The game.
+ * @param type #PileType.
+ * @return The number.
+ */
+static int cards_of(const struct Game *g, int type)
+{
+    int i, n = 0;
+    for (i = 0; i < g->r->npiles; i++)
+        if (g->r->piles[i].type == type) n += g->p[i].n;
+    return n;
+}
+
+/**
+ * @brief Note the state before a move of the player.
+ * @param g The game.
+ * @param[out] b The state.
+ */
+static void before_change(const struct Game *g, struct Before *b)
+{
+    b->found = cards_of(g, PT_FOUNDATION);
+    b->stock = cards_of(g, PT_STOCK);
+    b->redeals = g->redeals;
+}
+
+/**
+ * @brief The sound of a change: a reshuffle (Gaps), cards on a foundation
+ *        (Pairs: removed), one card or several dealt from the stock (or
+ *        the waste turned over), else cards put on a pile.
+ * @param g The game after the change.
+ * @param b The state before.
+ * @return #SoundId.
+ */
+static int change_sound(const struct Game *g, const struct Before *b)
+{
+    int n;
+    if (g->r->engine == ENG_GAPS && g->redeals != b->redeals) return SND_SHUFFLE;
+    if (cards_of(g, PT_FOUNDATION) > b->found) return SND_FOUNDATION;
+    n = cards_of(g, PT_STOCK);
+    if (n == b->stock - 1) return SND_DEAL;
+    if (n != b->stock) return SND_DEALMANY;
+    return SND_PLACE;
+}
+
+/**
+ * @brief Play the sound of a change, the stock's and the reshuffle's
+ *        before the cards fly, the others when they have landed.
+ * @param snd #SoundId from change_sound().
+ * @param landed FALSE before view_end_change(), TRUE after it.
+ */
+static void play_change(int snd, BOOL landed)
+{
+    BOOL early = snd == SND_DEAL || snd == SND_DEALMANY || snd == SND_SHUFFLE;
+    if (early != landed) sound_play(snd);
+}
+
 /**
  * @brief Start dragging the pressed cards.
  * @param v The view.
@@ -668,6 +733,7 @@ static void start_drag(struct GameView *v)
     v->drag_w = x1 - x0 + v->cs->cw;
     v->drag_h = y1 - y0 + v->cs->ch;
     v->drop_target = -1;
+    sound_play(SND_PICK);
     view_redraw(v);
 }
 
@@ -733,8 +799,9 @@ void view_move(struct GameView *v, WORD mx, WORD my)
 
 BOOL view_button(struct GameView *v, UWORD code, WORD mx, WORD my, ULONG secs, ULONG micros)
 {
-    int x = mx - v->win->BorderLeft, y = my - v->win->BorderTop, pile, idx, t;
+    int x = mx - v->win->BorderLeft, y = my - v->win->BorderTop, pile, idx, t, snd = -1;
     BOOL changed = FALSE, dbl;
+    struct Before before;
 
     if (code == SELECTDOWN) {
         BOOL hint = v->hint_target >= 0;
@@ -756,12 +823,14 @@ BOOL view_button(struct GameView *v, UWORD code, WORD mx, WORD my, ULONG secs, U
     if (code != SELECTUP || !v->pressed) return FALSE;
     v->pressed = FALSE;
 
+    before_change(v->g, &before);
     if (v->dragging) {
         v->dragging = FALSE;
         t = layout_drop_target(&v->lay, v->g, v->press_pile, v->press_index, v->drag_x, v->drag_y);
         changed = t >= 0 && game_move(v->g, v->press_pile, v->press_index, t);
         v->click_pile = -1;
         view_redraw(v);
+        if (changed) sound_play(change_sound(v->g, &before));
         return changed;
     }
 
@@ -787,10 +856,13 @@ BOOL view_button(struct GameView *v, UWORD code, WORD mx, WORD my, ULONG secs, U
     } else if (game_can_drag(v->g, pile, idx) && !(v->sel_pile == pile && v->sel_index == idx)) {
         v->sel_pile = pile;
         v->sel_index = idx;
+        sound_play(SND_PICK);
     } else
         v->sel_pile = -1;
+    if (changed) play_change(snd = change_sound(v->g, &before), FALSE);
     view_end_change(v, changed);
-    if (!changed) view_redraw(v);
+    if (changed) play_change(snd, TRUE);
+    else view_redraw(v);
     return changed;
 }
 

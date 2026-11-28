@@ -20,7 +20,7 @@ CFLAGS  := $(CPU) -Os -noixemul -fno-common -Wall -Wextra -Wno-unused-parameter 
 
 # portable modules (also in the host test) and the Amiga ones
 CORE    := rules game layout
-AMIGA   := main view cardset colorwin numberwin settings locale stats help
+AMIGA   := main view cardset colorwin numberwin settings locale stats help sound
 OBJS    := $(addprefix $(B)/,$(addsuffix .o,$(CORE) $(AMIGA)))
 HEADERS := $(wildcard src/*.h)
 
@@ -28,11 +28,12 @@ HEADERS := $(wildcard src/*.h)
 LANGUAGES := $(basename $(notdir $(wildcard catalogs/*.ct)))
 CATALOGS  := $(foreach l,$(LANGUAGES),$(O)/Catalogs/$(l)/Solitude.catalog)
 
-# rule files and card sets next to the program
+# rule files, card sets and sound effects next to the program
 RULES   := $(patsubst rules/%,$(O)/Rules/%,$(wildcard rules/*.rules))
 CARDS   := $(patsubst cards/%,$(O)/Cards/%,$(wildcard cards/*.iff))
+SOUNDS  := $(patsubst sounds/%,$(O)/Sounds/%,$(wildcard sounds/*.8svx))
 
-all: charcheck $(O)/Solitude $(O)/Solitude.info $(O)/Solitude.guide $(CATALOGS) $(RULES) $(CARDS)
+all: charcheck $(O)/Solitude $(O)/Solitude.info $(O)/Solitude.guide $(CATALOGS) $(RULES) $(CARDS) $(SOUNDS)
 
 # the built-in strings; src/strings.h is in git, so building needs no
 # Python as long as catalogs/Solitude.cd is not changed
@@ -68,6 +69,10 @@ $(O)/Cards/%: cards/%
 	@mkdir -p $(dir $@)
 	cp $< $@
 
+$(O)/Sounds/%: sounds/%
+	@mkdir -p $(dir $@)
+	cp $< $@
+
 # the card sets are in git; "make cards" draws them again, "make classic"
 # builds Classic.iff from Byron Knoll's cards (download, rsvg-convert, Pillow)
 cards:
@@ -75,6 +80,11 @@ cards:
 
 classic:
 	python3 tools/importcards.py cards --preview
+
+# the sound effects are in git; "make sounds" synthesises them again (WAV
+# copies to listen to in build/sounds)
+sounds:
+	python3 tools/mksounds.py sounds --wav $(B)/sounds
 
 # Amiga sources and texts must be ISO-8859-1 (amiga-devkit/make/charcheck.mk).
 # Not checked: README*.md, CLAUDE.md, TECHNICAL.md, tools/*.py (UTF-8).
@@ -100,4 +110,4 @@ dist: all
 clean:
 	rm -rf $(B) $(O) dist test/hosttest
 
-.PHONY: all clean check cards classic dist
+.PHONY: all clean check cards classic sounds dist

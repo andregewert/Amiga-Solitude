@@ -18,6 +18,7 @@ Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
 - Cards that are no longer needed elsewhere go to the foundations by themselves (*Project → Auto-move to foundations*)
 - Cards that are not dragged fly to their place: double click, click-click, hint, stock, auto-move, undo and redo (*Project → Animated moves*)
 - A won game ends with one of four animations taken by chance: cards bouncing off the table, a star, a spiral, a fountain (*Project → Win animation*, a click stops it)
+- Optional sound effects when cards are taken, put down, dealt and shuffled, and for a won game (*Project → Sound effects*, off by default); short 8SVX samples in `Sounds/` that may be replaced by your own (8 bit, uncompressed)
 - Statistics per game and options: games played and won, wins in a row, best time and points (*Project → Statistics…*, kept in `ENVARC:Solitude.stats`)
 - Stock and waste show roughly how many cards they hold
 - Points from the rule file: Klondike standard or Vegas scoring, Pyramid, Gaps
@@ -57,6 +58,7 @@ Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
 | `AUTOPLAY=YES\|NO` | move safe cards to the foundations by themselves, default `YES` |
 | `ANIMATION=YES\|NO` | win animation, default `YES` |
 | `ANIMATEMOVES=YES\|NO` | animated moves, default `YES` |
+| `SOUND=YES\|NO` | sound effects, default `NO` |
 | `BACK=<n>` | card back, counted from 1, default `1` |
 | `PUBSCREEN=<name>` | public screen, default the default one |
 | `LEFT=`, `TOP=` | window position |
@@ -64,7 +66,7 @@ Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
 | `OPTIONS.<game>=` | choices of the game options, e.g. `OPTIONS.Klondike=2,1,1` (counted from 1, in the order of the menu) |
 
 *Project → Table colour…* and *Project → Selection colour…* pick the colours of the table and the selection frame with sliders, *Cards → Load card set…* a card
-set also outside `Cards/`. *Project → Save settings* writes game, card set, table and selection colour, auto-move, game options, window position and size into the icon.
+set also outside `Cards/`. *Project → Save settings* writes game, card set, table and selection colour, auto-move, sound effects, game options, window position and size into the icon.
 From the Shell: `Solitude [GAME] [CARDS=<name>] [PUBSCREEN=<name>]`.
 
 ## Rule files
@@ -134,10 +136,11 @@ With bebbo's amiga-gcc in `/opt/amiga`:
 
 ```
 git submodule update --init
-make            # bin/ with program, icon, rules, card sets, catalogs
+make            # bin/ with program, icon, rules, card sets, sounds, catalogs
 make check      # host test of the game logic
 make cards      # draw the card sets again (Python)
 make classic    # build Classic from Byron Knoll's SVGs (download, rsvg-convert, Pillow)
+make sounds     # synthesise the sound effects again (Python)
 make dist       # Aminet archive dist/Solitude.lha
 ```
 

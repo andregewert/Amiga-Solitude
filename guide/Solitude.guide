@@ -101,6 +101,7 @@ The status bar shows the game and its number, the moves, redeals left, the point
 @{b}Auto-move to foundations@{ub} - cards no longer needed elsewhere go up by themselves.
 @{b}Animated moves@{ub} - cards that are not dragged fly to their place.
 @{b}Win animation@{ub} - a won game ends with one of four animations; a click stops it.
+@{b}Sound effects@{ub} - short sounds when cards are taken, put down, dealt and shuffled, and for a won game; off at first. They are the files in the drawer Sounds (IFF 8SVX, 8 bit, uncompressed) and may be replaced by your own.
 @{b}Statistics...@{ub} - games played and won of the current game and options, see @{" Points and statistics " link en_stats}.
 @{b}Table colour...@{ub} (Amiga-T), @{b}Selection colour...@{ub} - colours of the table and of the frame around the selected card.
 @{b}Save settings@{ub} (Amiga-S) - writes game, options, card set, colours, switches and window into the tool types.
@@ -341,6 +342,7 @@ The statistics are kept in ENVARC:Solitude.stats (and ENV:), written after every
 @{b}AUTOPLAY=YES|NO@{ub} - auto-move to the foundations, default YES.
 @{b}ANIMATEMOVES=YES|NO@{ub} - animated moves, default YES.
 @{b}ANIMATION=YES|NO@{ub} - win animation, default YES.
+@{b}SOUND=YES|NO@{ub} - sound effects, default NO.
 @{b}PUBSCREEN=<name>@{ub} - public screen, default the default one.
 @{b}LEFT=, TOP=@{ub} - window position.
 @{b}WIDTH=, HEIGHT=@{ub} - size of the table (inside of the window), within the limits of the game.
@@ -504,6 +506,7 @@ Die Statuszeile zeigt das Spiel und seine Nummer, die Züge, das verbleibende Neu
 @{b}Automatisch ablegen@{ub} - Karten, die nirgends mehr gebraucht werden, wandern von selbst auf die Ablage.
 @{b}Züge animieren@{ub} - nicht gezogene Karten fliegen an ihren Platz.
 @{b}Gewinnanimation@{ub} - ein gewonnenes Spiel endet mit einer von vier Animationen; ein Klick bricht ab.
+@{b}Klänge@{ub} - kurze Klänge beim Aufnehmen, Ablegen, Geben und Mischen der Karten und für ein gewonnenes Spiel; anfangs aus. Es sind die Dateien in der Schublade Sounds (IFF 8SVX, 8 Bit, unkomprimiert), die sich durch eigene ersetzen lassen.
 @{b}Statistik...@{ub} - gespielte und gewonnene Spiele des aktuellen Spiels und seiner Optionen, siehe @{" Punkte und Statistik " link de_stats}.
 @{b}Tischfarbe...@{ub} (Amiga-T), @{b}Rahmenfarbe...@{ub} - Farben des Tisches und des Rahmens um die gewählte Karte.
 @{b}Einstellungen speichern@{ub} (Amiga-S) - schreibt Spiel, Optionen, Kartensatz, Farben, Schalter und Fenster in die Tooltypes.
@@ -744,6 +747,7 @@ Die Statistik steht in ENVARC:Solitude.stats (und ENV:) und wird nach jedem Spie
 @{b}AUTOPLAY=YES|NO@{ub} - automatisch ablegen, Vorgabe YES.
 @{b}ANIMATEMOVES=YES|NO@{ub} - Züge animieren, Vorgabe YES.
 @{b}ANIMATION=YES|NO@{ub} - Gewinnanimation, Vorgabe YES.
+@{b}SOUND=YES|NO@{ub} - Klänge, Vorgabe NO.
 @{b}PUBSCREEN=<Name>@{ub} - Public Screen, Vorgabe der Standard-Bildschirm.
 @{b}LEFT=, TOP=@{ub} - Fensterposition.
 @{b}WIDTH=, HEIGHT=@{ub} - Größe des Tisches (Innenseite des Fensters), in den Grenzen des Spiels.

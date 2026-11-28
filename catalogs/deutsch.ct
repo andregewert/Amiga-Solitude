@@ -263,3 +263,7 @@ Die Hilfe lässt sich nicht zeigen: Sie braucht\nSolitude.guide neben dem Program
 MSG_MENU_ICONIFY
 Ikonifizieren
 ; Iconify
+;
+MSG_MENU_SOUND
+Klänge
+; Sound effects
