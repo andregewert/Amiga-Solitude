@@ -1,0 +1,80 @@
+; Canfield (Demon)
+;
+; A reserve of thirteen cards, only the top one face up, four tableau
+; piles of one card and one card on the first foundation: its rank starts
+; all four foundations, which are built up in suit and go on from king to
+; ace. Build the tableau down in alternating colours, also from ace to
+; king; a sequence moves as a whole, an empty pile takes any card. The
+; stock turns up three cards at a time, as often as you like.
+
+[Game]
+Name = Canfield
+Engine = Tableau
+
+[Stock]
+Position = 0,0
+Deal = rest
+Stack = 6
+Draw = 3
+Redeals = unlimited
+
+[Waste]
+Position = 1,0
+Stack = 6
+Fan = Right
+Show = 3
+
+[Foundation]
+Position = 3,0
+Deal = 1 up
+Base = First
+Wrap = yes
+Move = None
+
+[Foundation]
+Position = 4,0
+Count = 3
+Base = First
+Wrap = yes
+Move = None
+
+[Tableau]
+Position = 0,1
+Deal = 12 down, 1 up
+Fan = None
+Stack = 4
+Build = None
+Move = Top
+Base = None
+
+[Tableau]
+Position = 3,1
+Count = 4
+Deal = 1 up
+Wrap = yes
+Base = Any
+
+; Vegas style: pay 52, win 5 for every card on the foundations
+[Score]
+Start = -52
+*>Foundation = 5
+Min = none
+
+[Option]
+Name = Draw
+Name.deutsch = Ziehen
+Choice = Three cards
+Choice.deutsch = Drei Karten
+Choice = One card
+Choice.deutsch = Eine Karte
+Set = Stock.Draw = 1
+Set = Waste.Fan = None
+
+[Option]
+Name = Scoring
+Name.deutsch = Punkte
+Choice = On
+Choice.deutsch = Ein
+Choice = Off
+Choice.deutsch = Aus
+Set = Score.Enabled = no

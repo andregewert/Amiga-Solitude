@@ -1,0 +1,55 @@
+; Golf
+;
+; Seven columns of five cards, all face up. Move the top card of a column
+; to the foundation when it is one higher or one lower than the card on
+; it, regardless of suit; aces do not go on kings. A click on the stock
+; turns its next card onto the foundation. Clear the columns to win.
+
+[Game]
+Name = Golf
+Engine = Tableau
+Win = Tableau
+
+[Stock]
+Position = 0,0
+Deal = rest
+Stack = 4
+DealTo = Foundation
+
+[Foundation]
+Position = 1,0
+Deal = 1 up
+Stack = 8
+Build = UpDown
+Suit = Any
+Base = None
+Move = None
+
+[Tableau]
+Position = 0,1
+Count = 7
+Deal = 5 up
+Build = None
+Move = Top
+Base = None
+
+[Score]
+Tableau>Foundation = 1
+
+[Option]
+Name = Kings
+Name.deutsch = Könige
+Choice = No ace on a king
+Choice.deutsch = Kein Ass auf König
+Choice = Ace and king join
+Choice.deutsch = Ass und König passen
+Set = Foundation.Wrap = yes
+
+[Option]
+Name = Scoring
+Name.deutsch = Punkte
+Choice = On
+Choice.deutsch = Ein
+Choice = Off
+Choice.deutsch = Aus
+Set = Score.Enabled = no

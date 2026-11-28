@@ -1,0 +1,32 @@
+; Seahaven Towers - FreeCell with ten piles
+;
+; Ten piles of five cards, all face up, and four free cells, two of them
+; holding a card. Build down in the same suit; a sequence moves as long
+; as free cells and empty piles allow. An empty pile takes a king only.
+
+[Game]
+Name = Seahaven Towers
+Engine = Tableau
+
+[Cell]
+Position = 0,0
+
+[Cell]
+Position = 1,0
+Count = 2
+Deal = 1 up
+
+[Cell]
+Position = 3,0
+
+[Foundation]
+Position = 6,0
+Count = 4
+
+[Tableau]
+Position = 0,1
+Count = 10
+Deal = 5 up
+Suit = Same
+Move = Limited
+Base = K

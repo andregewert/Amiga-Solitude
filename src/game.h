@@ -76,6 +76,8 @@ struct Game {
     short moves;                    /**< moves made */
     long score;                     /**< points (when r->score.on) */
     short total;                    /**< cards in the game after the deal */
+    unsigned char base;             /**< rank of the first card dealt to a foundation (1 if none),
+                                         taken by piles with #BASE_FIRST (Canfield) */
     struct Snapshot *undo;          /**< undo history (malloc) */
     int nundo;                      /**< used entries */
     int maxundo;                    /**< allocated entries */
@@ -177,7 +179,8 @@ int game_dblclick(struct Game *g, int pile, int index);
  *
  * Tableau only. Takes the top card of a tableau pile, the waste or a
  * free cell when no card that could still be built on it is left off
- * the foundations (so it will never be missed). Saves no undo step: the
+ * the foundations (so it will never be missed), and only to foundations
+ * built up (not Golf's, built up or down). Saves no undo step: the
  * move belongs to the step before it, so one undo takes back the
  * player's move together with the cards that followed it. Call it after
  * a move of the player until it returns 0, not after an undo.
@@ -242,7 +245,7 @@ int game_can_redo(const struct Game *g);
  * @brief Find a useful move.
  *
  * Moves that only shift cards without a gain do not count (Tableau: a
- * sequence from one face-up card to another, a whole pile to an empty
+ * sequence from a face-up card it is built on to another, a whole pile to an empty
  * one, cards back from a foundation; Gaps: a first rank from one first
  * column to another). Moves of cards come first (Tableau: to a
  * foundation first), then a click on the stock if dealing (or
@@ -282,7 +285,8 @@ int game_won(const struct Game *g);
 /**
  * @brief Redeals (Gaps: reshuffles) left at the first stock.
  * @param g The game.
- * @return The number, #REDEALS_UNLIMITED, or 0 if there is no stock.
+ * @return The number, #REDEALS_UNLIMITED, or 0 if there is no stock or
+ *         nothing to turn over (no waste: Spider, Golf).
  */
 int game_redeals_left(const struct Game *g);
 

@@ -1,0 +1,32 @@
+; Eight Off - FreeCell with eight cells
+;
+; All cards are dealt face up to eight piles, four more into the first
+; four of eight free cells. Build down in the same suit; a sequence
+; moves as long as free cells and empty piles allow. An empty pile takes
+; a king only.
+
+[Game]
+Name = Eight Off
+Engine = Tableau
+
+[Cell]
+Position = 0,0
+Count = 4
+Deal = 1 up
+
+[Cell]
+Position = 4,0
+Count = 4
+
+[Foundation]
+Position = 8.5,0
+Step = 0,1
+Count = 4
+
+[Tableau]
+Position = 0,1
+Count = 8
+Deal = 6 up
+Suit = Same
+Move = Limited
+Base = K

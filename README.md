@@ -2,8 +2,10 @@
 
 Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
 
-- Klondike (one or three cards), Yukon (also Russian Solitaire), FreeCell (also Baker's Game),
-  Forty Thieves, Streets and Alleys, Spider (one, two or four suits), Pyramid and Gaps (Montana)
+- 17 games: Klondike (one or three cards), Double Klondike, Canfield, Yukon (also Russian
+  Solitaire and Alaska), Scorpion, FreeCell (also Baker's Game), Eight Off, Seahaven Towers,
+  Forty Thieves (also Streets and Josephine), Streets and Alleys, Beleaguered Castle,
+  Baker's Dozen, Spider and Spiderette (one, two or four suits), Golf, Pyramid and Gaps (Montana)
 - Every variant is a small text file in `Rules/`; new variants need no new code
 - Game options from the rule file in the menu *Options* (Klondike: one or three cards, redeals, what an empty pile takes, scoring)
 - Card sets are single pictures in `Cards/`, loaded with datatypes and remapped to the
@@ -79,7 +81,7 @@ Comments start with `;`. See `Rules/` for examples.
 | `Sum` | Pairs: sum of a pair (default 13) |
 | `Remove`, `First` | Gaps: rank removed after the deal (`A`), rank of the first column (`2`) |
 | `AutoFill` | Gaps: a click on a gap or card moves at once (`yes`/`no`, default `no`) |
-| `Win` | `Foundations`, `Pyramid`, `All`, `Gaps` (default by engine) |
+| `Win` | `Foundations`, `Pyramid`, `All`, `Gaps`, `Tableau` (the tableau piles empty, Golf); default by engine |
 
 | `[Score]` | Values |
 |---|---|
@@ -105,12 +107,16 @@ Comments start with `;`. See `Rules/` for examples.
 | `Build` | `None`, `Down`, `Up`, `UpDown`, `Any` |
 | `Suit` | `Any`, `Same`, `Alternate`, `Different` |
 | `MoveSuit` | suit rule of a sequence moved as a whole, if it differs from `Suit` (Spider: `Same`) |
-| `Base` | card for an empty pile: `Any`, `None`, `A` … `K` |
+| `Base` | card for an empty pile: `Any`, `None`, `A` … `K`, `First` (the rank of the first card dealt to a foundation, Canfield) |
+| `Wrap` | building goes on from king to ace and back (`yes`/`no`) |
 | `Move` | `None`, `Top`, `Sequence`, `Any`, `Limited` (a sequence as long as free cells and empty piles allow, FreeCell) |
 | `Max`, `AutoFlip` | most cards; turn up a face-down top card (`yes`/`no`) |
 | `Draw`, `Redeals` | stock: cards per click; how often the waste may go back (`unlimited`) |
 | `DealToEmpty` | stock without waste, which deals one card to every tableau pile: also while a pile is empty (`yes`/`no`, default `yes`) |
 | `Runs` | foundation: takes only complete runs from king to ace in one suit, by itself (`yes`/`no`) |
+| `DealTo` | stock: `Auto` (the waste, without one the tableau) or `Foundation` (Golf) |
+| `Start` | a card of this rank is taken from the deck onto the pile before dealing (Beleaguered Castle: `A`) |
+| `Bottom` | cards of this rank go to the bottom of the pile after dealing (Baker's Dozen: `K`) |
 
 ## Card sets
 

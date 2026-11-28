@@ -334,23 +334,25 @@ static void test_cells(const char *name, const struct Rules *r)
         }
     CHECK(!game_cell_move(&g, &h), "no cell move with full cells");
     if (r->piles[r->npiles - 1].move == MOVE_LIMITED) {
-        /* tableau 0: nine of spades, eight of hearts, seven of clubs; tableau 1: ten of
-         * hearts; the other piles a king each, all cells full */
-        int t = 0, cell[4], nc = 0;
+        /* tableau 0: nine of spades, eight of hearts, seven of clubs (same suit:
+         * all spades); tableau 1: ten of hearts (spades); the other piles a king
+         * each, all cells full */
+        int t = 0, cell[MAXPILES], nc = 0, same = 0;
         for (i = 0; i < r->npiles; i++) {
             if (r->piles[i].type == PT_CELL) cell[nc++] = i;
             if (r->piles[i].type == PT_TABLEAU) {
                 if (!t) t = i;
+                if (r->piles[i].suit == SUIT_SAME) same = 1;
                 g.p[i].c[0] = CARD_MAKE(1, 13) | CARD_UP;
                 g.p[i].n = 1;
             }
             if (r->piles[i].type == PT_FOUNDATION) g.p[i].n = 0;
         }
         g.p[t].c[0] = CARD_MAKE(3, 9) | CARD_UP;
-        g.p[t].c[1] = CARD_MAKE(2, 8) | CARD_UP;
-        g.p[t].c[2] = CARD_MAKE(0, 7) | CARD_UP;
+        g.p[t].c[1] = CARD_MAKE(same ? 3 : 2, 8) | CARD_UP;
+        g.p[t].c[2] = CARD_MAKE(same ? 3 : 0, 7) | CARD_UP;
         g.p[t].n = 3;
-        g.p[t + 1].c[0] = CARD_MAKE(2, 10) | CARD_UP;
+        g.p[t + 1].c[0] = CARD_MAKE(same ? 3 : 2, 10) | CARD_UP;
         CHECK(game_can_drag(&g, t, 2) && !game_can_drag(&g, t, 1), "full cells: one card");
         g.p[cell[0]].n = g.p[cell[1]].n = 0;
         CHECK(game_can_drop(&g, t, 0, t + 1), "two free cells: three cards");
@@ -358,11 +360,166 @@ static void test_cells(const char *name, const struct Rules *r)
         CHECK(!game_can_drop(&g, t, 0, t + 1), "one free cell: not three");
         g.p[cell[0]].n = 1;
         g.p[t + 2].n = 0;                       /* an empty pile, no free cell */
-        CHECK(game_can_drag(&g, t, 1) && !game_can_drag(&g, t, 0), "empty pile: two cards");
-        CHECK(!game_can_drop(&g, t, 1, t + 2) && game_can_drop(&g, t, 2, t + 2), "into the empty pile: one card");
-        CHECK(game_move(&g, t, 2, t + 2) && g.p[t].n == 2, "move");
+        if (r->piles[t + 2].base == BASE_ANY) {
+            CHECK(game_can_drag(&g, t, 1) && !game_can_drag(&g, t, 0), "empty pile: two cards");
+            CHECK(!game_can_drop(&g, t, 1, t + 2) && game_can_drop(&g, t, 2, t + 2),
+                  "into the empty pile: one card");
+            CHECK(game_move(&g, t, 2, t + 2) && g.p[t].n == 2, "move");
+        } else
+            CHECK(!game_can_drag(&g, t, 1) && !game_can_drop(&g, t, 2, t + 2),
+                  "empty pile for kings only: no help, takes no seven");
     }
     printf("ok   %s: free cells\n", name);
+    game_free(&g);
+}
+
+/**
+ * @brief Is a path the rule file of a certain variant?
+ * @param path The path.
+ * @param variant Its name without ".rules", e.g. "Klondike" (not
+ *        "DoubleKlondike").
+ * @return Non-zero if so.
+ */
+static int is_file(const char *path, const char *variant)
+{
+    const char *base = strrchr(path, '/');
+    size_t n = strlen(variant);
+    base = base ? base + 1 : path;
+    return !strncmp(base, variant, n) && !strcmp(base + n, ".rules");
+}
+
+/**
+ * @brief Checks of Golf: the stock deals onto the foundation, which is
+ *        built up or down, never by auto-move; won with empty columns.
+ * @param name Name of the variant.
+ * @param r The variant (stock 0, foundation 1, columns 2 to 8).
+ */
+static void test_golf(const char *name, const struct Rules *r)
+{
+    struct Game g;
+    int i, cards, stock = 0, f = 1, t = 2;
+    game_init(&g);
+    game_deal(&g, r, 5);
+    CHECK(piles_of(&g, PT_TABLEAU, &cards) == 7 && cards == 35 && g.p[f].n == 1 && g.p[stock].n == 16,
+          "deal: 35 cards in columns, one on the foundation");
+    CHECK(game_redeals_left(&g) == 0, "nothing to turn over");
+    CHECK(game_click(&g, stock, g.p[stock].n - 1) && g.p[stock].n == 15 && g.p[f].n == 2 &&
+          (g.p[f].c[1] & CARD_UP), "stock onto the foundation");
+    CHECK(game_undo(&g) && g.p[stock].n == 16 && g.p[f].n == 1, "undo of the deal");
+
+    for (i = 0; i < r->npiles; i++) g.p[i].n = 0;
+    g.p[f].c[0] = CARD_MAKE(1, 7) | CARD_UP;
+    g.p[f].n = 1;
+    g.p[t].c[0] = CARD_MAKE(3, 6) | CARD_UP;
+    g.p[t].c[1] = CARD_MAKE(0, 8) | CARD_UP;
+    g.p[t].n = 2;
+    g.p[t + 1].c[0] = CARD_MAKE(2, 9) | CARD_UP;
+    g.p[t + 1].n = 1;
+    g.total = 4;
+    CHECK(!game_can_drag(&g, t, 0), "only the top card moves");
+    CHECK(game_can_drop(&g, t, 1, f) && !game_can_drop(&g, t + 1, 0, f), "eight on seven, not nine");
+    CHECK(!game_can_drop(&g, t, 1, t + 1), "no building on the columns");
+    CHECK(!game_autoplay(&g), "no auto-move to the foundation");
+    CHECK(game_move(&g, t, 1, f) && game_move(&g, t + 1, 0, f) && game_move(&g, t, 0, f) == 0,
+          "eight, nine; then not six on nine");
+    g.p[f].c[g.p[f].n++] = CARD_MAKE(1, 7) | CARD_UP;
+    CHECK(game_move(&g, t, 0, f) && game_won(&g), "columns empty: won");
+
+    /* no ace on a king, unless the option joins them */
+    for (i = 0; i < r->npiles; i++) g.p[i].n = 0;
+    g.p[f].c[0] = CARD_MAKE(1, 13) | CARD_UP;
+    g.p[f].n = 1;
+    g.p[t].c[0] = CARD_MAKE(3, 1) | CARD_UP;
+    g.p[t].n = 1;
+    g.total = 2;
+    CHECK(r->piles[f].wrap ? game_can_drop(&g, t, 0, f) : !game_can_drop(&g, t, 0, f), "ace on king by option");
+    printf("ok   %s: Golf\n", name);
+    game_free(&g);
+}
+
+/**
+ * @brief Checks of Start and Bottom: Beleaguered Castle's aces start on
+ *        the foundations, Baker's Dozen's kings lie at the bottom.
+ * @param name Name of the variant.
+ * @param r The variant.
+ */
+static void test_start_bottom(const char *name, const struct Rules *r)
+{
+    struct Game g;
+    struct Hint h;
+    int i, k, cards, seed;
+    for (seed = 1; seed <= 20; seed++) {
+        game_init(&g);
+        game_deal(&g, r, seed);
+        for (i = 0; i < r->npiles; i++) {
+            const struct PileRule *pr = &r->piles[i];
+            if (pr->start)
+                CHECK(g.p[i].n == 1 && CARD_RANK(g.p[i].c[0]) == pr->start && (g.p[i].c[0] & CARD_UP),
+                      "a card of the start rank on the pile");
+            if (pr->bottom)
+                for (k = 1; k < g.p[i].n; k++)
+                    CHECK(CARD_RANK(g.p[i].c[k]) != pr->bottom || CARD_RANK(g.p[i].c[k - 1]) == pr->bottom,
+                          "the bottom rank under the other cards");
+        }
+        CHECK(piles_of(&g, PT_FOUNDATION, &cards) == 4 && piles_of(&g, PT_TABLEAU, &k) && cards + k == 52,
+              "all cards dealt");
+        game_free(&g);
+    }
+    /* dealt face up: a card not built on the one below is worth moving,
+     * one that is built on it is not (screenshots 175, 176)             */
+    game_init(&g);
+    game_deal(&g, r, 1);
+    for (i = 0; i < r->npiles; i++) g.p[i].n = 0;
+    g.p[4].n = 2;
+    g.p[4].c[0] = CARD_MAKE(3, 13) | CARD_UP;
+    g.p[4].c[1] = CARD_MAKE(1, 9) | CARD_UP;
+    g.p[5].n = 1;
+    g.p[5].c[0] = CARD_MAKE(0, 10) | CARD_UP;
+    CHECK(game_hint(&g, &h) == HINT_MOVE && h.src == 4 && h.index == 1, "a card off a pile in the way");
+    CHECK(game_move(&g, 4, 1, 5) && game_hint(&g, &h) == HINT_NONE, "no hint to move it back");
+    game_free(&g);
+    printf("ok   %s: start and bottom ranks, hints\n", name);
+}
+
+/**
+ * @brief Checks of Canfield: the first foundation card gives the base of
+ *        all foundations, building goes round from king to ace.
+ * @param name Name of the variant.
+ * @param r The variant (stock 0, waste 1, foundations 2 to 5, reserve 6,
+ *        tableau 7 to 10).
+ */
+static void test_canfield(const char *name, const struct Rules *r)
+{
+    struct Game g;
+    int i, f = 2, res = 6, t = 7;
+    unsigned char base;
+    game_init(&g);
+    game_deal(&g, r, 9);
+    base = CARD_RANK(g.p[f].c[0]);
+    CHECK(g.p[f].n == 1 && g.base == base && g.p[res].n == 13 && (g.p[res].c[12] & CARD_UP) &&
+          !(g.p[res].c[11] & CARD_UP) && g.p[t].n == 1 && g.p[0].n == 34, "deal");
+
+    for (i = 0; i < r->npiles; i++) g.p[i].n = 0;
+    g.base = 12;
+    g.p[f].c[0] = CARD_MAKE(1, 12) | CARD_UP;
+    g.p[f].c[1] = CARD_MAKE(1, 13) | CARD_UP;
+    g.p[f].n = 2;
+    g.p[t].c[0] = CARD_MAKE(1, 1) | CARD_UP;
+    g.p[t].n = 1;
+    g.p[t + 1].c[0] = CARD_MAKE(0, 12) | CARD_UP;
+    g.p[t + 1].n = 1;
+    g.p[t + 2].c[0] = CARD_MAKE(0, 2) | CARD_UP;
+    g.p[t + 2].n = 1;
+    g.p[res].c[0] = CARD_MAKE(3, 13) | CARD_UP;
+    g.p[res].n = 1;
+    g.total = 6;
+    CHECK(game_can_drop(&g, t, 0, f), "ace of diamonds on the king: round");
+    CHECK(game_can_drop(&g, t + 1, 0, f + 1) && !game_can_drop(&g, t + 2, 0, f + 1),
+          "an empty foundation takes the base rank only");
+    CHECK(game_can_drop(&g, res, 0, t), "king of spades on the ace of diamonds: round");
+    CHECK(!game_can_drop(&g, t + 2, 0, res), "nothing on the reserve");
+    CHECK(game_move(&g, t, 0, f) && !game_can_drag(&g, f, 2), "foundations keep their cards");
+    printf("ok   %s: Canfield\n", name);
     game_free(&g);
 }
 
@@ -819,11 +976,14 @@ int main(int argc, char **argv)
         }
         name = r.name;
         printf("ok   %s: %d piles\n", name, r.npiles);
-        klondike = strstr(argv[i], "Klondike") != NULL;
+        klondike = is_file(argv[i], "Klondike");
         test_deal(name, &r);
         if (klondike) test_klondike(name, &r);
-        else if (strstr(argv[i], "Spider")) test_spider(name, &r);
-
+        else if (is_file(argv[i], "Spider")) test_spider(name, &r);
+        else if (is_file(argv[i], "Golf")) test_golf(name, &r);
+        else if (is_file(argv[i], "Canfield")) test_canfield(name, &r);
+        else if (is_file(argv[i], "BeleagueredCastle") || is_file(argv[i], "BakersDozen"))
+            test_start_bottom(name, &r);
         else if (r.engine == ENG_PAIRS) test_pyramid(name, &r);
         else if (r.engine == ENG_GAPS) test_gaps(name, &r);
         for (k = 0; k < r.npiles; k++)

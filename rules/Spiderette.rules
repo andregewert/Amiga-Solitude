@@ -1,0 +1,50 @@
+; Spiderette - Spider with one deck
+;
+; Seven piles as in Klondike, only the top card face up. Build down
+; regardless of suit; only a run of one suit moves as a whole, an empty
+; pile takes any card or run. A run from king to ace in one suit goes to
+; the foundations by itself. A click on the stock deals a card to every
+; pile, but only when no pile is empty.
+
+[Game]
+Name = Spiderette
+Engine = Tableau
+Suits = 1
+
+[Stock]
+Position = 0,0
+Deal = rest
+Stack = 6
+DealToEmpty = no
+
+[Foundation]
+Position = 3,0
+Count = 4
+Runs = yes
+
+[Tableau]
+Position = 0,1
+Count = 7
+Deal = 0+1 down, 1 up
+Suit = Any
+MoveSuit = Same
+Base = Any
+
+[Score]
+Start = 500
+Tableau>Tableau = -1
+Stock>Tableau = -1
+Tableau>Foundation = 100
+Undo = -1
+
+[Option]
+Name = Suits
+Name.deutsch = Farben
+Choice = One suit
+Choice.deutsch = Eine Farbe
+Choice = Two suits
+Choice.deutsch = Zwei Farben
+Set = Game.Suits = 2
+Choice = Four suits
+Choice.deutsch = Vier Farben
+Set = Game.Suits = 4

@@ -105,6 +105,16 @@ enum MoveRule {
 /** Base rank of an empty pile: no card. */
 #define BASE_NONE (-1)
 
+/** Base rank of an empty pile: the rank of the first card dealt to a
+ *  foundation (Canfield), struct Game's base. */
+#define BASE_FIRST (-2)
+
+/** Where a stock deals to. */
+enum DealTo {
+    DEALTO_AUTO,        /**< the waste, or the tableau if there is no waste */
+    DEALTO_FOUNDATION   /**< the first foundation (Golf) */
+};
+
 /** One pile as the rule file describes it (after expanding Count/Rows). */
 struct PileRule {
     unsigned char type;     /**< #PileType */
@@ -114,7 +124,8 @@ struct PileRule {
     signed char movesuit;   /**< #SuitRule a moved sequence keeps (MoveSuit), -1: as suit */
     unsigned char move;     /**< #MoveRule */
     unsigned char autoflip; /**< turn a face-down top card up after a move */
-    signed char base;       /**< rank an empty pile takes, #BASE_ANY, #BASE_NONE */
+    signed char base;       /**< rank an empty pile takes, #BASE_ANY, #BASE_NONE, #BASE_FIRST */
+    unsigned char wrap;     /**< building goes on from king to ace and back (Wrap) */
     unsigned char max;      /**< most cards (0: no limit) */
     unsigned char show;     /**< FAN_RIGHT: number of top cards spread (0: all) */
     unsigned char stack;    /**< one visible card edge per this many cards (0: flat) */
@@ -124,6 +135,9 @@ struct PileRule {
     unsigned char draw;     /**< stock: cards per click */
     signed char redeals;    /**< stock: times the waste may go back, #REDEALS_UNLIMITED */
     unsigned char dealempty;/**< stock without waste: deal to the tableau although a pile is empty */
+    unsigned char dealto;   /**< stock: #DealTo */
+    unsigned char start;    /**< rank taken from the deck onto this pile before dealing (Start, 0: none) */
+    unsigned char bottom;   /**< rank moved to the bottom of the pile after dealing (Bottom, 0: none) */
     unsigned char runs;     /**< foundation: takes only complete runs king to ace in one suit,
                                  moved there automatically (Spider) */
     short x2;               /**< position, half grid units */
@@ -138,7 +152,8 @@ enum WinRule {
     WIN_FOUNDATIONS,    /**< all cards on the foundations */
     WIN_PYRAMID,        /**< the pyramid is cleared */
     WIN_ALL,            /**< all cards are discarded */
-    WIN_GAPS            /**< every grid row is built from First up in one suit */
+    WIN_GAPS,           /**< every grid row is built from First up in one suit */
+    WIN_TABLEAU         /**< the tableau piles are empty (Golf) */
 };
 
 /** The points of a variant (section [Score]). */

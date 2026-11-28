@@ -1,0 +1,22 @@
+; Beleaguered Castle
+;
+; The aces start on the foundations, the other cards are dealt face up to
+; eight piles of six. Build down regardless of suit, one card at a time;
+; an empty pile takes any card. There is no stock.
+
+[Game]
+Name = Beleaguered Castle
+Engine = Tableau
+
+[Foundation]
+Position = 2,0
+Count = 4
+Start = A
+
+[Tableau]
+Position = 0,1
+Count = 8
+Deal = 6 up
+Suit = Any
+Move = Top
+Base = Any

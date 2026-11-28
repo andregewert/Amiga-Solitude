@@ -249,12 +249,33 @@ void game_deal(struct Game *g, const struct Rules *r, unsigned long seed)
     for (i = 0; i < 8; i++) rnd(g, 2);
     shuffle(g, deck, n);
 
+    /* Start: a card of a rank taken out first (Beleaguered Castle: the aces) */
+    for (i = 0; i < r->npiles; i++)
+        if (r->piles[i].start)
+            for (k = 0; k < n; k++)
+                if (CARD_RANK(deck[k]) == r->piles[i].start) {
+                    g->p[i].c[g->p[i].n++] = deck[k] | CARD_UP;
+                    memmove(deck + k, deck + k + 1, n - k - 1);
+                    n--;
+                    break;
+                }
+
     k = 0;
     for (i = 0; i < r->npiles; i++) {
         const struct PileRule *pr = &r->piles[i];
         struct Pile *p = &g->p[i];
         for (s = 0; s < pr->deal_down && k < n; s++) p->c[p->n++] = deck[k++];
         for (s = 0; s < pr->deal_up && k < n; s++) p->c[p->n++] = deck[k++] | CARD_UP;
+        if (pr->bottom) {
+            /* Bottom: cards of a rank to the bottom, the others keep their order
+             * (Baker's Dozen: the kings)                                     */
+            unsigned char tmp[MAXCARDS];
+            int m = 0, pass;
+            for (pass = 0; pass < 2; pass++)
+                for (s = 0; s < p->n; s++)
+                    if ((CARD_RANK(p->c[s]) == pr->bottom) == (pass == 0)) tmp[m++] = p->c[s];
+            memcpy(p->c, tmp, m);
+        }
     }
     for (i = 0; i < r->npiles && k < n; i++)
         if (r->piles[i].deal_rest) {
@@ -270,6 +291,12 @@ void game_deal(struct Game *g, const struct Rules *r, unsigned long seed)
 
     g->total = 0;
     for (i = 0; i < r->npiles; i++) g->total += g->p[i].n;
+    g->base = 1;
+    for (i = 0; i < r->npiles; i++)
+        if (r->piles[i].type == PT_FOUNDATION && g->p[i].n) {
+            g->base = CARD_RANK(g->p[i].c[0]);
+            break;
+        }
 }
 
 /*****************************************************************************/
@@ -277,6 +304,10 @@ void game_deal(struct Game *g, const struct Rules *r, unsigned long seed)
 
 /**
  * @brief May a card lie on another by a pile's build and suit rules?
+ *
+ * With Wrap the ranks go round: an ace on a king building up, a king on
+ * an ace building down.
+ *
  * @param pr The rules of the pile.
  * @param below The card below.
  * @param card The card put on it.
@@ -285,10 +316,12 @@ void game_deal(struct Game *g, const struct Rules *r, unsigned long seed)
 static int fits(const struct PileRule *pr, unsigned char below, unsigned char card)
 {
     int a = CARD_RANK(below), b = CARD_RANK(card);
+    int down = b == a - 1 || (pr->wrap && a == 1 && b == 13);
+    int up = b == a + 1 || (pr->wrap && a == 13 && b == 1);
     switch (pr->build) {
-    case BUILD_DOWN:   if (b != a - 1) return 0; break;
-    case BUILD_UP:     if (b != a + 1) return 0; break;
-    case BUILD_UPDOWN: if (b != a - 1 && b != a + 1) return 0; break;
+    case BUILD_DOWN:   if (!down) return 0; break;
+    case BUILD_UP:     if (!up) return 0; break;
+    case BUILD_UPDOWN: if (!down && !up) return 0; break;
     case BUILD_ANY:    break;
     default:           return 0;
     }
@@ -338,6 +371,7 @@ static int accepts(const struct Game *g, int dst, unsigned char card, int count)
     if (count > 1 && pr->type == PT_FOUNDATION) return 0;
     if (!p->n) {
         if (pr->base == BASE_NONE) return 0;
+        if (pr->base == BASE_FIRST) return CARD_RANK(card) == g->base;
         return pr->base == BASE_ANY || CARD_RANK(card) == pr->base;
     }
     if (!(top(g, dst) & CARD_UP)) return 0;
@@ -360,7 +394,8 @@ int game_playable(const struct Game *g, int pile)
  *
  * Moving card by card through the free cells and the empty piles allows
  * (free cells + 1) * 2^(empty piles) cards; an empty target pile does
- * not count as a helper.
+ * not count as a helper, nor does one that takes only a certain rank
+ * (Eight Off: kings), since the cards could not wait there.
  *
  * @param g The game.
  * @param src The pile the cards come from (not counted when empty).
@@ -373,7 +408,7 @@ static int limited_max(const struct Game *g, int src, int dst)
     for (i = 0; i < g->r->npiles; i++) {
         if (g->p[i].n || i == src || i == dst) continue;
         if (g->r->piles[i].type == PT_CELL) cells++;
-        else if (g->r->piles[i].type == PT_TABLEAU) empty++;
+        else if (g->r->piles[i].type == PT_TABLEAU && g->r->piles[i].base == BASE_ANY) empty++;
     }
     if (empty > 10) empty = 10;
     return (cells + 1) << empty;
@@ -592,8 +627,11 @@ int game_autoplay(struct Game *g)
         if ((t != PT_TABLEAU && t != PT_WASTE && t != PT_CELL) || !(n = g->p[i].n) ||
             !game_can_drag(g, i, n - 1) || !safe_up(g, g->p[i].c[n - 1]))
             continue;
+        /* only to foundations built up: on Golf's (up or down) the choice is
+         * the player's                                                     */
         for (j = 0; j < g->r->npiles; j++)
-            if (g->r->piles[j].type == PT_FOUNDATION && game_can_drop(g, i, n - 1, j)) {
+            if (g->r->piles[j].type == PT_FOUNDATION && g->r->piles[j].build == BUILD_UP &&
+                game_can_drop(g, i, n - 1, j)) {
                 transfer(g, i, n - 1, j, 0);
                 autoflip(g);
                 g->moves++;
@@ -619,6 +657,8 @@ int game_redeals_left(const struct Game *g)
 {
     int s = first_of(g, PT_STOCK);
     if (s < 0) return 0;
+    if (g->r->engine != ENG_GAPS && (first_of(g, PT_WASTE) < 0 || g->r->piles[s].dealto != DEALTO_AUTO))
+        return 0;
     if (g->r->piles[s].redeals == REDEALS_UNLIMITED) return REDEALS_UNLIMITED;
     return g->r->piles[s].redeals > g->redeals ? g->r->piles[s].redeals - g->redeals : 0;
 }
@@ -715,6 +755,16 @@ static int stock_click(struct Game *g, int stock)
         add_score(g, g->r->score.redeal);
         g->redeals++;
         g->moves++;
+        return 1;
+    }
+    if (pr->dealto == DEALTO_FOUNDATION) {
+        int f = first_of(g, PT_FOUNDATION);
+        if (!s->n || f < 0) return 0;
+        save(g);
+        for (k = 0; k < pr->draw && s->n; k++) deal_one(g, stock, f);
+        add_score(g, g->r->score.move[PT_STOCK][PT_FOUNDATION]);
+        g->moves++;
+        if (game_won(g)) add_score(g, g->r->score.win);
         return 1;
     }
     if (s->n && waste >= 0) {
@@ -835,12 +885,13 @@ static int to_foundation(const struct Game *g, unsigned char card)
 static int deal_blocked(const struct Game *g)
 {
     int stock = first_of(g, PT_STOCK);
-    return stock >= 0 && first_of(g, PT_WASTE) < 0 && g->p[stock].n && !can_deal_tableau(g, stock);
+    return stock >= 0 && first_of(g, PT_WASTE) < 0 && g->r->piles[stock].dealto == DEALTO_AUTO &&
+           g->p[stock].n && !can_deal_tableau(g, stock);
 }
 
 /**
  * @brief Is a move worth making (see game_hint())?
-
+ *
  * @param g The game.
  * @param src From.
  * @param index The lowest card.
@@ -873,6 +924,11 @@ static int useful(const struct Game *g, int src, int index, int dst)
     if (blocked && d->type == PT_TABLEAU && !g->p[dst].n && !fits(s, p->c[index - 1], p->c[index]))
         return 1;
     if (!(p->c[index - 1] & CARD_UP) || to_foundation(g, p->c[index - 1])) return 1;
+    /* dealt face up (Beleaguered Castle, Yukon): a card that is not built
+     * on the one below leaves a pile that was in the way; it then lies on
+     * a card it fits on (or alone) and is never moved back, so the hints
+     * cannot go round in circles                                         */
+    if (!fits(s, p->c[index - 1], p->c[index])) return 1;
     /* joins a run it is not part of yet (MoveSuit: a card of its suit) */
     return s->movesuit >= 0 && d->type == PT_TABLEAU && g->p[dst].n &&
            !move_fits(s, p->c[index - 1], p->c[index]) && move_fits(d, top(g, dst), p->c[index]);
@@ -923,6 +979,7 @@ static int stock_helps(const struct Game *g)
 
     if (stock < 0) return 0;
     if (g->r->engine == ENG_GAPS) return game_redeals_left(g) != 0;
+    if (g->r->piles[stock].dealto == DEALTO_FOUNDATION) return g->p[stock].n > 0;
     if (first_of(g, PT_WASTE) < 0) return can_deal_tableau(g, stock);
     n = stock_cards(g, c);
     for (i = 0; i < n; i++) {
@@ -1023,6 +1080,10 @@ int game_won(const struct Game *g)
     case WIN_PYRAMID:
         for (i = 0; i < r->npiles; i++)
             if (r->piles[i].type == PT_PYRAMID && g->p[i].n) return 0;
+        return 1;
+    case WIN_TABLEAU:
+        for (i = 0; i < r->npiles; i++)
+            if (r->piles[i].type == PT_TABLEAU && g->p[i].n) return 0;
         return 1;
     case WIN_GAPS: {
         int base = first_of(g, PT_GAP), len = 14 - r->first;

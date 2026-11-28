@@ -1,0 +1,22 @@
+; Baker's Dozen
+;
+; Thirteen piles of four cards, all face up; kings are put to the bottom
+; of their pile. Build down regardless of suit, one card at a time. An
+; empty pile stays empty. There is no stock.
+
+[Game]
+Name = Baker's Dozen
+Engine = Tableau
+
+[Foundation]
+Position = 4.5,0
+Count = 4
+
+[Tableau]
+Position = 0,1
+Count = 13
+Deal = 4 up
+Bottom = K
+Suit = Any
+Move = Top
+Base = None

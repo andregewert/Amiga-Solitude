@@ -1,0 +1,37 @@
+; Scorpion
+;
+; Seven piles of seven cards; in the first four the first three are face
+; down. Build down in the same suit; any face-up card moves together with
+; all cards on it, an empty pile takes a king only. A run from king to
+; ace in one suit goes to the foundations by itself. A click on the stock
+; deals its three cards to the first three piles.
+
+[Game]
+Name = Scorpion
+Engine = Tableau
+
+[Stock]
+Position = 0,0
+Deal = rest
+Stack = 3
+
+[Foundation]
+Position = 3,0
+Count = 4
+Runs = yes
+
+[Tableau]
+Position = 0,1
+Count = 4
+Deal = 3 down, 4 up
+Suit = Same
+Move = Any
+Base = K
+
+[Tableau]
+Position = 4,1
+Count = 3
+Deal = 7 up
+Suit = Same
+Move = Any
+Base = K

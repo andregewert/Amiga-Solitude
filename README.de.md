@@ -2,8 +2,10 @@
 
 Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 
-- Klondike (eine oder drei Karten), Yukon (auch Russian Solitaire), FreeCell (auch Baker's Game),
-  Vierzig Räuber, Streets and Alleys, Spider (eine, zwei oder vier Farben), Pyramide und Gaps (Montana)
+- 17 Spiele: Klondike (eine oder drei Karten), Doppel-Klondike, Canfield, Yukon (auch Russian
+  Solitaire und Alaska), Scorpion, FreeCell (auch Baker's Game), Eight Off, Seahaven Towers,
+  Vierzig Räuber (auch Streets und Josephine), Streets and Alleys, Beleaguered Castle,
+  Baker's Dozen, Spider und Spiderette (eine, zwei oder vier Farben), Golf, Pyramide und Gaps (Montana)
 - Jede Variante ist eine kleine Textdatei in `Rules/`; neue Varianten brauchen keinen neuen Code
 - Spieloptionen aus der Regeldatei im Menü *Optionen* (Klondike: eine oder drei Karten, Neugeben, was ein leerer Stapel nimmt, Punkte)
 - Kartensätze sind einzelne Bilder in `Cards/`, geladen per Datatypes und an die Palette des
@@ -80,7 +82,7 @@ erlaubt. Kommentare beginnen mit `;`. Beispiele in `Rules/`.
 | `Sum` | Pairs: Summe eines Paars (Vorgabe 13) |
 | `Remove`, `First` | Gaps: nach dem Geben entfernter Rang (`A`), Rang der ersten Spalte (`2`) |
 | `AutoFill` | Gaps: Klick auf Lücke oder Karte zieht sofort (`yes`/`no`, Vorgabe `no`) |
-| `Win` | `Foundations`, `Pyramid`, `All`, `Gaps` (Vorgabe nach Engine) |
+| `Win` | `Foundations`, `Pyramid`, `All`, `Gaps`, `Tableau` (die Tableau-Stapel leer, Golf); Vorgabe nach Engine |
 
 | `[Score]` | Werte |
 |---|---|
@@ -106,12 +108,16 @@ erlaubt. Kommentare beginnen mit `;`. Beispiele in `Rules/`.
 | `Build` | `None`, `Down`, `Up`, `UpDown`, `Any` |
 | `Suit` | `Any`, `Same`, `Alternate`, `Different` |
 | `MoveSuit` | Farbregel einer als Ganzes bewegten Folge, wenn sie von `Suit` abweicht (Spider: `Same`) |
-| `Base` | Karte für einen leeren Stapel: `Any`, `None`, `A` … `K` |
+| `Base` | Karte für einen leeren Stapel: `Any`, `None`, `A` … `K`, `First` (Rang der ersten auf eine Ablage gegebenen Karte, Canfield) |
+| `Wrap` | das Bauen geht vom König zum Ass weiter und zurück (`yes`/`no`) |
 | `Move` | `None`, `Top`, `Sequence`, `Any`, `Limited` (Folge, so lang es freie Zellen und leere Stapel erlauben, FreeCell) |
 | `Max`, `AutoFlip` | höchste Kartenzahl; oberste verdeckte Karte aufdecken (`yes`/`no`) |
 | `Draw`, `Redeals` | Talon: Karten je Klick; wie oft der Abwurf zurück darf (`unlimited`) |
 | `DealToEmpty` | Talon ohne Abwurf, der jedem Tableau-Stapel eine Karte gibt: auch, wenn ein Stapel leer ist (`yes`/`no`, Vorgabe `yes`) |
 | `Runs` | Ablage: nimmt nur vollständige Folgen vom König bis zum Ass in einer Farbe, von selbst (`yes`/`no`) |
+| `DealTo` | Talon: `Auto` (der Abwurf, ohne ihn das Tableau) oder `Foundation` (Golf) |
+| `Start` | eine Karte dieses Rangs kommt vor dem Geben aus dem Spiel auf den Stapel (Beleaguered Castle: `A`) |
+| `Bottom` | Karten dieses Rangs kommen nach dem Geben nach unten in den Stapel (Baker's Dozen: `K`) |
 
 ## Kartensätze
 

@@ -1,0 +1,94 @@
+; Double Klondike - Klondike with two decks
+;
+; Nine piles, the first with one card, the last with nine, only the top
+; card face up. Build the tableau down in alternating colours, empty
+; piles take a king. Bring all 104 cards up to the eight foundations.
+; The options are those of Klondike (Vegas: pay 104 at the start).
+
+[Game]
+Name = Double Klondike
+Name.deutsch = Doppel-Klondike
+Engine = Tableau
+Decks = 2
+
+[Stock]
+Position = 0,0
+Deal = rest
+Stack = 8
+Draw = 1
+Redeals = unlimited
+
+[Waste]
+Position = 1,0
+Stack = 8
+
+[Foundation]
+Position = 3,0
+Count = 8
+
+[Tableau]
+Position = 1,1
+Count = 9
+Deal = 0+1 down, 1 up
+Base = K
+
+; standard scoring
+[Score]
+Waste>Tableau = 5
+Waste>Foundation = 10
+Tableau>Foundation = 10
+Foundation>Tableau = -15
+Flip = 5
+Redeal = -100
+Min = 0
+
+[Option]
+Name = Draw
+Name.deutsch = Ziehen
+Choice = One card
+Choice.deutsch = Eine Karte
+Choice = Three cards
+Choice.deutsch = Drei Karten
+Set = Stock.Draw = 3
+Set = Waste.Fan = Right
+Set = Waste.Show = 3
+Set = Score.Redeal = -20
+
+[Option]
+Name = Redeals
+Name.deutsch = Neu geben
+Choice = Unlimited
+Choice.deutsch = Beliebig oft
+Choice = Twice
+Choice.deutsch = Zweimal
+Set = Stock.Redeals = 2
+Choice = Never
+Choice.deutsch = Nie
+Set = Stock.Redeals = 0
+
+[Option]
+Name = Empty pile
+Name.deutsch = Leerer Stapel
+Choice = King only
+Choice.deutsch = Nur ein König
+Choice = Any card
+Choice.deutsch = Jede Karte
+Set = Tableau.Base = Any
+
+[Option]
+Name = Scoring
+Name.deutsch = Punkte
+Choice = Standard
+Choice.deutsch = Standard
+Choice = Vegas
+Choice.deutsch = Vegas
+Set = Score.*>* = 0
+Set = Score.*>Foundation = 5
+Set = Score.Foundation>Tableau = -5
+Set = Score.Flip = 0
+Set = Score.Redeal = 0
+Set = Score.Start = -104
+Set = Score.Min = none
+Choice = None
+Choice.deutsch = Keine
+Set = Score.Enabled = no

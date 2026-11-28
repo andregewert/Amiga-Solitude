@@ -309,7 +309,7 @@ static int section_store(struct Rules *r, struct Section *s)
 static int game_key(struct Rules *r, const char *key, const char *v)
 {
     static const char *const engines[] = { "Tableau", "Pairs", "Gaps", NULL };
-    static const char *const wins[] = { "Foundations", "Pyramid", "All", "Gaps", NULL };
+    static const char *const wins[] = { "Foundations", "Pyramid", "All", "Gaps", "Tableau", NULL };
     int n;
 
     if (same(key, "Name")) {
@@ -397,6 +397,7 @@ static int pile_key(struct Section *s, const char *key, const char *v)
     } else if (same(key, "Base")) {
         if (same(v, "Any")) s->p.base = BASE_ANY;
         else if (same(v, "None")) s->p.base = BASE_NONE;
+        else if (same(v, "First")) s->p.base = BASE_FIRST;
         else if (!(s->p.base = rank(v))) return 0;
     } else if (same(key, "Max")) {
         if (!number(&t, &n, 0) || *t || n < 0 || n > 255) return 0;
@@ -414,6 +415,18 @@ static int pile_key(struct Section *s, const char *key, const char *v)
     } else if (same(key, "DealToEmpty")) {
         if (!yesno(v, &n)) return 0;
         s->p.dealempty = n;
+    } else if (same(key, "Wrap")) {
+        if (!yesno(v, &n)) return 0;
+        s->p.wrap = n;
+    } else if (same(key, "DealTo")) {
+        if (same(v, "Auto")) s->p.dealto = DEALTO_AUTO;
+        else if (same(v, "Foundation")) s->p.dealto = DEALTO_FOUNDATION;
+        else return 0;
+    } else if (same(key, "Start") || same(key, "Bottom")) {
+        if (same(v, "none")) n = 0;
+        else if (!(n = rank(v))) return 0;
+        if (same(key, "Start")) s->p.start = n;
+        else s->p.bottom = n;
     } else if (same(key, "Runs")) {
         if (!yesno(v, &n)) return 0;
         s->p.runs = n;
