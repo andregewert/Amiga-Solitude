@@ -2,7 +2,7 @@
 
 Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
 
-![Screenshot on AmigaOS)](screenshot.png)
+![Screenshot on AmigaOS](screenshot.png)
 
 - 17 games: Baker's Dozen, Beleaguered Castle, Canfield, Double Klondike, Eight Off,
   FreeCell (also Baker's Game), Forty Thieves (also Streets and Josephine), Gaps (Montana),

@@ -2,7 +2,7 @@
 
 Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 
-![Screenshot unter AmigaOS)](screenshot.png)
+![Screenshot unter AmigaOS](screenshot.png)
 
 - 17 Spiele: Baker's Dozen, Beleaguered Castle, Canfield, Doppel-Klondike, Eight Off,
   FreeCell (auch Baker's Game), Gaps (Montana), Golf, Klondike (eine oder drei Karten),
