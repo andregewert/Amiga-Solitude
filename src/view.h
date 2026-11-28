@@ -209,8 +209,11 @@ void view_status(struct GameView *v, const char *left, const char *right);
 void view_hint(struct GameView *v, int src, int index, int dst);
 
 /**
- * @brief The win animation: the cards jump off their piles one by one
- *        and bounce over the table, leaving a trail, until they leave it.
+ * @brief The win animation: the cards leave the table one by one,
+ *        leaving a trail, in one of a few styles taken by chance.
+ *
+ * Styles: bouncing off the piles, a star from the middle, a spiral from
+ * the middle, a fountain from the bottom.
  *
  * Runs until the last card is gone or the user presses the select
  * button (that press is used up). Refresh, timer and pointer messages

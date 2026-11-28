@@ -13,7 +13,7 @@ Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
 - Hint for a useful move; a message when none is left
 - Cards that are no longer needed elsewhere go to the foundations by themselves (*Project → Auto-move to foundations*)
 - Cards that are not dragged fly to their place: double click, click-click, hint, stock, auto-move, undo and redo (*Project → Animated moves*)
-- A won game ends with the cards bouncing off the table (*Project → Win animation*, a click stops it)
+- A won game ends with one of four animations taken by chance: cards bouncing off the table, a star, a spiral, a fountain (*Project → Win animation*, a click stops it)
 - Statistics per game and options: games played and won, wins in a row, best time and points (*Project → Statistics…*, kept in `ENVARC:Solitude.stats`)
 - Stock and waste show roughly how many cards they hold
 - Points from the rule file: Klondike standard or Vegas scoring, Pyramid, Gaps

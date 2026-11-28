@@ -14,7 +14,7 @@ Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 - Hinweis auf einen sinnvollen Zug; Meldung, wenn keiner mehr möglich ist
 - Karten, die anderswo nicht mehr gebraucht werden, wandern von selbst auf die Ablage (*Projekt → Automatisch ablegen*)
 - Nicht gezogene Karten fliegen an ihren Platz: Doppelklick, Klick-Klick, Hinweis, Talon, automatisches Ablegen, Rückgängig und Wiederholen (*Projekt → Züge animieren*)
-- Ein gewonnenes Spiel endet mit Karten, die über den Tisch springen (*Projekt → Gewinnanimation*, ein Klick bricht ab)
+- Ein gewonnenes Spiel endet mit einer von vier zufällig gewählten Animationen: springende Karten, Stern, Spirale, Fontäne (*Projekt → Gewinnanimation*, ein Klick bricht ab)
 - Statistik je Spiel und Optionen: gespielt, gewonnen, Siege in Folge, beste Zeit und Punkte (*Projekt → Statistik…*, gespeichert in `ENVARC:Solitude.stats`)
 - Talon und Abwurf deuten an, wie viele Karten sie enthalten
 - Punkte aus der Regeldatei: Klondike mit Standard- oder Vegas-Wertung, Pyramide, Gaps
