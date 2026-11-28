@@ -7,7 +7,7 @@ Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
 - Every variant is a small text file in `Rules/`; new variants need no new code
 - Game options from the rule file in the menu *Options* (Klondike: one or three cards, redeals, what an empty pile takes, scoring)
 - Card sets are single pictures in `Cards/`, loaded with datatypes and remapped to the
-  screen's palette; four sets come along (HiRes for square pixels, LoRes for 640×256, Large and Classic for big RTG screens)
+  screen's palette; four sets come along (HiRes for square pixels, LoRes for 640×256, Large and Classic for big RTG screens), each with six card backs (*Cards → Card back*)
 - Resizable window: more room means wider gaps and longer fans, the cards are not scaled
 - Drag and drop with the target marked, click-click, double click to the foundation, undo and redo of up to 500 moves
 - Hint for a useful move; a message when none is left
@@ -50,6 +50,7 @@ Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
 | `AUTOPLAY=YES\|NO` | move safe cards to the foundations by themselves, default `YES` |
 | `ANIMATION=YES\|NO` | win animation, default `YES` |
 | `ANIMATEMOVES=YES\|NO` | animated moves, default `YES` |
+| `BACK=<n>` | card back, counted from 1, default `1` |
 | `PUBSCREEN=<name>` | public screen, default the default one |
 | `LEFT=`, `TOP=` | window position |
 | `WIDTH=`, `HEIGHT=` | size of the table (inside of the window), within the limits of the game |
@@ -112,8 +113,9 @@ Comments start with `;`. See `Rules/` for examples.
 
 A card set is a picture (any datatypes format) with 13 columns and 5 rows; the card size
 follows from the picture size. Rows 0–3: clubs, diamonds, hearts, spades from ace to king;
-row 4: back, empty place, foundation, stock (redeal), stock (empty). The colour of the top
-left pixel is transparent.
+row 4: back, empty place, foundation, stock (redeal), stock (empty), then up to eight more
+backs in columns 5–12 (an empty cell ends them). The colour of the top left pixel is
+transparent.
 
 ## Building
 

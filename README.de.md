@@ -7,7 +7,7 @@ Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 - Jede Variante ist eine kleine Textdatei in `Rules/`; neue Varianten brauchen keinen neuen Code
 - Spieloptionen aus der Regeldatei im Menü *Optionen* (Klondike: eine oder drei Karten, Neugeben, was ein leerer Stapel nimmt, Punkte)
 - Kartensätze sind einzelne Bilder in `Cards/`, geladen per Datatypes und an die Palette des
-  Bildschirms angepasst; vier Sätze liegen bei (HiRes für quadratische Pixel, LoRes für 640×256, Large und Classic für große RTG-Bildschirme)
+  Bildschirms angepasst; vier Sätze liegen bei (HiRes für quadratische Pixel, LoRes für 640×256, Large und Classic für große RTG-Bildschirme), jeder mit sechs Rückseiten (*Karten → Rückseite*)
 - Fenster in der Größe veränderbar: mehr Platz heißt breitere Abstände und längere Fächer,
   die Karten werden nicht skaliert
 - Ziehen und Ablegen mit Markierung des Ziels, Klick-Klick, Doppelklick legt auf die Ablage, Rückgängig und Wiederholen über bis zu 500 Züge
@@ -51,6 +51,7 @@ Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 | `AUTOPLAY=YES\|NO` | sichere Karten von selbst auf die Ablage legen, Vorgabe `YES` |
 | `ANIMATION=YES\|NO` | Gewinnanimation, Vorgabe `YES` |
 | `ANIMATEMOVES=YES\|NO` | Züge animieren, Vorgabe `YES` |
+| `BACK=<n>` | Kartenrückseite, gezählt ab 1, Vorgabe `1` |
 | `PUBSCREEN=<Name>` | öffentlicher Bildschirm, Vorgabe der Standard-Bildschirm |
 | `LEFT=`, `TOP=` | Fensterposition |
 | `WIDTH=`, `HEIGHT=` | Größe der Spielfläche (Fensterinneres), innerhalb der Grenzen des Spiels |
@@ -113,8 +114,9 @@ erlaubt. Kommentare beginnen mit `;`. Beispiele in `Rules/`.
 
 Ein Kartensatz ist ein Bild (beliebiges Datatypes-Format) mit 13 Spalten und 5 Zeilen; die
 Kartengröße ergibt sich aus der Bildgröße. Zeilen 0–3: Kreuz, Karo, Herz, Pik von Ass bis
-König; Zeile 4: Rückseite, leerer Platz, Ablage, Talon (neu geben), Talon (leer). Die Farbe
-des Pixels oben links ist transparent.
+König; Zeile 4: Rückseite, leerer Platz, Ablage, Talon (neu geben), Talon (leer), danach bis zu
+acht weitere Rückseiten in den Spalten 5–12 (ein leeres Feld beendet sie). Die Farbe des
+Pixels oben links ist transparent.
 
 ## Bauen
 

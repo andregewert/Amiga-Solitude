@@ -247,3 +247,7 @@ Wiederholen
 MSG_MENU_ANIMMOVES
 Züge animieren
 ; Animated moves
+;
+MSG_MENU_BACK
+Rückseite
+; Card back

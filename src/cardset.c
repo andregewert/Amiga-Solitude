@@ -16,6 +16,8 @@
  *
  * Finding the transparent pixels needs the original colours:
  * PDTM_READPIXELARRAY gives them as RGB, independent of the remapping.
+ * The same pass counts the card backs: column 0 of row 4 and then the
+ * cells from column 5 on whose middle pixel is not transparent.
  *
  * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
  * Released under the MIT License, see LICENSE.
@@ -65,6 +67,11 @@ static void find_transparency(struct CardSet *cs, LONG tablepen)
         if (!DoMethod(cs->dto, PDTM_READPIXELARRAY, (ULONG)row, PBPAFMT_RGB, cs->w * 3, 0, y, cs->w, 1))
             break;
         if (y == 0) memcpy(key, row, 3);
+        /* further card backs: the middle row of row 4 */
+        if (y == 4 * cs->ch + cs->ch / 2)
+            while (cs->nbacks < CS_MAXBACKS &&
+                   memcmp(row + 3 * (CS_BACKCOL(cs->nbacks) * cs->cw + cs->cw / 2), key, 3))
+                cs->nbacks++;
         /* corners of the first card */
         if (y < cs->ch && y < CS_MAXHEIGHT) {
             for (x = 0; x < cs->cw && !memcmp(row + 3 * x, key, 3); x++) ;
@@ -111,6 +118,7 @@ BOOL cardset_load(struct CardSet *cs, CONST_STRPTR path, struct Screen *scr, LON
     cs->cw = cs->w / 13;
     cs->ch = cs->h / 5;
     if (cs->cw < 8 || cs->ch < 8) goto fail;
+    cs->nbacks = 1;
     find_transparency(cs, tablepen);
     return TRUE;
 

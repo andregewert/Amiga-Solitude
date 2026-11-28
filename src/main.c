@@ -74,7 +74,8 @@ enum {
     CMD_NUMBER, CMD_REDO, CMD_ANIMMOVES,
     CMD_GAME = 0x100,       /**< + index of the game */
     CMD_CARDS = 0x200,      /**< + index of the card set */
-    CMD_OPTION = 0x300      /**< + 16 * option + choice */
+    CMD_OPTION = 0x300,     /**< + 16 * option + choice */
+    CMD_BACK = 0x400        /**< + index of the card back */
 };
 
 /** Numbers of the menus. */
@@ -536,7 +537,8 @@ static void check_item(int menunum, int count, int checked)
  */
 static BOOL make_menu(void)
 {
-    static struct NewMenu nm[28 + 2 * MAXENTRIES + MAXOPTIONS * (1 + MAXCHOICES)];
+    static char backname[CS_MAXBACKS][2];
+    static struct NewMenu nm[29 + CS_MAXBACKS + 2 * MAXENTRIES + MAXOPTIONS * (1 + MAXCHOICES)];
     int k = 0, i, j;
 
     ITEM(NM_TITLE, S(MSG_MENU_PROJECT), NULL, 0, 0, 0);
@@ -573,6 +575,13 @@ static BOOL make_menu(void)
     for (i = 0; i < nsets; i++)
         ITEM(NM_ITEM, sets[i].title, NULL, CHECKIT | (i == curset ? CHECKED : 0), ~(1UL << i), CMD_CARDS + i);
     ITEM(NM_ITEM, NM_BARLABEL, NULL, 0, 0, 0);
+    ITEM(NM_ITEM, S(MSG_MENU_BACK), NULL, 0, 0, 0);
+    for (i = 0; i < cards.nbacks; i++) {
+        backname[i][0] = '1' + i;
+        backname[i][1] = 0;
+        ITEM(NM_SUB, backname[i], NULL, CHECKIT | (i == (set.back < cards.nbacks ? set.back : 0) ? CHECKED : 0),
+             ~(1UL << i), CMD_BACK + i);
+    }
     ITEM(NM_ITEM, S(MSG_MENU_LOADCARDS), "L", 0, 0, CMD_LOADCARDS);
     ITEM(NM_END, NULL, NULL, 0, 0, 0);
 
@@ -723,7 +732,7 @@ static void use_cards(const char *path, int index)
     strncpy(cardpath, path, PATHLEN - 1);
     strncpy(set.cards, index >= 0 ? sets[index].name : path, PATHLEN - 1);
     view_set_game(&view, &game, &cards);
-    check_item(MENU_CARDS, nsets, curset);
+    rebuild_menu();     /* the backs of the new set */
 }
 
 /**
@@ -966,7 +975,10 @@ static void after_move(void)
  */
 static BOOL command(ULONG cmd)
 {
-    if (cmd >= CMD_OPTION) select_option((cmd - CMD_OPTION) / 16, (cmd - CMD_OPTION) % 16);
+    if (cmd >= CMD_BACK) {
+        view.back = set.back = cmd - CMD_BACK;
+        view_redraw(&view);
+    } else if (cmd >= CMD_OPTION) select_option((cmd - CMD_OPTION) / 16, (cmd - CMD_OPTION) % 16);
     else if (cmd >= CMD_CARDS) select_cards(cmd - CMD_CARDS);
     else if (cmd >= CMD_GAME) select_game(cmd - CMD_GAME);
     else switch (cmd) {
@@ -1146,6 +1158,7 @@ static BOOL start(void)
         return FALSE;
     }
     view.animate = set.animmoves;
+    view.back = set.back;
     game_changed();
     return TRUE;
 }

@@ -11,7 +11,7 @@ down with Pillow (Lanczos), so thin lines stay smooth. The artwork's own
 thin outline is cut away and the rest is scaled to IW x IH, centred on the
 white card, so the corner indices keep some distance from the edge. The
 outline and the rounded corners come from tools/mkcards.py (the same frame as the set
-"Large"), as do the card back and the markers of row 4, so all cards share
+"Large"), as do the card backs and the markers of row 4, so all cards share
 one corner shape: cardset.c measures the corners on the first card only.
 
 The colours are reduced to COLOURS (plus the transparent colour 0) without
@@ -96,7 +96,7 @@ def make_sheet():
                 for x in range(CW):
                     s.put(x0 + x, y0 + y, img.getpixel((x, y)))
             s.frame(x0, y0, None, mkcards.BLACK)
-    mkcards.draw_back(s, 0, 4)
+    mkcards.draw_backs(s)
     mkcards.draw_marker(s, 1, 4, "slot")
     mkcards.draw_marker(s, 2, 4, "foundation")
     mkcards.draw_marker(s, 3, 4, "redeal")

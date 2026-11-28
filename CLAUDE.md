@@ -45,7 +45,8 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 - Neue Engine-Logik gehört in `game_can_drag()`, `game_can_drop()`, `game_move()`,
   `game_click()`/`game_dblclick()`, `game_won()` und für Hinweise in `useful()`/`stock_helps()`
   (hinter `game_hint()`); die Oberfläche fragt nur diese Funktionen.
-- Kartensatz-Raster: 13 × 5, Zeile 4 = Rückseite und Marker (`CS_...` in `cardset.h`), Farbe
+- Kartensatz-Raster: 13 × 5, Zeile 4 = Rückseite, Marker und ab Spalte 5 weitere Rückseiten
+  (`CS_...`, `CS_BACKCOL()` in `cardset.h`, `BACKS` in `mkcards.py`), Farbe
   des Pixels oben links ist transparent. Bei Änderungen `tools/mkcards.py` und den Kopf von
   `cardset.c` gemeinsam anpassen.
 

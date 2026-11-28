@@ -16,12 +16,18 @@
 
 /** @name Cells of row 4 of a card set */
 /** @{ */
-#define CS_BACK        0    /**< card back */
+#define CS_BACK        0    /**< card back (the first one) */
 #define CS_SLOT        1    /**< empty pile */
 #define CS_FOUNDATION  2    /**< empty foundation */
 #define CS_REDEAL      3    /**< empty stock that can be turned over */
 #define CS_NOREDEAL    4    /**< empty stock, no redeal left */
 /** @} */
+
+/** Most card backs of a set: column 0 and columns 5 to 12 of row 4. */
+#define CS_MAXBACKS 9
+
+/** Column in row 4 of card back b (0 to #CS_MAXBACKS - 1). */
+#define CS_BACKCOL(b) ((b) ? 4 + (b) : CS_BACK)
 
 /** Longest card height the corner spans are kept for. */
 #define CS_MAXHEIGHT 256
@@ -34,6 +40,7 @@ struct CardSet {
     WORD h;                         /**< picture height */
     WORD cw;                        /**< card width */
     WORD ch;                        /**< card height */
+    WORD nbacks;                    /**< card backs: 1 + the filled cells of row 4 from column 5 on */
     UBYTE left[CS_MAXHEIGHT];       /**< transparent pixels at the left of each card row */
     UBYTE right[CS_MAXHEIGHT];      /**< transparent pixels at the right of each card row */
 };

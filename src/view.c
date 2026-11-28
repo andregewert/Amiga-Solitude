@@ -275,7 +275,7 @@ static BOOL alloc_buffers(struct GameView *v)
 static void draw_card(struct GameView *v, struct RastPort *rp, unsigned char card, int x, int y)
 {
     if (card & CARD_UP) cardset_draw(v->cs, rp, CARD_RANK(card) - 1, CARD_SUIT(card), x, y);
-    else cardset_draw(v->cs, rp, CS_BACK, 4, x, y);
+    else cardset_draw(v->cs, rp, CS_BACKCOL(v->back < v->cs->nbacks ? v->back : 0), 4, x, y);
 }
 
 /**

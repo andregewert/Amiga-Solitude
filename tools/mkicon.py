@@ -26,6 +26,7 @@ TOOLTYPES = (
     "(AUTOPLAY=YES)",
     "(ANIMATION=YES)",
     "(ANIMATEMOVES=YES)",
+    "(BACK=1)",
     "(PUBSCREEN=Workbench)",
     "(WIDTH=480)",
     "(HEIGHT=360)",

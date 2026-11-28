@@ -445,19 +445,60 @@ def draw_face(s, col, row, suit, rank, big):
     s.paint(bx, by, suit_coverage(suit, bw, bh, pa), colour)
 
 
-def draw_back(s, col, row):
+# card backs: the first lies in column 0 of row 4, the others in columns
+# 5 to 12 (BACK_COLUMNS); cardset.c counts the filled ones
+BACK_COLUMNS = [0, 5, 6, 7, 8, 9, 10, 11, 12]
+BACKS = [
+    # style, ground, pattern
+    ("lattice", BLUE, LBLUE),
+    ("lattice", (136, 0, 17), (221, 85, 85)),
+    ("checks", (0, 85, 34), (51, 153, 68)),
+    ("diamonds", (68, 17, 102), (153, 102, 204)),
+    ("stripes", (51, 51, 68), (136, 136, 153)),
+    ("frame", (17, 34, 85), GOLD),
+]
+
+
+def draw_back(s, col, row, style=0):
+    """A card back: white edge, a patterned field (see BACKS)."""
+    kind, ground, pattern = BACKS[style]
     cw, ch, k = s.cw, s.ch, s.k
     x0, y0 = col * cw, row * ch
     half = ch < cw
     s.frame(x0, y0, WHITE, BLACK)
     mx, my = 3 * k, (2 if half else 3) * k
+    fx0, fy0, fx1, fy1 = x0 + mx, y0 + my, x0 + cw - 1 - mx, y0 + ch - 1 - my
+    s.rect(fx0, fy0, fx1, fy1, ground)
     step = 6 if k == 1 else 8
-    s.rect(x0 + mx, y0 + my, x0 + cw - 1 - mx, y0 + ch - 1 - my, BLUE)
-    for y in range(y0 + my, y0 + ch - my):
-        for x in range(x0 + mx, x0 + cw - mx):
-            yy = (y - y0) * (2 if half else 1)
-            if (x - x0 + yy) % step == 0 or (x - x0 - yy) % step == 0:
-                s.put(x, y, LBLUE)
+    for y in range(fy0, fy1 + 1):
+        for x in range(fx0, fx1 + 1):
+            u = x - fx0
+            v = (y - fy0) * (2 if half else 1)      # square pattern on LoRes too
+            if kind == "lattice":
+                on = (x - x0 + (y - y0) * (2 if half else 1)) % step == 0 or \
+                     (x - x0 - (y - y0) * (2 if half else 1)) % step == 0
+            elif kind == "checks":
+                on = (u // (step // 2) + v // (step // 2)) % 2 == 0
+            elif kind == "diamonds":
+                on = ((u + v) // step + (u - v) // step) % 2 == 0     # a checkerboard turned by 45 degrees
+            elif kind == "stripes":
+                on = (u + v) % step < step // 2
+            else:   # frame: a border and a diamond in the middle
+                w, h = fx1 - fx0, (fy1 - fy0) * (2 if half else 1)
+                inner = 2 * k
+                edge = inner <= u <= w - inner and inner <= v <= h - inner and \
+                    (u < inner + k or u > w - inner - k or v < inner + k or v > h - inner - k)
+                cx, cy = w / 2, h / 2
+                r = min(w, h) * 0.3
+                on = edge or abs(u - cx) / r + abs(v - cy) / (r * 1.4) <= 1
+            if on:
+                s.put(x, y, pattern)
+
+
+def draw_backs(s):
+    """All backs of BACKS into their columns of row 4."""
+    for i in range(len(BACKS)):
+        draw_back(s, BACK_COLUMNS[i], 4, i)
 
 
 def draw_marker(s, col, row, kind):
@@ -490,7 +531,7 @@ def make_set(cw, ch, k, big):
     for row, suit in enumerate(SUITS):
         for col, rank in enumerate(RANKS):
             draw_face(s, col, row, suit, rank, big)
-    draw_back(s, 0, 4)
+    draw_backs(s)
     draw_marker(s, 1, 4, "slot")
     draw_marker(s, 2, 4, "foundation")
     draw_marker(s, 3, 4, "redeal")
