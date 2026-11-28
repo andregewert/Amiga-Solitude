@@ -1275,6 +1275,7 @@ static void run(void)
                 if (view_button(&view, code, mx, my, secs, micros)) after_move();
                 break;
             case IDCMP_NEWSIZE:
+            case IDCMP_CHANGEWINDOW:
                 view_newsize(&view);
                 break;
             case IDCMP_REFRESHWINDOW:

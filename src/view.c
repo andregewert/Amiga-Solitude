@@ -472,7 +472,8 @@ void view_status(struct GameView *v, const char *left, const char *right)
 
 void view_redraw(struct GameView *v)
 {
-    if (!v->win || !v->scene) return;
+    /* buffers of the window's size, also should a NEWSIZE have been missed */
+    if (!v->win || !alloc_buffers(v)) return;
     layout_arrange(&v->lay, v->g, v->bw, v->bh - v->status_h);
     draw_scene(v);
     BltBitMap(v->scene, 0, 0, v->work, 0, 0, v->bw, v->bh, 0xc0, 0xff, NULL);
@@ -494,6 +495,8 @@ void view_refresh(struct GameView *v)
     BeginRefresh(v->win);
     if (v->work) show(v, 0, 0, v->bw, v->bh);
     EndRefresh(v->win, TRUE);
+    /* the window got another size than the buffers: catch up */
+    if (v->win->Width - border_w(v) != v->bw || v->win->Height - border_h(v) != v->bh) view_newsize(v);
 }
 
 void view_service(struct GameView *v)
@@ -503,7 +506,7 @@ void view_service(struct GameView *v)
         ULONG class = msg->Class;
         ReplyMsg((struct Message *)msg);
         if (class == IDCMP_REFRESHWINDOW) view_refresh(v);
-        else if (class == IDCMP_NEWSIZE) view_newsize(v);
+        else if (class == IDCMP_NEWSIZE || class == IDCMP_CHANGEWINDOW) view_newsize(v);
     }
 }
 
@@ -578,7 +581,7 @@ BOOL view_open(struct GameView *v, struct Screen *scr, struct Game *g, struct Ca
                             WA_Activate, TRUE,
                             WA_NewLookMenus, TRUE,
                             WA_IDCMP, IDCMP_CLOSEWINDOW | IDCMP_MOUSEBUTTONS | IDCMP_MOUSEMOVE |
-                                      IDCMP_NEWSIZE | IDCMP_REFRESHWINDOW | IDCMP_MENUPICK |
+                                      IDCMP_NEWSIZE | IDCMP_CHANGEWINDOW | IDCMP_REFRESHWINDOW | IDCMP_MENUPICK |
                                       IDCMP_INTUITICKS | IDCMP_RAWKEY,
                             TAG_END);
     if (!v->win) return FALSE;
@@ -639,7 +642,8 @@ void view_set_game(struct GameView *v, struct Game *g, struct CardSet *cs)
     if (left < 0) left = 0;
     if (top < 0) top = 0;
     /* the old limits might not allow the new size; the real ones follow
-     * with IDCMP_NEWSIZE                                              */
+     * with IDCMP_NEWSIZE, or IDCMP_CHANGEWINDOW should Intuition keep
+     * the size (a window as big as the screen)                         */
     WindowLimits(v->win, 40, 30, (UWORD)~0, (UWORD)~0);
     v->limits_pending = TRUE;
     ChangeWindowBox(v->win, left, top, ow, oh);

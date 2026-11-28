@@ -142,18 +142,29 @@ void view_set_game(struct GameView *v, struct Game *g, struct CardSet *cs);
 
 /**
  * @brief Draw everything again (after a move or a new deal).
+ *
+ * Buffers that no longer have the window's size are made anew first.
+ *
  * @param v The view.
  */
 void view_redraw(struct GameView *v);
 
 /**
  * @brief The window size changed: new buffers, new layout.
+ *
+ * Also for IDCMP_CHANGEWINDOW, which sets the limits pending after
+ * view_set_game() when Intuition kept the size.
+ *
  * @param v The view.
  */
 void view_newsize(struct GameView *v);
 
 /**
  * @brief Repair damage of the simple refresh window.
+ *
+ * Calls view_newsize() should the window's size differ from the buffers
+ * (a missed IDCMP_NEWSIZE).
+ *
  * @param v The view.
  */
 void view_refresh(struct GameView *v);
