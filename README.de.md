@@ -20,6 +20,7 @@ Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 - Punkte aus der Regeldatei: Klondike mit Standard- oder Vegas-Wertung, Pyramide, Gaps
 - Jedes Spiel hat eine Nummer von 1 bis 999999; *Projekt → Spielnummer…* gibt ein Spiel noch einmal oder eines, das jemand anders gespielt hat
 - Statuszeile mit Spiel und Nummer, Zügen, verbleibendem Neugeben, Punkten und Spielzeit (pausiert, solange das Fenster inaktiv ist)
+- Anleitung als AmigaGuide auf Deutsch und Englisch (`Solitude.guide`): *Projekt → Hilfe…* oder die Help-Taste zeigen sie in MultiView
 - Läuft auf jedem öffentlichen Bildschirm, auch RTG; Deutsch und Englisch
 
 ## Voraussetzungen
@@ -38,6 +39,7 @@ Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 | Gaps | Karte ziehen oder anklicken und dann die Lücke anklicken |
 | Amiga+Z | Rückgängig |
 | Amiga+Y | zurückgenommenen Zug wiederholen (bis zum nächsten Zug) |
+| Help | die Anleitung (`Solitude.guide`) in MultiView |
 | Amiga+H | Hinweis: markiert einen sinnvollen Zug (ein Klick auf den markierten Stapel führt ihn aus) oder den Talon |
 
 ## Tooltypes

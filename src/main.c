@@ -42,6 +42,7 @@
 #include "colorwin.h"
 #include "numberwin.h"
 #include "stats.h"
+#include "help.h"
 
 /** Stack of the program (the Workbench may give only 4 KB). */
 unsigned long __stack = 32768;
@@ -67,11 +68,14 @@ struct Entry {
     char title[NAMELEN];    /**< shown in the menu: a game's name, else as name */
 };
 
+/** Raw key code of the Help key (key down). */
+#define RAWKEY_HELP 0x5F
+
 /** Menu commands (user data of the menu items). */
 enum {
     CMD_NEW = 1, CMD_RESTART, CMD_UNDO, CMD_SAVE, CMD_ABOUT, CMD_QUIT,
     CMD_TABLECOLOUR, CMD_LOADCARDS, CMD_HINT, CMD_SELCOLOUR, CMD_AUTOPLAY, CMD_STATS, CMD_ANIMATION,
-    CMD_NUMBER, CMD_REDO, CMD_ANIMMOVES,
+    CMD_NUMBER, CMD_REDO, CMD_ANIMMOVES, CMD_HELP,
     CMD_GAME = 0x100,       /**< + index of the game */
     CMD_CARDS = 0x200,      /**< + index of the card set */
     CMD_OPTION = 0x300,     /**< + 16 * option + choice */
@@ -557,6 +561,7 @@ static BOOL make_menu(void)
     ITEM(NM_ITEM, S(MSG_MENU_SELCOLOUR), NULL, 0, 0, CMD_SELCOLOUR);
     ITEM(NM_ITEM, S(MSG_MENU_SAVESETTINGS), "S", 0, 0, CMD_SAVE);
     ITEM(NM_ITEM, NM_BARLABEL, NULL, 0, 0, 0);
+    ITEM(NM_ITEM, S(MSG_MENU_HELP), NULL, 0, 0, CMD_HELP);
     ITEM(NM_ITEM, S(MSG_MENU_ABOUT), "?", 0, 0, CMD_ABOUT);
     ITEM(NM_ITEM, S(MSG_MENU_QUIT), "Q", 0, 0, CMD_QUIT);
     ITEM(NM_TITLE, S(MSG_MENU_GAME), NULL, 0, 0, 0);
@@ -1039,6 +1044,9 @@ static BOOL command(ULONG cmd)
         if (!settings_save(&set, (CONST_STRPTR)iconname))
             message(MSG_ERR_SAVE, (ULONG)iconname, 0);
         break;
+    case CMD_HELP:
+        if (!help_show(set.pubscreen)) message(MSG_ERR_HELP, 0, 0);
+        break;
     case CMD_ABOUT:
         message(MSG_ABOUT, (ULONG)APPNAME, (ULONG)VERSION_TEXT);
         break;
@@ -1202,6 +1210,9 @@ static void run(void)
                 break;
             case IDCMP_INTUITICKS:
                 if (clock_update()) update_status();
+                break;
+            case IDCMP_RAWKEY:
+                if (code == RAWKEY_HELP) command(CMD_HELP);
                 break;
             case IDCMP_MENUPICK:
                 menu_rebuilt = FALSE;

@@ -202,3 +202,9 @@ Animated moves
 ;
 MSG_MENU_BACK (//)
 Card back
+;
+MSG_MENU_HELP (//)
+Help...
+;
+MSG_ERR_HELP (//)
+Cannot show the help: it needs Solitude.guide\nnext to the program and MultiView.

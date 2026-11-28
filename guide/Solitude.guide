@@ -1,0 +1,634 @@
+@database Solitude.guide
+@$VER: Solitude.guide 1.0 (27.11.2026)
+@author André Gewert
+@(c) 2026 André Gewert
+@wordwrap
+@node MAIN "Solitude"
+
+@{b}Solitude 1.0@{ub}
+
+Solitaire games for the Workbench of AmigaOS 3.2
+Patiencen für die Workbench von AmigaOS 3.2
+
+   @{" English " link en_main}
+
+   @{" Deutsch " link de_main}
+
+© 2026 André Gewert, MIT License
+@endnode
+
+@node en_main "Solitude"
+@toc en_main
+@{b}Solitude 1.0@{ub} - solitaire games for the Workbench of AmigaOS 3.2
+
+   @{" Introduction             " link en_intro}
+   @{" Requirements and start   " link en_start}
+   @{" Playing                  " link en_play}
+   @{" Menus                    " link en_menus}
+   @{" The games                " link en_games}
+   @{" Points and statistics    " link en_stats}
+   @{" Tool types               " link en_tooltypes}
+   @{" Card sets                " link en_cards}
+   @{" Own variants             " link en_rules}
+   @{" Credits and license      " link en_credits}
+
+   @{" Deutsch                  " link de_main}
+@endnode
+
+@node en_intro "Introduction"
+@toc en_main
+@{b}Introduction@{ub}
+
+Solitude brings several solitaire games to the Workbench: Klondike, Yukon, FreeCell, Forty Thieves, Streets and Alleys, Spider, Pyramid and Gaps, most of them with options such as the number of cards drawn or the scoring.
+
+The game runs in a window on any public screen, RTG included. The window can be resized: more room means wider gaps and longer fans; the cards themselves are not scaled. Card sets are single pictures, so you can make your own, and every game is a small text file in the drawer Rules, so new variants need no new program.
+
+Cards are moved by dragging them, by clicking the card and then its target, or by a double click to the foundation. Moves can be taken back and redone, a hint shows a useful move, and cards that are not needed anywhere else go to the foundations by themselves.
+@endnode
+
+@node en_start "Requirements and start"
+@toc en_main
+@{b}Requirements@{ub}
+
+  - AmigaOS 3.2
+  - A screen with at least 8 colours (16 or more look better)
+
+@{b}Installation@{ub}
+
+Copy the drawer Solitude wherever you like. The program needs the drawers Rules and Cards next to it; Catalogs holds the German translation and for the help this guide must lie next to the program (it is shown with MultiView).
+
+@{b}Start@{ub}
+
+Double-click the icon. The tool types of the icon choose the game, the card set, the colours and more, see @{" Tool types " link en_tooltypes}; Project - Save settings writes the current choices into them.
+
+From the Shell:
+
+   Solitude [GAME] [CARDS=<name>] [PUBSCREEN=<name>]
+
+for example "Solitude Spider CARDS=Large".
+@endnode
+
+@node en_play "Playing"
+@toc en_main
+@{b}Playing@{ub}
+
+@{b}Drag a card@{ub} - put it on another pile. Where the game allows it, the cards lying on it move along. The pile the cards would land on gets a frame.
+
+@{b}Click, click@{ub} - click a card to select it, then click the target pile (Pyramid: the partner card, Gaps: the gap).
+
+@{b}Double click@{ub} - move a card to the foundation (Pyramid: remove a king).
+
+@{b}Click the stock@{ub} - turn up cards or turn the waste over (Spider: deal a card to every pile, Gaps: reshuffle).
+
+@{b}Amiga-Z@{ub} - undo, @{b}Amiga-Y@{ub} - redo what was taken back (until the next move).
+
+@{b}Amiga-H@{ub} - hint: marks a useful move (a click on the marked pile makes it) or the stock. When no useful move is left, Solitude says so and offers a new game or an undo.
+
+@{b}Help@{ub} - this guide (also Project - Help...).
+
+The status bar shows the game and its number, the moves, redeals left, the points and the time played. The clock starts with the first move and pauses while the window is inactive.
+@endnode
+
+@node en_menus "Menus"
+@toc en_main
+@{b}Project@{ub}
+
+@{b}New game@{ub} (Amiga-N) - a new deal. A game in progress counts as lost in the statistics.
+@{b}Restart game@{ub} (Amiga-R) - the same deal from the start.
+@{b}Game number...@{ub} (Amiga-G) - every deal has a number from 1 to 999999. Enter one to play a deal again or one somebody else played.
+@{b}Undo@{ub} (Amiga-Z), @{b}Redo@{ub} (Amiga-Y) - up to 500 moves.
+@{b}Hint@{ub} (Amiga-H) - shows a useful move.
+@{b}Auto-move to foundations@{ub} - cards no longer needed elsewhere go up by themselves.
+@{b}Animated moves@{ub} - cards that are not dragged fly to their place.
+@{b}Win animation@{ub} - a won game ends with one of four animations; a click stops it.
+@{b}Statistics...@{ub} - games played and won of the current game and options, see @{" Points and statistics " link en_stats}.
+@{b}Table colour...@{ub} (Amiga-T), @{b}Selection colour...@{ub} - colours of the table and of the frame around the selected card.
+@{b}Save settings@{ub} (Amiga-S) - writes game, options, card set, colours, switches and window into the tool types.
+@{b}Help...@{ub} - this guide.
+@{b}About...@{ub}, @{b}Quit@{ub} (Amiga-Q).
+
+@{b}Game@{ub}
+
+The games of the drawer Rules. Switching ends the game in progress.
+
+@{b}Options@{ub}
+
+The options of the current game, from its rule file, for example the cards drawn in Klondike or the suits in Spider. A change deals a new game.
+
+@{b}Cards@{ub}
+
+The card sets of the drawer Cards, then @{b}Card back@{ub} with the backs of the current set, and @{b}Load card set...@{ub} (Amiga-L) for a set from anywhere.
+@endnode
+
+@node en_games "The games"
+@toc en_main
+@{b}The games@{ub}
+
+   @{" Klondike            " link en_Klondike}
+   @{" Yukon               " link en_Yukon}
+   @{" FreeCell            " link en_FreeCell}
+   @{" Forty Thieves       " link en_FortyThieves}
+   @{" Streets and Alleys  " link en_StreetsAndAlleys}
+   @{" Spider              " link en_Spider}
+   @{" Pyramid             " link en_Pyramid}
+   @{" Gaps                " link en_Gaps}
+
+A few words used here: the @{b}tableau@{ub} are the piles you build on, the @{b}foundations@{ub} the piles where the cards end, built up from the ace in one suit. The @{b}stock@{ub} holds the cards not yet dealt, the @{b}waste@{ub} the cards turned up from it. To @{b}build down in alternating colours@{ub} means a red six on a black seven and so on.
+@endnode
+
+@node en_Klondike "Klondike"
+@toc en_main
+@{b}Klondike@{ub}
+
+The classic patience. Seven piles, the first with one card, the last with seven, only the top card face up. Build the tableau down in alternating colours; a face-up sequence moves as a whole, and an empty pile takes a king. Click the stock to turn up cards; bring all cards up to the foundations.
+
+@{b}Options@{ub}
+  Draw - one or three cards per click.
+  Redeals - how often the waste may be turned over: unlimited, twice or never.
+  Empty pile - a king only, or any card.
+  Scoring - standard (5 points for a card from the waste to the tableau, 10 for a card to the foundation, 5 for turning a card up, minus 15 for a card back from the foundation, minus 100 for turning the waste over, minus 20 when drawing three; never below zero), Vegas (pay 52 at the start, win 5 for every card on the foundations) or none.
+@endnode
+
+@node en_Yukon "Yukon"
+@toc en_main
+@{b}Yukon@{ub}
+
+Like Klondike without a stock: all cards are dealt to seven piles, the last five of each pile face up. Any face-up card may be moved together with all cards on it, even if they are not in sequence. Build down in alternating colours; an empty pile takes a king.
+
+@{b}Options@{ub}
+  Build - alternating colours (Yukon) or the same suit (Russian Solitaire).
+  Scoring - 10 points for a card to the foundation, 5 for turning a card up, minus 15 for a card back; or no points.
+@endnode
+
+@node en_FreeCell "FreeCell"
+@toc en_main
+@{b}FreeCell@{ub}
+
+All cards are dealt face up to eight piles. Build down in alternating colours; each of the four free cells holds one card. A sequence moves at once as long as the free cells and empty piles could take it card by card. Nearly every deal can be won.
+
+@{b}Options@{ub}
+  Build - alternating colours (FreeCell) or the same suit (Baker's Game, harder).
+@endnode
+
+@node en_FortyThieves "Forty Thieves"
+@toc en_main
+@{b}Forty Thieves@{ub}
+
+Two decks. Ten piles of four cards, all face up. Build down in the same suit, one card at a time; an empty pile takes any card. The stock is dealt one card at a time. Bring all 104 cards up to the eight foundations - a hard game.
+
+@{b}Options@{ub}
+  Redeals - the waste is never turned over, or once.
+  Scoring - 5 points for every card on the foundations, or no points.
+@endnode
+
+@node en_StreetsAndAlleys "Streets and Alleys"
+@toc en_main
+@{b}Streets and Alleys@{ub}
+
+All cards are dealt face up to eight piles. Build down regardless of suit, one card at a time; an empty pile takes any card. There is no stock: plan ahead.
+@endnode
+
+@node en_Spider "Spider"
+@toc en_main
+@{b}Spider@{ub}
+
+Two decks. Ten piles, the first four with six cards, the others with five, only the top card face up. Build down regardless of suit, but only a run of one suit moves as a whole; an empty pile takes any card or run. A run from king to ace in one suit goes to the foundations by itself. A click on the stock deals one card to every pile, but only when no pile is empty.
+
+@{b}Options@{ub}
+  Suits - one suit (easy), two or all four (hard).
+
+Points: 500 at the start, minus one for every move, deal and undo, 100 for every run completed.
+@endnode
+
+@node en_Pyramid "Pyramid"
+@toc en_main
+@{b}Pyramid@{ub}
+
+Remove pairs of free cards that add up to 13: ace 1, jack 11, queen 12; a king alone. A card is free when no card lies on it; the top card of the waste is free as well. Click a card and then its partner, or drag one onto the other; a double click removes a king. Clear the pyramid to win.
+
+@{b}Options@{ub}
+  Redeals - the waste may be turned over twice, as often as you like, or never.
+  Scoring - 5 points for every card removed, 100 for clearing the pyramid; or no points.
+@endnode
+
+@node en_Gaps "Gaps"
+@toc en_main
+@{b}Gaps@{ub} (also Montana)
+
+All cards are dealt in four rows of thirteen, then the aces are taken out, leaving four gaps. Move a card into a gap when it is one higher and of the same suit as the card left of the gap; a gap in the first column takes any two. A gap right of a king stays empty. Drag the card, or click it and then the gap.
+
+Build every row from two to king in one suit. When you are stuck, click the stock: the cards not yet in sequence are shuffled and dealt again, with one gap after each sequence.
+
+@{b}Options@{ub}
+  Clicking - select, then move; or a click moves at once (a click on a gap fetches the fitting card, a click on a card moves it into its gap).
+  Reshuffles - twice, as often as you like, or never.
+  Scoring - 1000 at the start, minus one for every move, minus 100 for every reshuffle and minus 10 for every undo, 500 more for a won game; or no points.
+@endnode
+
+@node en_stats "Points and statistics"
+@toc en_main
+@{b}Points@{ub}
+
+Each game counts points by its own rules (see the pages of @{" the games " link en_games}); the status bar shows them. Some games have an option to turn them off.
+
+@{b}Statistics@{ub}
+
+Project - Statistics... shows for the current game and its options: games played and won, wins in a row (current and best), the best time and the most points. A game counts once a move was made; a game left unfinished counts as lost. The button Reset clears the figures of this game.
+
+The statistics are kept in ENVARC:Solitude.stats (and ENV:), written after every game.
+@endnode
+
+@node en_tooltypes "Tool types"
+@toc en_main
+@{b}Tool types@{ub}
+
+@{b}GAME=<name>@{ub} - game at start (file in Rules without ".rules"), default Klondike.
+@{b}CARDS=<name>@{ub} - card set (file in Cards without extension, or a full path); if not set, chosen by the size of the screen (Large from 1200x900, Classic from 1440x1000).
+@{b}BACK=<n>@{ub} - card back, counted from 1, default 1.
+@{b}TABLECOLOR=RRGGBB@{ub} - colour of the table (also #RRGGBB, $RRGGBB or three digits RGB), default 006A2A. Grey if the screen has no similar colour.
+@{b}SELECTCOLOR=RRGGBB@{ub} - colour of the frame around the selected card, default 0090FF.
+@{b}AUTOPLAY=YES|NO@{ub} - auto-move to the foundations, default YES.
+@{b}ANIMATEMOVES=YES|NO@{ub} - animated moves, default YES.
+@{b}ANIMATION=YES|NO@{ub} - win animation, default YES.
+@{b}PUBSCREEN=<name>@{ub} - public screen, default the default one.
+@{b}LEFT=, TOP=@{ub} - window position.
+@{b}WIDTH=, HEIGHT=@{ub} - size of the table (inside of the window), within the limits of the game.
+@{b}OPTIONS.<game>=@{ub} - choices of the game options, counted from 1 in the order of the menu, for example OPTIONS.Klondike=2,1,1.
+
+Project - Save settings writes all of them.
+@endnode
+
+@node en_cards "Card sets"
+@toc en_main
+@{b}Card sets@{ub}
+
+Four sets come along: @{b}HiRes@{ub} for screens with square pixels, @{b}LoRes@{ub} for 640x256, @{b}Large@{ub} and @{b}Classic@{ub} for big RTG screens. Each has six card backs (Cards - Card back).
+
+A card set is a picture in any format the datatypes read, with 13 columns and 5 rows; the card size follows from the picture size. Rows 0 to 3 hold clubs, diamonds, hearts and spades from ace to king. Row 4 holds the back, the empty place, the empty foundation, the empty stock that can be turned over and the empty stock without redeal, then up to eight more backs in columns 5 to 12 (an empty cell ends them). The colour of the top left pixel is transparent.
+
+Put a new set into the drawer Cards to have it in the menu, or load it from anywhere with Cards - Load card set....
+@endnode
+
+@node en_rules "Own variants"
+@toc en_main
+@{b}Own variants@{ub}
+
+Every game is a text file in the drawer Rules; a new file there is a new game in the menu. A rule file has a section [Game] and one section per pile or row of piles, named after the pile type: [Stock], [Waste], [Foundation], [Tableau], [Cell], [Pyramid], [Grid]. Positions are in grid units (a card plus the gap), halves allowed. Comments start with ";". The files in Rules are good examples.
+
+@{b}[Game]@{ub}
+  Name, Name.<language> - name shown; Name.deutsch is used with the German catalog.
+  Engine - Tableau (building, foundations), Pairs (pairs with a fixed sum), Gaps (gaps in a grid).
+  Decks - 1 or 2.
+  Suits - suits in play: 4, 2 (spades, hearts) or 1 (spades); the decks are filled up with them.
+  Sum - Pairs: sum of a pair (default 13).
+  Remove, First - Gaps: rank removed after the deal (A), rank of the first column (2).
+  AutoFill - Gaps: a click on a gap or card moves at once (yes/no).
+  Win - Foundations, Pyramid, All, Gaps (default by engine).
+
+@{b}Piles@{ub}
+  Position - x,y.
+  Count, Step - several piles in a row, distance dx,dy (default 1,0).
+  Rows, Columns - pyramid: rows; grid: rows and columns.
+  Deal - rest, up, down or a list like "0+1 down, 1 up" (one face-down card more per pile).
+  Fan, Show - None, Down, Right; with Right the number of cards spread.
+  Stack - show the height of a pile that is not fanned down: a card edge per this many cards.
+  Build - None, Down, Up, UpDown, Any.
+  Suit - Any, Same, Alternate, Different.
+  MoveSuit - suit rule of a sequence moved as a whole, if it differs from Suit (Spider: Same).
+  Base - card for an empty pile: Any, None, A ... K.
+  Move - None, Top, Sequence, Any, Limited (a sequence as long as free cells and empty piles allow).
+  Max, AutoFlip - most cards; turn up a face-down top card (yes/no).
+  Draw, Redeals - stock: cards per click; how often the waste may go back (unlimited).
+  DealToEmpty - a stock without waste deals one card to every tableau pile; also while a pile is empty (yes/no, default yes).
+  Runs - foundation: takes only complete runs from king to ace in one suit, by itself (yes/no).
+
+@{b}[Score]@{ub}
+  From>To - points for a move between pile types, for example Waste>Tableau = 5; * for any type, later lines win; Pairs: per card.
+  Start, Flip, Redeal, Undo, Win - points at the deal, for turning a card up, turning the waste over (or reshuffling), an undo, the win.
+  Min - lowest score (none: no limit).
+  Enabled - no turns the points off (for an option).
+
+@{b}[Option]@{ub}
+  Name, Name.<language> - name of the option in the menu.
+  Choice, Choice.<language> - starts a choice; the first one is the default.
+  Set - Section.Key = Value, applied to every section of that type (or [Game], [Score]) when the choice is taken.
+@endnode
+
+@node en_credits "Credits and license"
+@toc en_main
+@{b}Credits and license@{ub}
+
+Solitude © 2026 André Gewert, released under the MIT License (see the file LICENSE).
+
+The card set Classic is made from the public domain playing cards by Byron Knoll.
+
+Built with bebbo's amiga-gcc and the NDK 3.2.
+@endnode
+
+@node de_main "Solitude"
+@toc de_main
+@{b}Solitude 1.0@{ub} - Patiencen für die Workbench von AmigaOS 3.2
+
+   @{" Einführung               " link de_intro}
+   @{" Voraussetzungen, Start   " link de_start}
+   @{" Spielen                  " link de_play}
+   @{" Menüs                    " link de_menus}
+   @{" Die Spiele               " link de_games}
+   @{" Punkte und Statistik     " link de_stats}
+   @{" Tooltypes                " link de_tooltypes}
+   @{" Kartensätze              " link de_cards}
+   @{" Eigene Varianten         " link de_rules}
+   @{" Dank und Lizenz          " link de_credits}
+
+   @{" English                  " link en_main}
+@endnode
+
+@node de_intro "Einführung"
+@toc de_main
+@{b}Einführung@{ub}
+
+Solitude bringt mehrere Patiencen auf die Workbench: Klondike, Yukon, FreeCell, Vierzig Räuber, Streets and Alleys, Spider, Pyramide und Gaps, die meisten mit Optionen wie der Zahl der gezogenen Karten oder der Punktwertung.
+
+Das Spiel läuft in einem Fenster auf jedem Public Screen, auch auf RTG. Das Fenster lässt sich in der Größe ändern: Mehr Platz bedeutet breitere Abstände und längere Fächer; die Karten selbst werden nicht skaliert. Kartensätze sind einzelne Bilder, eigene sind also möglich, und jedes Spiel ist eine kleine Textdatei in der Schublade Rules; neue Varianten brauchen kein neues Programm.
+
+Karten werden gezogen, mit Klick auf die Karte und dann auf das Ziel bewegt oder per Doppelklick auf die Ablage gelegt. Züge lassen sich zurücknehmen und wiederholen, ein Hinweis zeigt einen sinnvollen Zug, und Karten, die nirgends mehr gebraucht werden, wandern von selbst auf die Ablage.
+@endnode
+
+@node de_start "Voraussetzungen und Start"
+@toc de_main
+@{b}Voraussetzungen@{ub}
+
+  - AmigaOS 3.2
+  - Ein Bildschirm mit mindestens 8 Farben (ab 16 sieht es besser aus)
+
+@{b}Installation@{ub}
+
+Die Schublade Solitude an einen beliebigen Ort kopieren. Das Programm braucht die Schubladen Rules und Cards neben sich; Catalogs enthält die deutsche Übersetzung, und diese Anleitung muss für die Hilfe neben dem Programm liegen (MultiView zeigt sie).
+
+@{b}Start@{ub}
+
+Das Icon doppelt anklicken. Die Tooltypes des Icons wählen Spiel, Kartensatz, Farben und mehr, siehe @{" Tooltypes " link de_tooltypes}; Projekt - Einstellungen speichern schreibt die aktuelle Wahl hinein.
+
+Aus der Shell:
+
+   Solitude [GAME] [CARDS=<Name>] [PUBSCREEN=<Name>]
+
+zum Beispiel "Solitude Spider CARDS=Large".
+@endnode
+
+@node de_play "Spielen"
+@toc de_main
+@{b}Spielen@{ub}
+
+@{b}Karte ziehen@{ub} - auf einen anderen Stapel legen. Wo das Spiel es erlaubt, wandern die Karten darauf mit. Der Stapel, auf dem die Karten landen würden, bekommt einen Rahmen.
+
+@{b}Klick, Klick@{ub} - eine Karte anklicken, um sie zu wählen, dann den Zielstapel anklicken (Pyramide: die Partnerkarte, Gaps: die Lücke).
+
+@{b}Doppelklick@{ub} - eine Karte auf die Ablage legen (Pyramide: einen König entfernen).
+
+@{b}Klick auf den Talon@{ub} - Karten aufdecken oder den Abwurf zurücklegen (Spider: jedem Stapel eine Karte geben, Gaps: neu mischen).
+
+@{b}Amiga-Z@{ub} - Rückgängig, @{b}Amiga-Y@{ub} - Zurückgenommenes wiederholen (bis zum nächsten Zug).
+
+@{b}Amiga-H@{ub} - Hinweis: markiert einen sinnvollen Zug (ein Klick auf den markierten Stapel führt ihn aus) oder den Talon. Ist kein sinnvoller Zug mehr übrig, sagt Solitude das und bietet ein neues Spiel oder Rückgängig an.
+
+@{b}Help@{ub} - diese Anleitung (auch Projekt - Hilfe...).
+
+Die Statuszeile zeigt das Spiel und seine Nummer, die Züge, das verbleibende Neugeben, die Punkte und die Spielzeit. Die Uhr läuft ab dem ersten Zug und hält an, solange das Fenster inaktiv ist.
+@endnode
+
+@node de_menus "Menüs"
+@toc de_main
+@{b}Projekt@{ub}
+
+@{b}Neues Spiel@{ub} (Amiga-N) - neu geben. Ein angefangenes Spiel zählt in der Statistik als verloren.
+@{b}Spiel neu beginnen@{ub} (Amiga-R) - dasselbe Spiel von vorn.
+@{b}Spielnummer...@{ub} (Amiga-G) - jedes Spiel hat eine Nummer von 1 bis 999999. Eine Nummer eingeben, um ein Spiel noch einmal zu spielen oder eines, das jemand anders gespielt hat.
+@{b}Rückgängig@{ub} (Amiga-Z), @{b}Wiederholen@{ub} (Amiga-Y) - bis zu 500 Züge.
+@{b}Hinweis@{ub} (Amiga-H) - zeigt einen sinnvollen Zug.
+@{b}Automatisch ablegen@{ub} - Karten, die nirgends mehr gebraucht werden, wandern von selbst auf die Ablage.
+@{b}Züge animieren@{ub} - nicht gezogene Karten fliegen an ihren Platz.
+@{b}Gewinnanimation@{ub} - ein gewonnenes Spiel endet mit einer von vier Animationen; ein Klick bricht ab.
+@{b}Statistik...@{ub} - gespielte und gewonnene Spiele des aktuellen Spiels und seiner Optionen, siehe @{" Punkte und Statistik " link de_stats}.
+@{b}Tischfarbe...@{ub} (Amiga-T), @{b}Rahmenfarbe...@{ub} - Farben des Tisches und des Rahmens um die gewählte Karte.
+@{b}Einstellungen speichern@{ub} (Amiga-S) - schreibt Spiel, Optionen, Kartensatz, Farben, Schalter und Fenster in die Tooltypes.
+@{b}Hilfe...@{ub} - diese Anleitung.
+@{b}Über...@{ub}, @{b}Beenden@{ub} (Amiga-Q).
+
+@{b}Spiel@{ub}
+
+Die Spiele der Schublade Rules. Ein Wechsel beendet das laufende Spiel.
+
+@{b}Optionen@{ub}
+
+Die Optionen des aktuellen Spiels aus seiner Regeldatei, zum Beispiel die gezogenen Karten bei Klondike oder die Farben bei Spider. Eine Änderung gibt neu.
+
+@{b}Karten@{ub}
+
+Die Kartensätze der Schublade Cards, dann @{b}Rückseite@{ub} mit den Rückseiten des aktuellen Satzes und @{b}Kartensatz laden...@{ub} (Amiga-L) für einen Satz von irgendwoher.
+@endnode
+
+@node de_games "Die Spiele"
+@toc de_main
+@{b}Die Spiele@{ub}
+
+   @{" Klondike            " link de_Klondike}
+   @{" Yukon               " link de_Yukon}
+   @{" FreeCell            " link de_FreeCell}
+   @{" Vierzig Räuber      " link de_FortyThieves}
+   @{" Streets and Alleys  " link de_StreetsAndAlleys}
+   @{" Spider              " link de_Spider}
+   @{" Pyramide            " link de_Pyramid}
+   @{" Gaps                " link de_Gaps}
+
+Einige Begriffe: Das @{b}Tableau@{ub} sind die Stapel, auf denen gebaut wird, die @{b}Ablage@{ub} die Stapel, auf denen die Karten am Ende liegen, aufgebaut vom Ass an in einer Farbe. Der @{b}Talon@{ub} enthält die noch nicht gegebenen Karten, der @{b}Abwurf@{ub} die von dort aufgedeckten. @{b}Abwärts in wechselnden Farben bauen@{ub} heißt: eine rote Sechs auf eine schwarze Sieben und so weiter.
+@endnode
+
+@node de_Klondike "Klondike"
+@toc de_main
+@{b}Klondike@{ub}
+
+Die klassische Patience. Sieben Stapel, der erste mit einer Karte, der letzte mit sieben, nur die oberste aufgedeckt. Das Tableau wird abwärts in wechselnden Farben gebaut; eine aufgedeckte Folge bewegt sich als Ganzes, ein leerer Stapel nimmt einen König. Ein Klick auf den Talon deckt Karten auf; alle Karten müssen auf die Ablage.
+
+@{b}Optionen@{ub}
+  Ziehen - eine oder drei Karten je Klick.
+  Neu geben - wie oft der Abwurf zurückgelegt werden darf: beliebig oft, zweimal oder nie.
+  Leerer Stapel - nur ein König oder jede Karte.
+  Punkte - Standard (5 Punkte für eine Karte vom Abwurf aufs Tableau, 10 für eine Karte auf die Ablage, 5 fürs Aufdecken, minus 15 für eine Karte zurück von der Ablage, minus 100 fürs Zurücklegen des Abwurfs, minus 20 beim Ziehen von drei; nie unter null), Vegas (52 Einsatz zu Beginn, 5 für jede Karte auf der Ablage) oder keine.
+@endnode
+
+@node de_Yukon "Yukon"
+@toc de_main
+@{b}Yukon@{ub}
+
+Wie Klondike ohne Talon: Alle Karten werden auf sieben Stapel gegeben, die letzten fünf jedes Stapels aufgedeckt. Jede aufgedeckte Karte darf mit allen Karten darauf bewegt werden, auch wenn sie keine Folge bilden. Abwärts in wechselnden Farben bauen; ein leerer Stapel nimmt einen König.
+
+@{b}Optionen@{ub}
+  Bauen - wechselnde Farben (Yukon) oder gleiche Farbe (Russian Solitaire).
+  Punkte - 10 für eine Karte auf die Ablage, 5 fürs Aufdecken, minus 15 für eine Karte zurück; oder keine Punkte.
+@endnode
+
+@node de_FreeCell "FreeCell"
+@toc de_main
+@{b}FreeCell@{ub}
+
+Alle Karten werden aufgedeckt auf acht Stapel gegeben. Abwärts in wechselnden Farben bauen; jede der vier freien Zellen nimmt eine Karte. Eine Folge bewegt sich auf einmal, solange die freien Zellen und leeren Stapel sie Karte für Karte aufnehmen könnten. Fast jedes Spiel ist lösbar.
+
+@{b}Optionen@{ub}
+  Bauen - wechselnde Farben (FreeCell) oder gleiche Farbe (Baker's Game, schwerer).
+@endnode
+
+@node de_FortyThieves "Vierzig Räuber"
+@toc de_main
+@{b}Vierzig Räuber@{ub}
+
+Zwei Kartenspiele. Zehn Stapel mit je vier Karten, alle aufgedeckt. Abwärts in gleicher Farbe bauen, immer nur eine Karte; ein leerer Stapel nimmt jede Karte. Der Talon gibt eine Karte je Klick. Alle 104 Karten müssen auf die acht Ablagen - ein schweres Spiel.
+
+@{b}Optionen@{ub}
+  Neu geben - der Abwurf wird nie zurückgelegt oder einmal.
+  Punkte - 5 für jede Karte auf der Ablage, oder keine Punkte.
+@endnode
+
+@node de_StreetsAndAlleys "Streets and Alleys"
+@toc de_main
+@{b}Streets and Alleys@{ub}
+
+Alle Karten werden aufgedeckt auf acht Stapel gegeben. Abwärts ohne Rücksicht auf die Farbe bauen, immer nur eine Karte; ein leerer Stapel nimmt jede Karte. Es gibt keinen Talon: vorausplanen.
+@endnode
+
+@node de_Spider "Spider"
+@toc de_main
+@{b}Spider@{ub}
+
+Zwei Kartenspiele. Zehn Stapel, die ersten vier mit sechs Karten, die übrigen mit fünf, nur die oberste aufgedeckt. Abwärts ohne Rücksicht auf die Farbe bauen, aber nur eine Folge in einer Farbe bewegt sich als Ganzes; ein leerer Stapel nimmt jede Karte oder Folge. Eine Folge vom König bis zum Ass in einer Farbe wandert von selbst auf die Ablage. Ein Klick auf den Talon gibt jedem Stapel eine Karte, aber nur, wenn kein Stapel leer ist.
+
+@{b}Optionen@{ub}
+  Farben - eine Farbe (leicht), zwei oder alle vier (schwer).
+
+Punkte: 500 zu Beginn, minus eins für jeden Zug, jedes Geben und jedes Rückgängig, 100 für jede fertige Folge.
+@endnode
+
+@node de_Pyramid "Pyramide"
+@toc de_main
+@{b}Pyramide@{ub}
+
+Paare freier Karten entfernen, die zusammen 13 ergeben: Ass 1, Bube 11, Dame 12; einen König allein. Eine Karte ist frei, wenn keine Karte auf ihr liegt; die oberste Karte des Abwurfs ist ebenfalls frei. Eine Karte und dann ihren Partner anklicken oder eine auf die andere ziehen; ein Doppelklick entfernt einen König. Wer die Pyramide abräumt, gewinnt.
+
+@{b}Optionen@{ub}
+  Neu geben - der Abwurf darf zweimal zurückgelegt werden, beliebig oft oder nie.
+  Punkte - 5 für jede entfernte Karte, 100 fürs Abräumen der Pyramide; oder keine Punkte.
+@endnode
+
+@node de_Gaps "Gaps"
+@toc de_main
+@{b}Gaps@{ub} (auch Montana)
+
+Alle Karten werden in vier Reihen zu dreizehn gegeben, dann werden die Asse entfernt; es bleiben vier Lücken. Eine Karte darf in eine Lücke, wenn sie eins höher ist und dieselbe Farbe hat wie die Karte links der Lücke; eine Lücke in der ersten Spalte nimmt jede Zwei. Eine Lücke rechts eines Königs bleibt leer. Die Karte ziehen oder anklicken und dann die Lücke.
+
+Jede Reihe muss von der Zwei bis zum König in einer Farbe liegen. Geht nichts mehr, den Talon anklicken: Die Karten, die noch nicht in Folge liegen, werden gemischt und neu gegeben, mit einer Lücke hinter jeder Folge.
+
+@{b}Optionen@{ub}
+  Klicken - erst wählen, dann ziehen; oder ein Klick zieht sofort (ein Klick auf eine Lücke holt die passende Karte, ein Klick auf eine Karte legt sie in ihre Lücke).
+  Neu mischen - zweimal, beliebig oft oder nie.
+  Punkte - 1000 zu Beginn, minus eins für jeden Zug, minus 100 für jedes Mischen und minus 10 für jedes Rückgängig, 500 mehr für ein gewonnenes Spiel; oder keine Punkte.
+@endnode
+
+@node de_stats "Punkte und Statistik"
+@toc de_main
+@{b}Punkte@{ub}
+
+Jedes Spiel zählt Punkte nach eigenen Regeln (siehe die Seiten der @{" Spiele " link de_games}); die Statuszeile zeigt sie. Manche Spiele haben eine Option, sie abzuschalten.
+
+@{b}Statistik@{ub}
+
+Projekt - Statistik... zeigt für das aktuelle Spiel und seine Optionen: gespielte und gewonnene Spiele, Siege in Folge (aktuell und beste Serie), die beste Zeit und die meisten Punkte. Ein Spiel zählt, sobald ein Zug gemacht wurde; ein nicht beendetes Spiel zählt als verloren. Der Knopf Zurücksetzen löscht die Zahlen dieses Spiels.
+
+Die Statistik steht in ENVARC:Solitude.stats (und ENV:) und wird nach jedem Spiel geschrieben.
+@endnode
+
+@node de_tooltypes "Tooltypes"
+@toc de_main
+@{b}Tooltypes@{ub}
+
+@{b}GAME=<Name>@{ub} - Spiel beim Start (Datei in Rules ohne ".rules"), Vorgabe Klondike.
+@{b}CARDS=<Name>@{ub} - Kartensatz (Datei in Cards ohne Endung, oder ein vollständiger Pfad); ohne Angabe nach der Bildschirmgröße (Large ab 1200x900, Classic ab 1440x1000).
+@{b}BACK=<n>@{ub} - Kartenrückseite, gezählt ab 1, Vorgabe 1.
+@{b}TABLECOLOR=RRGGBB@{ub} - Farbe des Tisches (auch #RRGGBB, $RRGGBB oder drei Stellen RGB), Vorgabe 006A2A. Grau, wenn der Bildschirm keine ähnliche Farbe hat.
+@{b}SELECTCOLOR=RRGGBB@{ub} - Farbe des Rahmens um die gewählte Karte, Vorgabe 0090FF.
+@{b}AUTOPLAY=YES|NO@{ub} - automatisch ablegen, Vorgabe YES.
+@{b}ANIMATEMOVES=YES|NO@{ub} - Züge animieren, Vorgabe YES.
+@{b}ANIMATION=YES|NO@{ub} - Gewinnanimation, Vorgabe YES.
+@{b}PUBSCREEN=<Name>@{ub} - Public Screen, Vorgabe der Standard-Bildschirm.
+@{b}LEFT=, TOP=@{ub} - Fensterposition.
+@{b}WIDTH=, HEIGHT=@{ub} - Größe des Tisches (Innenseite des Fensters), in den Grenzen des Spiels.
+@{b}OPTIONS.<Spiel>=@{ub} - Wahl der Spieloptionen, gezählt ab 1 in der Reihenfolge des Menüs, zum Beispiel OPTIONS.Klondike=2,1,1.
+
+Projekt - Einstellungen speichern schreibt sie alle.
+@endnode
+
+@node de_cards "Kartensätze"
+@toc de_main
+@{b}Kartensätze@{ub}
+
+Vier Sätze liegen bei: @{b}HiRes@{ub} für Bildschirme mit quadratischen Pixeln, @{b}LoRes@{ub} für 640x256, @{b}Large@{ub} und @{b}Classic@{ub} für große RTG-Bildschirme. Jeder hat sechs Rückseiten (Karten - Rückseite).
+
+Ein Kartensatz ist ein Bild in einem Format, das die Datatypes lesen, mit 13 Spalten und 5 Zeilen; die Kartengröße ergibt sich aus der Bildgröße. Die Zeilen 0 bis 3 enthalten Kreuz, Karo, Herz und Pik vom Ass bis zum König. Zeile 4 enthält die Rückseite, den leeren Platz, die leere Ablage, den leeren Talon, der zurückgelegt werden kann, und den leeren Talon ohne Neugeben, danach bis zu acht weitere Rückseiten in den Spalten 5 bis 12 (ein leeres Feld beendet sie). Die Farbe des Pixels oben links ist transparent.
+
+Ein neuer Satz in der Schublade Cards erscheint im Menü; von irgendwoher lädt ihn Karten - Kartensatz laden....
+@endnode
+
+@node de_rules "Eigene Varianten"
+@toc de_main
+@{b}Eigene Varianten@{ub}
+
+Jedes Spiel ist eine Textdatei in der Schublade Rules; eine neue Datei dort ist ein neues Spiel im Menü. Eine Regeldatei hat einen Abschnitt [Game] und je einen Abschnitt für einen Stapel oder eine Reihe von Stapeln, benannt nach dem Stapeltyp: [Stock] (Talon), [Waste] (Abwurf), [Foundation] (Ablage), [Tableau], [Cell] (Zelle), [Pyramid], [Grid] (Raster). Positionen in Rastereinheiten (Karte plus Abstand), halbe Werte erlaubt. Kommentare beginnen mit ";". Die Dateien in Rules sind gute Beispiele.
+
+@{b}[Game]@{ub}
+  Name, Name.<Sprache> - angezeigter Name; Name.deutsch gilt beim deutschen Katalog.
+  Engine - Tableau (Bauen, Ablage), Pairs (Paare mit fester Summe), Gaps (Lücken im Raster).
+  Decks - 1 oder 2.
+  Suits - Farben im Spiel: 4, 2 (Pik, Herz) oder 1 (Pik); die Decks werden damit aufgefüllt.
+  Sum - Pairs: Summe eines Paars (Vorgabe 13).
+  Remove, First - Gaps: nach dem Geben entfernter Rang (A), Rang der ersten Spalte (2).
+  AutoFill - Gaps: ein Klick auf Lücke oder Karte zieht sofort (yes/no).
+  Win - Foundations, Pyramid, All, Gaps (Vorgabe nach Engine).
+
+@{b}Stapel@{ub}
+  Position - x,y.
+  Count, Step - mehrere Stapel nebeneinander, Abstand dx,dy (Vorgabe 1,0).
+  Rows, Columns - Pyramide: Reihen; Raster: Reihen und Spalten.
+  Deal - rest, up, down oder eine Liste wie "0+1 down, 1 up" (je Stapel eine verdeckte Karte mehr).
+  Fan, Show - None, Down, Right; bei Right die Zahl der gefächerten Karten.
+  Stack - Höhe eines nicht nach unten gefächerten Stapels andeuten: eine Kartenkante je so viele Karten.
+  Build - None, Down, Up, UpDown, Any.
+  Suit - Any, Same, Alternate, Different.
+  MoveSuit - Farbregel einer als Ganzes bewegten Folge, wenn sie von Suit abweicht (Spider: Same).
+  Base - Karte für einen leeren Stapel: Any, None, A ... K.
+  Move - None, Top, Sequence, Any, Limited (Folge, so lang es freie Zellen und leere Stapel erlauben).
+  Max, AutoFlip - höchste Kartenzahl; oberste verdeckte Karte aufdecken (yes/no).
+  Draw, Redeals - Talon: Karten je Klick; wie oft der Abwurf zurück darf (unlimited).
+  DealToEmpty - ein Talon ohne Abwurf gibt jedem Tableau-Stapel eine Karte; auch, wenn ein Stapel leer ist (yes/no, Vorgabe yes).
+  Runs - Ablage: nimmt nur vollständige Folgen vom König bis zum Ass in einer Farbe, von selbst (yes/no).
+
+@{b}[Score]@{ub}
+  Von>Nach - Punkte für einen Zug zwischen Stapeltypen, zum Beispiel Waste>Tableau = 5; * für jeden Typ, spätere Zeilen gewinnen; Pairs: je Karte.
+  Start, Flip, Redeal, Undo, Win - Punkte beim Geben, fürs Aufdecken einer Karte, das Zurücklegen des Abwurfs (oder Neumischen), ein Rückgängig, den Gewinn.
+  Min - niedrigster Punktestand (none: keine Grenze).
+  Enabled - no schaltet die Punkte ab (für eine Option).
+
+@{b}[Option]@{ub}
+  Name, Name.<Sprache> - Name der Option im Menü.
+  Choice, Choice.<Sprache> - beginnt eine Auswahl; die erste ist die Vorgabe.
+  Set - Abschnitt.Schlüssel = Wert, gilt für jeden Abschnitt dieses Typs (oder [Game], [Score]), wenn die Auswahl gilt.
+@endnode
+
+@node de_credits "Dank und Lizenz"
+@toc de_main
+@{b}Dank und Lizenz@{ub}
+
+Solitude © 2026 André Gewert, veröffentlicht unter der MIT-Lizenz (siehe die Datei LICENSE).
+
+Der Kartensatz Classic beruht auf den gemeinfreien Spielkarten von Byron Knoll.
+
+Gebaut mit bebbos amiga-gcc und dem NDK 3.2.
+@endnode

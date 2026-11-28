@@ -251,3 +251,11 @@ Züge animieren
 MSG_MENU_BACK
 Rückseite
 ; Card back
+;
+MSG_MENU_HELP
+Hilfe...
+; Help...
+;
+MSG_ERR_HELP
+Die Hilfe lässt sich nicht zeigen: Sie braucht\nSolitude.guide neben dem Programm und MultiView.
+; Cannot show the help: it needs Solitude.guide\nnext to the program and MultiView.

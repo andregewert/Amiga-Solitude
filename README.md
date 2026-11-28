@@ -19,6 +19,7 @@ Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
 - Points from the rule file: Klondike standard or Vegas scoring, Pyramid, Gaps
 - Every deal has a number from 1 to 999999; *Project → Game number…* deals a game again or one somebody else played
 - Status bar with game and number, moves, redeals left, points and time played (pauses while the window is inactive)
+- Help as an AmigaGuide in English and German (`Solitude.guide`): *Project → Help…* or the Help key show it in MultiView
 - Runs on any public screen, RTG included; English and German
 
 ## Requirements
@@ -37,6 +38,7 @@ Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
 | Gaps | drag the card, or click it and then the gap |
 | Amiga+Z | undo |
 | Amiga+Y | redo a move taken back (until the next move) |
+| Help | the guide (`Solitude.guide`) in MultiView |
 | Amiga+H | hint: marks a useful move (a click on the marked pile makes it) or the stock |
 
 ## Tool types

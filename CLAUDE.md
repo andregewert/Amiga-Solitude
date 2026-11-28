@@ -25,6 +25,8 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `src/colorwin.c/.h` | Fenster „Tischfarbe“ (GadTools: drei Regler, Vorschau), blockiert das Spielfenster und bedient dessen Refresh (`view_service()`) |
 | `src/numberwin.c/.h` | Fenster „Spielnummer“ (GadTools: Zahlenfeld, OK/Abbrechen), gebaut wie `colorwin`; die Nummer ist der Seed von `game_deal()` |
 | `src/main.c` | Start, Tooltypes/Argumente, Menüs, Verzeichnis-Scan von `Rules/` und `Cards/`, Kartensatz per ASL, Tischfarbe übernehmen, Event-Schleife |
+| `src/help.c/.h` | Hilfe: startet `MultiView` abgekoppelt (`SystemTags()`, `SYS_Asynch`, Befehlspfad der Workbench per `NP_Path` wie in TinyDev) mit `Solitude.guide` neben dem Programm (Hauptseite, MultiView 3.2 kennt kein NODE); Menü *Hilfe…* und Help-Taste |
+| `guide/Solitude.guide` | zweisprachige AmigaGuide-Anleitung (ISO-8859-1, von Hand geschrieben), `make` kopiert sie nach `bin/`; je Spiel ein Knoten `en_<Regeldatei>`/`de_<Regeldatei>`. Neue Spiele, Optionen, Menüpunkte, Tooltypes und Regel-Schlüssel auch hier eintragen; `$VER` folgt dem Release |
 | `src/settings.c/.h` | Tooltypes des Programm-Icons lesen und schreiben |
 | `src/stats.c/.h` | Statistik je Spiel und Optionen (Schlüssel `Klondike:2,1,1,1`), Textdatei in `ENV:`/`ENVARC:Solitude.stats`, nach jedem gezählten Spiel geschrieben |
 | `src/locale.c` | Kataloge, `S()`, `str_format()` (ohne stdio) |

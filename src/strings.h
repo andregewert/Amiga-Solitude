@@ -64,7 +64,9 @@
 #define MSG_MENU_REDO                59
 #define MSG_MENU_ANIMMOVES           60
 #define MSG_MENU_BACK                61
-#define MSG_COUNT                    62
+#define MSG_MENU_HELP                62
+#define MSG_ERR_HELP                 63
+#define MSG_COUNT                    64
 
 /* the built-in (English) strings, defined where SOLITUDE_STRINGS is set */
 #ifdef SOLITUDE_STRINGS
@@ -131,6 +133,8 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "Redo",
     "Animated moves",
     "Card back",
+    "Help...",
+    "Cannot show the help: it needs Solitude.guide\nnext to the program and MultiView.",
 };
 #endif
 

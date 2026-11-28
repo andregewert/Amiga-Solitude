@@ -20,7 +20,7 @@ CFLAGS  := $(CPU) -Os -noixemul -fno-common -Wall -Wextra -Wno-unused-parameter 
 
 # portable modules (also in the host test) and the Amiga ones
 CORE    := rules game layout
-AMIGA   := main view cardset colorwin numberwin settings locale stats
+AMIGA   := main view cardset colorwin numberwin settings locale stats help
 OBJS    := $(addprefix $(B)/,$(addsuffix .o,$(CORE) $(AMIGA)))
 HEADERS := $(wildcard src/*.h)
 
@@ -32,7 +32,7 @@ CATALOGS  := $(foreach l,$(LANGUAGES),$(O)/Catalogs/$(l)/Solitude.catalog)
 RULES   := $(patsubst rules/%,$(O)/Rules/%,$(wildcard rules/*.rules))
 CARDS   := $(patsubst cards/%,$(O)/Cards/%,$(wildcard cards/*.iff))
 
-all: charcheck $(O)/Solitude $(O)/Solitude.info $(CATALOGS) $(RULES) $(CARDS)
+all: charcheck $(O)/Solitude $(O)/Solitude.info $(O)/Solitude.guide $(CATALOGS) $(RULES) $(CARDS)
 
 # the built-in strings; src/strings.h is in git, so building needs no
 # Python as long as catalogs/Solitude.cd is not changed
@@ -56,6 +56,10 @@ $(O)/Solitude.info: tools/mkicon.py
 	@mkdir -p $(O)
 	python3 tools/mkicon.py $(O)/Solitude
 
+$(O)/Solitude.guide: guide/Solitude.guide
+	@mkdir -p $(O)
+	cp $< $@
+
 $(O)/Rules/%: rules/%
 	@mkdir -p $(dir $@)
 	cp $< $@
@@ -74,7 +78,7 @@ classic:
 
 # Amiga sources and texts must be ISO-8859-1 (amiga-devkit/make/charcheck.mk).
 # Not checked: README*.md, CLAUDE.md, TECHNICAL.md, tools/*.py (UTF-8).
-LATIN1  := $(wildcard src/*.c src/*.h catalogs/* rules/* test/*.c package/* LICENSE Makefile)
+LATIN1  := $(wildcard src/*.c src/*.h catalogs/* rules/* guide/* test/*.c package/* LICENSE Makefile)
 include $(DEVKIT)/make/charcheck.mk
 
 # host test of the portable modules (rules, engines, layout)
