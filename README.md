@@ -11,6 +11,8 @@ Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
 - Resizable window: more room means wider gaps and longer fans, the cards are not scaled
 - Drag and drop with the target marked, click-click, double click to the foundation, undo of up to 500 moves
 - Hint for a useful move; a message when none is left
+- Cards that are no longer needed elsewhere go to the foundations by themselves (*Project → Auto-move to foundations*)
+- Statistics per game and options: games played and won, wins in a row, best time and points (*Project → Statistics…*, kept in `ENVARC:Solitude.stats`)
 - Stock and waste show roughly how many cards they hold
 - Points from the rule file: Klondike standard or Vegas scoring, Pyramid, Gaps
 - Status bar with game, moves, redeals left, points and time played (pauses while the window is inactive)
@@ -41,13 +43,14 @@ Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
 | `CARDS=<name>` | card set (file in `Cards/` without extension, or a full path); chosen by the screen if not set (`Large` from 1200×900, `Classic` from 1440×1000) |
 | `TABLECOLOR=RRGGBB` | colour of the table (also `#RRGGBB`, `$RRGGBB` or three digits `RGB`), default `006A2A` |
 | `SELECTCOLOR=RRGGBB` | colour of the frame around the selected card (written like `TABLECOLOR`), default `0090FF` |
+| `AUTOPLAY=YES\|NO` | move safe cards to the foundations by themselves, default `YES` |
 | `PUBSCREEN=<name>` | public screen, default the default one |
 | `LEFT=`, `TOP=` | window position |
 | `WIDTH=`, `HEIGHT=` | size of the table (inside of the window), within the limits of the game |
 | `OPTIONS.<game>=` | choices of the game options, e.g. `OPTIONS.Klondike=2,1,1` (counted from 1, in the order of the menu) |
 
 *Project → Table colour…* and *Project → Selection colour…* pick the colours of the table and the selection frame with sliders, *Cards → Load card set…* a card
-set also outside `Cards/`. *Project → Save settings* writes game, card set, table and selection colour, game options, window position and size into the icon.
+set also outside `Cards/`. *Project → Save settings* writes game, card set, table and selection colour, auto-move, game options, window position and size into the icon.
 From the Shell: `Solitude [GAME] [CARDS=<name>] [PUBSCREEN=<name>]`.
 
 ## Rule files

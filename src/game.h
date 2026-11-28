@@ -8,7 +8,8 @@
  * asks it what may be dragged where and calls game_move().
  *
  * A won game is over: game_can_drag(), game_can_drop(), game_move(),
- * game_click(), game_dblclick() and game_undo() refuse everything, and
+ * game_click(), game_dblclick(), game_autoplay() and game_undo() refuse
+ * everything, and
  * game_hint() and game_cell_move() find nothing, until the next deal.
  *
  * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
@@ -164,6 +165,21 @@ int game_click(struct Game *g, int pile, int index);
  * @return Non-zero if something changed.
  */
 int game_dblclick(struct Game *g, int pile, int index);
+
+/**
+ * @brief Move one card to a foundation automatically, if that is safe.
+ *
+ * Tableau only. Takes the top card of a tableau pile, the waste or a
+ * free cell when no card that could still be built on it is left off
+ * the foundations (so it will never be missed). Saves no undo step: the
+ * move belongs to the step before it, so one undo takes back the
+ * player's move together with the cards that followed it. Call it after
+ * a move of the player until it returns 0, not after an undo.
+ *
+ * @param g The game.
+ * @return Non-zero if a card was moved.
+ */
+int game_autoplay(struct Game *g);
 
 /**
  * @brief Find a pile the top cards from index up may go to.

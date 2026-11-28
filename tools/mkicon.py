@@ -23,6 +23,7 @@ TOOLTYPES = (
     "(CARDS=HiRes)",
     "(TABLECOLOR=006A2A)",
     "(SELECTCOLOR=0090FF)",
+    "(AUTOPLAY=YES)",
     "(PUBSCREEN=Workbench)",
     "(WIDTH=480)",
     "(HEIGHT=360)",

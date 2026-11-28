@@ -412,6 +412,70 @@ int game_move(struct Game *g, int src, int index, int dst)
     return 1;
 }
 
+/**
+ * @brief Are all copies of a card (one per deck) on the foundations?
+ * @param g The game.
+ * @param id The card, CARD_ID().
+ * @return Non-zero if so.
+ */
+static int all_on_foundations(const struct Game *g, int id)
+{
+    int i, k, n = 0;
+    for (i = 0; i < g->r->npiles; i++)
+        if (g->r->piles[i].type == PT_FOUNDATION)
+            for (k = 0; k < g->p[i].n; k++)
+                if (CARD_ID(g->p[i].c[k]) == id) n++;
+    return n >= g->r->decks;
+}
+
+/**
+ * @brief May a card go to a foundation without being missed later?
+ *
+ * It is safe when no card that could still be built on it on another
+ * pile is left: every card the build rules of a tableau or other
+ * building pile would accept on it lies on the foundations already.
+ * This holds for any build rule (alternate colours, same suit, any).
+ *
+ * @param g The game.
+ * @param card The card.
+ * @return Non-zero if safe.
+ */
+static int safe_up(const struct Game *g, unsigned char card)
+{
+    int i, id;
+    for (i = 0; i < g->r->npiles; i++) {
+        const struct PileRule *pr = &g->r->piles[i];
+        if (pr->type == PT_FOUNDATION || pr->type == PT_STOCK || pr->type == PT_WASTE ||
+            pr->build == BUILD_NONE || pr->max == 1)
+            continue;
+        for (id = 1; id <= 52; id++)
+            if (fits(pr, card | CARD_UP, (unsigned char)(id | CARD_UP)) && !all_on_foundations(g, id))
+                return 0;
+    }
+    return 1;
+}
+
+int game_autoplay(struct Game *g)
+{
+    int i, j, n;
+    if (g->r->engine != ENG_TABLEAU || game_won(g)) return 0;
+    for (i = 0; i < g->r->npiles; i++) {
+        int t = g->r->piles[i].type;
+        if ((t != PT_TABLEAU && t != PT_WASTE && t != PT_CELL) || !(n = g->p[i].n) ||
+            !game_can_drag(g, i, n - 1) || !safe_up(g, g->p[i].c[n - 1]))
+            continue;
+        for (j = 0; j < g->r->npiles; j++)
+            if (g->r->piles[j].type == PT_FOUNDATION && game_can_drop(g, i, n - 1, j)) {
+                transfer(g, i, n - 1, j, 0);
+                autoflip(g);
+                g->moves++;
+                if (game_won(g)) add_score(g, g->r->score.win);
+                return 1;
+            }
+    }
+    return 0;
+}
+
 int game_find_target(const struct Game *g, int src, int index, int foundations_only)
 {
     int pass, i;

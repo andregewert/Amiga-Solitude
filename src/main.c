@@ -40,6 +40,7 @@
 #include "cardset.h"
 #include "view.h"
 #include "colorwin.h"
+#include "stats.h"
 
 /** Stack of the program (the Workbench may give only 4 KB). */
 unsigned long __stack = 32768;
@@ -68,7 +69,7 @@ struct Entry {
 /** Menu commands (user data of the menu items). */
 enum {
     CMD_NEW = 1, CMD_RESTART, CMD_UNDO, CMD_SAVE, CMD_ABOUT, CMD_QUIT,
-    CMD_TABLECOLOUR, CMD_LOADCARDS, CMD_HINT, CMD_SELCOLOUR,
+    CMD_TABLECOLOUR, CMD_LOADCARDS, CMD_HINT, CMD_SELCOLOUR, CMD_AUTOPLAY, CMD_STATS,
     CMD_GAME = 0x100,       /**< + index of the game */
     CMD_CARDS = 0x200,      /**< + index of the card set */
     CMD_OPTION = 0x300      /**< + 16 * option + choice */
@@ -113,6 +114,7 @@ static ULONG clock_micros;                  /**< and microseconds */
 static ULONG clock_last_s;                  /**< time of the last tick, seconds */
 static ULONG clock_last_us;                 /**< and microseconds */
 static BOOL clock_running;                  /**< the clock runs */
+static BOOL game_counted;                   /**< the current game is in the statistics */
 static BOOL nomoves;                        /**< no useful move left (game_hint()), set by game_changed() */
 /** @} */
 
@@ -339,12 +341,13 @@ static void clock_start(void)
 }
 
 /**
- * @brief Write the time played as m:ss, or h:mm:ss from an hour on.
+ * @brief Write a time as m:ss, or h:mm:ss from an hour on.
+ * @param t The time, seconds.
  * @param[out] out The text, at least 12 bytes.
  */
-static void clock_text(char *out)
+static void time_text(ULONG t, char *out)
 {
-    ULONG t = clock_secs, part[3];
+    ULONG part[3];
     int i, n = 0;
     part[0] = t / 3600;
     part[1] = t / 60 % 60;
@@ -359,6 +362,47 @@ static void clock_text(char *out)
         out[n++] = '0' + v % 10;
     }
     out[n] = 0;
+}
+
+/**
+ * @brief Write the time played, see time_text().
+ * @param[out] out The text, at least 12 bytes.
+ */
+static void clock_text(char *out)
+{
+    time_text(clock_secs, out);
+}
+
+/**
+ * @brief Key of the current game and its choices in the statistics,
+ *        "Klondike:2,1,1,1" (file name of the rules, choices from 1).
+ * @param[out] key The key, STATKEYLEN bytes.
+ */
+static void stat_key(char *key)
+{
+    int i, n;
+    strncpy(key, games[curgame].name, STATKEYLEN - 2 * MAXOPTIONS - 2);
+    key[STATKEYLEN - 2 * MAXOPTIONS - 2] = 0;
+    n = strlen(key);
+    for (i = 0; i < rules.noptions; i++) {
+        key[n++] = i ? ',' : ':';
+        key[n++] = '1' + rules.options[i].choice;
+    }
+    key[n] = 0;
+}
+
+/**
+ * @brief Count the current game as given up if it was played and not
+ *        counted yet; call before it is replaced (new deal, other game
+ *        or choice, quit), while the rules are still the old ones.
+ */
+static void finish_game(void)
+{
+    char key[STATKEYLEN];
+    if (game_counted || game.moves == 0 || game_won(&game)) return;
+    stat_key(key);
+    stats_record(key, FALSE, clock_secs, rules.score.on, game.score);
+    game_counted = TRUE;
 }
 
 /**
@@ -479,7 +523,7 @@ static void check_item(int menunum, int count, int checked)
  */
 static BOOL make_menu(void)
 {
-    static struct NewMenu nm[20 + 2 * MAXENTRIES + MAXOPTIONS * (1 + MAXCHOICES)];
+    static struct NewMenu nm[24 + 2 * MAXENTRIES + MAXOPTIONS * (1 + MAXCHOICES)];
     int k = 0, i, j;
 
     ITEM(NM_TITLE, S(MSG_MENU_PROJECT), NULL, 0, 0, 0);
@@ -487,6 +531,8 @@ static BOOL make_menu(void)
     ITEM(NM_ITEM, S(MSG_MENU_RESTART), "R", 0, 0, CMD_RESTART);
     ITEM(NM_ITEM, S(MSG_MENU_UNDO), "Z", 0, 0, CMD_UNDO);
     ITEM(NM_ITEM, S(MSG_MENU_HINT), "H", 0, 0, CMD_HINT);
+    ITEM(NM_ITEM, S(MSG_MENU_AUTOPLAY), NULL, CHECKIT | MENUTOGGLE | (set.autoplay ? CHECKED : 0), 0, CMD_AUTOPLAY);
+    ITEM(NM_ITEM, S(MSG_MENU_STATS), NULL, 0, 0, CMD_STATS);
     ITEM(NM_ITEM, NM_BARLABEL, NULL, 0, 0, 0);
     ITEM(NM_ITEM, S(MSG_MENU_TABLECOLOUR), "T", 0, 0, CMD_TABLECOLOUR);
     ITEM(NM_ITEM, S(MSG_MENU_SELCOLOUR), NULL, 0, 0, CMD_SELCOLOUR);
@@ -546,7 +592,9 @@ static void rebuild_menu(void)
  */
 static void deal(ULONG seed)
 {
+    finish_game();
     game_deal(&game, &rules, seed);
+    game_counted = FALSE;
     clock_reset();
     view_reset(&view);
     game_changed();
@@ -572,10 +620,12 @@ static void select_game(int index)
         check_item(MENU_GAME, ngames, curgame);
         return;
     }
+    finish_game();
     rules = r;
     curgame = index;
     strcpy(set.game, games[index].name);
     game_deal(&game, &rules, new_seed());
+    game_counted = FALSE;
     clock_reset();
     view_set_game(&view, &game, &cards);
     game_changed();
@@ -620,9 +670,11 @@ static void select_option(int opt, int ch)
         rebuild_menu();
         return;
     }
+    finish_game();
     rules = r;
     rules_choices_put(set.options, sizeof(set.options), games[curgame].name, &rules);
     game_deal(&game, &rules, new_seed());
+    game_counted = FALSE;
     clock_reset();
     view_set_game(&view, &game, &cards);
     game_changed();
@@ -776,15 +828,86 @@ static void choose_select_colour(void)
 }
 
 /**
+ * @brief Move safe cards to the foundations one by one (setting
+ *        AUTOPLAY), each shown for a moment.
+ *
+ * Called after a move of the player, not after an undo: the cards would
+ * go up again at once.
+ */
+static void autoplay(void)
+{
+    if (!set.autoplay) return;
+    while (game_autoplay(&game)) {
+        view_reset(&view);
+        view_redraw(&view);
+        Delay(3);
+    }
+}
+
+/**
+ * @brief Show the statistics of the current game and choices; the user
+ *        may reset them.
+ */
+static void show_stats(void)
+{
+    struct EasyStruct es = { sizeof(struct EasyStruct), 0, (UBYTE *)APPNAME, NULL, NULL };
+    struct StatEntry *e, none;
+    char key[STATKEYLEN], title[160], best[12], points[12];
+    LONG arg;
+    int i, n;
+
+    stat_key(key);
+    if (!(e = stats_get(key, FALSE))) {
+        memset(&none, 0, sizeof(none));
+        e = &none;
+    }
+    /* "Klondike (One card, Unlimited, ...)" */
+    strncpy(title, rules.name, sizeof(title) - 1);
+    title[sizeof(title) - 1] = 0;
+    for (i = 0; i < rules.noptions; i++) {
+        const struct OptionRule *o = &rules.options[i];
+        n = strlen(title);
+        if (n + strlen(o->choices[o->choice]) + 4 >= sizeof(title)) break;
+        strcpy(title + n, i ? ", " : " (");
+        strcat(title, o->choices[o->choice]);
+    }
+    if (rules.noptions && (n = strlen(title)) + 2 < (int)sizeof(title)) strcpy(title + n, ")");
+    if (e->besttime) time_text(e->besttime, best);
+    else strcpy(best, "-");
+    if (e->scored) {
+        arg = e->bestscore;
+        str_format(points, sizeof(points), "%ld", &arg);
+    } else
+        strcpy(points, "-");
+    es.es_TextFormat = (UBYTE *)S(rules.score.on ? MSG_STATS_POINTS : MSG_STATS);
+    es.es_GadgetFormat = (UBYTE *)S(MSG_STATS_GADGETS);
+    if (EasyRequest(view.win, &es, NULL, (ULONG)title, e->played, e->won,
+                    e->played ? e->won * 100 / e->played : 0, e->streak, e->beststreak,
+                    (ULONG)best, (ULONG)points) == 0 && e != &none) {
+        es.es_TextFormat = (UBYTE *)S(MSG_STATS_RESET);
+        es.es_GadgetFormat = (UBYTE *)S(MSG_STATS_RESET_GADGETS);
+        if (EasyRequest(view.win, &es, NULL, (ULONG)title) == 1) stats_reset(key);
+    }
+}
+
+/**
  * @brief After a change of the game: start or stop the clock, status bar,
  *        and the requester when won or when no useful move is left.
  */
 static void after_move(void)
 {
-    BOOL won = game_won(&game), stuck = nomoves;
+    BOOL won, stuck = nomoves;
+    autoplay();
+    won = game_won(&game);
     if (won) {
         clock_update();
         clock_running = FALSE;
+        if (!game_counted) {
+            char key[STATKEYLEN];
+            stat_key(key);
+            stats_record(key, TRUE, clock_secs, rules.score.on, game.score);
+            game_counted = TRUE;
+        }
     } else if (game.moves > 0)
         clock_start();
     game_changed();
@@ -834,6 +957,13 @@ static BOOL command(ULONG cmd)
         break;
     case CMD_HINT:
         hint();
+        break;
+    case CMD_AUTOPLAY:
+        set.autoplay = !set.autoplay;
+        if (set.autoplay) after_move();
+        break;
+    case CMD_STATS:
+        show_stats();
         break;
     case CMD_SELCOLOUR:
         choose_select_colour();
@@ -1049,8 +1179,10 @@ int main(void)
         message(MSG_ERR_SCREEN, (ULONG)set.pubscreen, 0);
         goto out;
     }
+    stats_load();
     if (start()) {
         run();
+        finish_game();
         rc = RETURN_OK;
     }
 

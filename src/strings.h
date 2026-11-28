@@ -49,7 +49,14 @@
 #define MSG_LOST_GADGETS             44
 #define MSG_MENU_SELCOLOUR           45
 #define MSG_SELCOLOUR_TITLE          46
-#define MSG_COUNT                    47
+#define MSG_MENU_AUTOPLAY            47
+#define MSG_MENU_STATS               48
+#define MSG_STATS                    49
+#define MSG_STATS_POINTS             50
+#define MSG_STATS_GADGETS            51
+#define MSG_STATS_RESET              52
+#define MSG_STATS_RESET_GADGETS      53
+#define MSG_COUNT                    54
 
 /* the built-in (English) strings, defined where SOLITUDE_STRINGS is set */
 #ifdef SOLITUDE_STRINGS
@@ -101,6 +108,13 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "New game|Undo|Close",
     "Selection colour...",
     "Selection colour",
+    "Auto-move to foundations",
+    "Statistics...",
+    "%s\n\nPlayed: %ld\nWon: %ld (%ld%%)\nWins in a row: %ld, best %ld\nBest time: %s",
+    "%s\n\nPlayed: %ld\nWon: %ld (%ld%%)\nWins in a row: %ld, best %ld\nBest time: %s\nMost points: %s",
+    "OK|Reset",
+    "Reset the statistics of\n%s?",
+    "Reset|Cancel",
 };
 #endif
 

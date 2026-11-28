@@ -156,3 +156,25 @@ Selection colour...
 ;
 MSG_SELCOLOUR_TITLE (//)
 Selection colour
+;
+; automatic moves and statistics (menu "Project")
+MSG_MENU_AUTOPLAY (//)
+Auto-move to foundations
+;
+MSG_MENU_STATS (//)
+Statistics...
+;
+MSG_STATS (//)
+%s\n\nPlayed: %ld\nWon: %ld (%ld%%)\nWins in a row: %ld, best %ld\nBest time: %s
+;
+MSG_STATS_POINTS (//)
+%s\n\nPlayed: %ld\nWon: %ld (%ld%%)\nWins in a row: %ld, best %ld\nBest time: %s\nMost points: %s
+;
+MSG_STATS_GADGETS (//)
+OK|Reset
+;
+MSG_STATS_RESET (//)
+Reset the statistics of\n%s?
+;
+MSG_STATS_RESET_GADGETS (//)
+Reset|Cancel

@@ -140,7 +140,8 @@ static int random_action(struct Game *g)
 }
 
 /**
- * @brief Random games: card set kept, undo back to the deal.
+ * @brief Random games, every second one with automatic moves to the
+ *        foundations: card set kept, undo back to the deal.
  * @param name Name of the variant.
  * @param r The variant.
  */
@@ -158,6 +159,8 @@ static void random_games(const char *name, const struct Rules *r)
         for (step = 0; step < 300 && !game_won(&g); step++) {
             if (!random_action(&g)) break;
             moves++;
+            if (game % 2)                   /* every second game with automatic moves */
+                while (game_autoplay(&g)) ;
             if (r->engine == ENG_GAPS || r->engine == ENG_TABLEAU) {
                 CHECK(census(&g, h) == n0 && !memcmp(h, h0, sizeof(h)), "cards lost or doubled");
             }
@@ -382,6 +385,27 @@ static void test_klondike(const char *name, const struct Rules *r)
     CHECK(game_can_drop(&g, 9, g.p[9].n - 1, 8), "red six on black seven");
     g.p[9].c[g.p[9].n - 1] = CARD_MAKE(0, 6) | CARD_UP;
     CHECK(!game_can_drop(&g, 9, g.p[9].n - 1, 8), "black six not on black seven");
+    /* automatic moves to the foundations: clubs up to 5, the others up to 4 */
+    for (i = 0; i < r->npiles; i++) g.p[i].n = 0;
+    for (i = 0; i < 4; i++) {
+        int k;
+        for (k = 1; k <= (i ? 4 : 5); k++) g.p[2 + i].c[k - 1] = CARD_MAKE(i, k) | CARD_UP;
+        g.p[2 + i].n = i ? 4 : 5;
+    }
+    g.p[6].c[0] = CARD_MAKE(2, 5) | CARD_UP;        /* five of hearts: both black fours are up */
+    g.p[7].c[0] = CARD_MAKE(0, 6) | CARD_UP;        /* six of clubs: needs both red fives up */
+    g.p[8].c[0] = CARD_MAKE(1, 5) | CARD_UP;        /* five of diamonds */
+    g.p[9].c[0] = CARD_MAKE(3, 7) | CARD_UP;        /* seven of spades: the red sixes are not up */
+    g.p[6].n = g.p[7].n = g.p[8].n = g.p[9].n = 1;
+    g.total = 52;
+    g.nundo = 0;
+    CHECK(game_move(&g, 8, 0, 3), "five of diamonds by hand");
+    CHECK(game_autoplay(&g) && g.p[6].n == 0 && g.p[4].n == 5, "auto: safe five of hearts");
+    CHECK(game_autoplay(&g) && g.p[7].n == 0, "auto: then the six of clubs");
+    CHECK(!game_autoplay(&g) && g.p[9].n == 1, "auto: seven of spades stays");
+    CHECK(game_undo(&g) && g.p[6].n == 1 && g.p[7].n == 1 && g.p[8].n == 1 && g.p[4].n == 4,
+          "one undo takes back the move and the automatic ones");
+    CHECK(game_move(&g, 8, 0, 3), "again by hand (an undo step for the next check)");
     /* everything on the foundations wins */
     for (i = 0; i < r->npiles; i++) g.p[i].n = 0;
     for (i = 0; i < 4; i++) {

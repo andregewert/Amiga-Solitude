@@ -191,3 +191,31 @@ Rahmenfarbe...
 MSG_SELCOLOUR_TITLE
 Rahmenfarbe
 ; Selection colour
+;
+MSG_MENU_AUTOPLAY
+Automatisch ablegen
+; Auto-move to foundations
+;
+MSG_MENU_STATS
+Statistik...
+; Statistics...
+;
+MSG_STATS
+%s\n\nGespielt: %ld\nGewonnen: %ld (%ld%%)\nSiege in Folge: %ld, beste %ld\nBeste Zeit: %s
+; %s\n\nPlayed: %ld\nWon: %ld (%ld%%)\nWins in a row: %ld, best %ld\nBest time: %s
+;
+MSG_STATS_POINTS
+%s\n\nGespielt: %ld\nGewonnen: %ld (%ld%%)\nSiege in Folge: %ld, beste %ld\nBeste Zeit: %s\nMeiste Punkte: %s
+; %s\n\nPlayed: %ld\nWon: %ld (%ld%%)\nWins in a row: %ld, best %ld\nBest time: %s\nMost points: %s
+;
+MSG_STATS_GADGETS
+OK|Zurücksetzen
+; OK|Reset
+;
+MSG_STATS_RESET
+Statistik von\n%s\nzurücksetzen?
+; Reset the statistics of\n%s?
+;
+MSG_STATS_RESET_GADGETS
+Zurücksetzen|Abbrechen
+; Reset|Cancel

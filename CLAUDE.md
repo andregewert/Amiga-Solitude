@@ -25,6 +25,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `src/colorwin.c/.h` | Fenster „Tischfarbe“ (GadTools: drei Regler, Vorschau), blockiert das Spielfenster und bedient dessen Refresh |
 | `src/main.c` | Start, Tooltypes/Argumente, Menüs, Verzeichnis-Scan von `Rules/` und `Cards/`, Kartensatz per ASL, Tischfarbe übernehmen, Event-Schleife |
 | `src/settings.c/.h` | Tooltypes des Programm-Icons lesen und schreiben |
+| `src/stats.c/.h` | Statistik je Spiel und Optionen (Schlüssel `Klondike:2,1,1,1`), Textdatei in `ENV:`/`ENVARC:Solitude.stats`, nach jedem gezählten Spiel geschrieben |
 | `src/locale.c` | Kataloge, `S()`, `str_format()` (ohne stdio) |
 | `src/strings.h` | **erzeugt** aus `catalogs/Solitude.cd` (`catcomp.py`), eingecheckt |
 | `rules/*.rules` | die Spielvarianten; `make` kopiert sie nach `bin/Rules/` |

@@ -33,6 +33,7 @@ struct Settings {
     char pubscreen[NAMELEN];/**< PUBSCREEN: public screen, empty: the default one */
     ULONG table;            /**< TABLECOLOR: colour of the table, 0xRRGGBB */
     ULONG select;           /**< SELECTCOLOR: colour of the selection frame, 0xRRGGBB */
+    BOOL autoplay;          /**< AUTOPLAY: move safe cards to the foundations by themselves (YES/NO) */
     WORD left;              /**< LEFT: window position, -1: centred */
     WORD top;               /**< TOP: window position, -1: centred */
     WORD width;             /**< WIDTH: table width (inner window size), 0: preferred */

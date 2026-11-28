@@ -12,6 +12,8 @@ Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
   die Karten werden nicht skaliert
 - Ziehen und Ablegen mit Markierung des Ziels, Klick-Klick, Doppelklick legt auf die Ablage, Rückgängig über bis zu 500 Züge
 - Hinweis auf einen sinnvollen Zug; Meldung, wenn keiner mehr möglich ist
+- Karten, die anderswo nicht mehr gebraucht werden, wandern von selbst auf die Ablage (*Projekt → Automatisch ablegen*)
+- Statistik je Spiel und Optionen: gespielt, gewonnen, Siege in Folge, beste Zeit und Punkte (*Projekt → Statistik…*, gespeichert in `ENVARC:Solitude.stats`)
 - Talon und Abwurf deuten an, wie viele Karten sie enthalten
 - Punkte aus der Regeldatei: Klondike mit Standard- oder Vegas-Wertung, Pyramide, Gaps
 - Statuszeile mit Spiel, Zügen, verbleibendem Neugeben, Punkten und Spielzeit (pausiert, solange das Fenster inaktiv ist)
@@ -42,13 +44,14 @@ Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 | `CARDS=<Name>` | Kartensatz (Datei in `Cards/` ohne Endung, oder ein vollständiger Pfad); ohne Angabe nach dem Bildschirm (`Large` ab 1200×900, `Classic` ab 1440×1000) |
 | `TABLECOLOR=RRGGBB` | Farbe des Tisches (auch `#RRGGBB`, `$RRGGBB` oder drei Stellen `RGB`), Vorgabe `006A2A` |
 | `SELECTCOLOR=RRGGBB` | Farbe des Rahmens um die ausgewählte Karte (Schreibweisen wie `TABLECOLOR`), Vorgabe `0090FF` |
+| `AUTOPLAY=YES\|NO` | sichere Karten von selbst auf die Ablage legen, Vorgabe `YES` |
 | `PUBSCREEN=<Name>` | öffentlicher Bildschirm, Vorgabe der Standard-Bildschirm |
 | `LEFT=`, `TOP=` | Fensterposition |
 | `WIDTH=`, `HEIGHT=` | Größe der Spielfläche (Fensterinneres), innerhalb der Grenzen des Spiels |
 | `OPTIONS.<Spiel>=` | gewählte Spieloptionen, z. B. `OPTIONS.Klondike=2,1,1` (ab 1 gezählt, in der Reihenfolge des Menüs) |
 
 *Projekt → Tischfarbe…* und *Projekt → Rahmenfarbe…* wählen die Farben von Tisch und Auswahlrahmen mit Reglern, *Karten → Kartensatz laden…* einen
-Kartensatz auch außerhalb von `Cards/`. *Projekt → Einstellungen speichern* schreibt Spiel, Kartensatz, Tisch- und Rahmenfarbe, Spieloptionen, Fensterposition und -größe ins Icon.
+Kartensatz auch außerhalb von `Cards/`. *Projekt → Einstellungen speichern* schreibt Spiel, Kartensatz, Tisch- und Rahmenfarbe, automatisches Ablegen, Spieloptionen, Fensterposition und -größe ins Icon.
 Aus der Shell: `Solitude [GAME] [CARDS=<Name>] [PUBSCREEN=<Name>]`.
 
 ## Regeldateien
