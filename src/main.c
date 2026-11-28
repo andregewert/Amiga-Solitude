@@ -1161,12 +1161,13 @@ static BOOL start(void)
         return FALSE;
     }
     if (!(visual = GetVisualInfo(screen, TAG_END)) || !make_menu()) return FALSE;
+    /* before view_open(), which keeps them: it draws the table */
+    view.animate = set.animmoves;
+    view.back = set.back;
     if (!view_open(&view, screen, &game, &cards, set.left, set.top, set.width, set.height, menu)) {
         message(MSG_ERR_WINDOW, 0, 0);
         return FALSE;
     }
-    view.animate = set.animmoves;
-    view.back = set.back;
     game_changed();
     return TRUE;
 }

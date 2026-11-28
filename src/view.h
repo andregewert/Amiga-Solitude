@@ -62,8 +62,8 @@ struct GameView {
     ULONG click_micros;             /**< time of the last click */
     WORD click_pile;                /**< pile of the last click */
     WORD click_index;               /**< card of the last click */
-    BOOL animate;                   /**< animate moves (set by the caller after view_open()) */
-    WORD back;                      /**< card back wanted (0 is the first); the first if the set has fewer */
+    BOOL animate;                   /**< animate moves (set by the caller before view_open(), which keeps it) */
+    WORD back;                      /**< card back wanted (0 is the first; set before view_open(), which keeps it); the first if the set has fewer */
     BOOL changing;                  /**< view_begin_change() has saved the state before a change */
     BOOL hiding;                    /**< draw_scene() leaves out the cards in flight */
     short hide[MAXPILES];           /**< while hiding: cards drawn of each pile */

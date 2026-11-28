@@ -530,7 +530,8 @@ BOOL view_open(struct GameView *v, struct Screen *scr, struct Game *g, struct Ca
     int prefw, prefh;
     WORD w, h, maxh;
     LONG tablepen = v->tablepen, selpen = v->selpen;
-    BOOL ownt = v->own_table, owns = v->own_sel;
+    BOOL ownt = v->own_table, owns = v->own_sel, animate = v->animate;
+    WORD back = v->back;
     char sl[sizeof(v->status_left)], sr[sizeof(v->status_right)];
 
     strcpy(sl, v->status_left);
@@ -540,6 +541,7 @@ BOOL view_open(struct GameView *v, struct Screen *scr, struct Game *g, struct Ca
     strcpy(v->status_right, sr);
     v->scr = scr;
     v->tablepen = tablepen, v->selpen = selpen, v->own_table = ownt, v->own_sel = owns;
+    v->animate = animate, v->back = back;    /* set before: the table is drawn below */
     v->g = g;
     v->cs = cs;
     view_reset(v);
