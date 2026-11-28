@@ -77,9 +77,13 @@ static void test_deal(const char *name, const struct Rules *r)
     game_deal(&g, r, 99);
     if (r->engine == ENG_GAPS && r->remove) want -= 4 * r->decks;
     CHECK(census(&g, hist) == want, "number of cards dealt");
-    for (i = 1; i <= 52; i++)
+    for (i = 1; i <= 52; i++) {
+        /* suits in play: spades (3), hearts (2), clubs, diamonds */
+        int s = CARD_SUIT(i), in = s == 3 || (s == 2 && r->suits >= 2) || r->suits == 4;
         if (!(r->engine == ENG_GAPS && CARD_RANK(i) == r->remove))
-            CHECK(hist[i] == r->decks, "each card once per deck");
+            CHECK(hist[i] == (in ? r->decks * 4 / r->suits : 0), "each card once per deck and suit");
+    }
+
     for (i = 0; i < r->npiles; i++)
         if (r->piles[i].type == PT_TABLEAU && g.p[i].n)
             for (k = 0; k < g.p[i].n; k++)
@@ -430,6 +434,77 @@ static void test_klondike(const char *name, const struct Rules *r)
 }
 
 /**
+ * @brief Checks of Spider: deal, moving runs of one suit, dealing to the
+ *        tableau, complete runs collected within the move's undo step.
+ *
+ * Piles of rules/Spider.rules: foundations 0-7, stock 8, tableau 9-18.
+ *
+ * @param name Name of the variant.
+ * @param r The variant.
+ */
+static void test_spider(const char *name, const struct Rules *r)
+{
+    struct Game g;
+    struct Hint h;
+    int i, k, cards, stock = 8, t = 9;
+    long score;
+    game_init(&g);
+    game_deal(&g, r, 7);
+    CHECK(piles_of(&g, PT_TABLEAU, &cards) == 10 && cards == 54 && g.p[stock].n == 50, "tableau deal");
+    CHECK(g.p[t].n == 6 && g.p[t + 4].n == 5, "six and five cards");
+
+    /* the stock deals one card to every pile, not while one is empty */
+    CHECK(game_click(&g, stock, g.p[stock].n - 1) && g.p[stock].n == 40 && g.p[t].n == 7 &&
+          (g.p[t + 9].c[5] & CARD_UP), "deal to the tableau");
+    g.p[t + 3].n = 0;
+    CHECK(!game_click(&g, stock, g.p[stock].n - 1) && game_hint(&g, &h) != HINT_CLICK, "no deal onto an empty pile");
+    CHECK(game_undo(&g) && g.p[stock].n == 50 && g.p[t].n == 6, "undo of the deal");
+
+    /* build on any suit, move only runs of one suit */
+    for (i = 0; i < r->npiles; i++) g.p[i].n = 0;
+    g.p[t].c[0] = CARD_MAKE(3, 9);                  /* face down */
+    g.p[t].c[1] = CARD_MAKE(3, 8) | CARD_UP;
+    g.p[t].c[2] = CARD_MAKE(2, 7) | CARD_UP;        /* seven of hearts on the eight of spades */
+    g.p[t].c[3] = CARD_MAKE(2, 6) | CARD_UP;
+    g.p[t].n = 4;
+    g.p[t + 1].c[0] = CARD_MAKE(0, 9) | CARD_UP;
+    g.p[t + 1].n = 1;
+    g.p[t + 2].c[0] = CARD_MAKE(2, 8) | CARD_UP;
+    g.p[t + 2].n = 1;
+    g.total = 6;
+    CHECK(!game_can_drag(&g, t, 1), "a run of two suits does not move");
+    CHECK(game_can_drag(&g, t, 2) && game_can_drop(&g, t, 2, t + 2), "a run of one suit moves");
+    CHECK(game_can_drop(&g, t + 2, 0, t + 1), "eight of hearts on nine of clubs");
+
+    CHECK(!game_can_drop(&g, t, 3, 0), "no card to a foundation by hand");
+    CHECK(game_hint(&g, &h) == HINT_MOVE && h.src == t && h.index == 2 && h.dst == t + 2,
+          "hint: the hearts join the eight of hearts");
+
+    /* a complete run goes to a foundation in the same undo step */
+    for (i = 0; i < r->npiles; i++) g.p[i].n = 0;
+    g.p[t].c[0] = CARD_MAKE(1, 4);                  /* face down */
+    for (k = 13; k >= 2; k--) g.p[t].c[g.p[t].n = 14 - k] = CARD_MAKE(3, k) | CARD_UP;
+    g.p[t].n = 13;
+    g.p[t + 1].c[0] = CARD_MAKE(3, 1) | CARD_UP;
+    g.p[t + 1].n = 1;
+    g.p[stock].c[0] = CARD_MAKE(0, 5);
+    g.p[stock].n = 1;
+    g.total = 15;
+    g.nundo = 0;
+    score = g.score;
+    CHECK(game_move(&g, t + 1, 0, t), "the ace completes the run");
+    CHECK(g.p[0].n == 13 && CARD_RANK(g.p[0].c[12]) == 13 && g.p[t].n == 1 && (g.p[t].c[0] & CARD_UP),
+          "run on the foundation, king on top, card below turned up");
+    CHECK(g.score == score - 1 + 100, "points: move and run");
+    CHECK(!game_can_drag(&g, 0, 12), "a collected run stays");
+
+    CHECK(!game_won(&g), "not won yet");
+    CHECK(game_undo(&g) && g.p[0].n == 0 && g.p[t].n == 13 && g.p[t + 1].n == 1, "one undo takes back both");
+    printf("ok   %s: deal, runs and stock\n", name);
+    game_free(&g);
+}
+
+/**
  * @brief Checks of Pyramid.
  * @param name Name of the variant.
  * @param r The variant.
@@ -721,6 +796,8 @@ int main(int argc, char **argv)
         klondike = strstr(argv[i], "Klondike") != NULL;
         test_deal(name, &r);
         if (klondike) test_klondike(name, &r);
+        else if (strstr(argv[i], "Spider")) test_spider(name, &r);
+
         else if (r.engine == ENG_PAIRS) test_pyramid(name, &r);
         else if (r.engine == ENG_GAPS) test_gaps(name, &r);
         for (k = 0; k < r.npiles; k++)

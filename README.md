@@ -3,7 +3,7 @@
 Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
 
 - Klondike (one or three cards), Yukon (also Russian Solitaire), FreeCell (also Baker's Game),
-  Forty Thieves, Streets and Alleys, Pyramid and Gaps (Montana)
+  Forty Thieves, Streets and Alleys, Spider (one, two or four suits), Pyramid and Gaps (Montana)
 - Every variant is a small text file in `Rules/`; new variants need no new code
 - Game options from the rule file in the menu *Options* (Klondike: one or three cards, redeals, what an empty pile takes, scoring)
 - Card sets are single pictures in `Cards/`, loaded with datatypes and remapped to the
@@ -65,6 +65,7 @@ Comments start with `;`. See `Rules/` for examples.
 | `Name`, `Name.<language>` | name shown; `Name.deutsch` is used with the German catalog |
 | `Engine` | `Tableau` (building, foundations), `Pairs` (pairs with a fixed sum), `Gaps` (gaps in a grid) |
 | `Decks` | `1` or `2` |
+| `Suits` | suits in play: `4`, `2` (spades, hearts) or `1` (spades); the decks are filled up with them |
 | `Sum` | Pairs: sum of a pair (default 13) |
 | `Remove`, `First` | Gaps: rank removed after the deal (`A`), rank of the first column (`2`) |
 | `AutoFill` | Gaps: a click on a gap or card moves at once (`yes`/`no`, default `no`) |
@@ -93,10 +94,13 @@ Comments start with `;`. See `Rules/` for examples.
 | `Stack` | show the height of a pile that is not fanned down: a card edge per this many cards (at most three) |
 | `Build` | `None`, `Down`, `Up`, `UpDown`, `Any` |
 | `Suit` | `Any`, `Same`, `Alternate`, `Different` |
+| `MoveSuit` | suit rule of a sequence moved as a whole, if it differs from `Suit` (Spider: `Same`) |
 | `Base` | card for an empty pile: `Any`, `None`, `A` … `K` |
 | `Move` | `None`, `Top`, `Sequence`, `Any`, `Limited` (a sequence as long as free cells and empty piles allow, FreeCell) |
 | `Max`, `AutoFlip` | most cards; turn up a face-down top card (`yes`/`no`) |
 | `Draw`, `Redeals` | stock: cards per click; how often the waste may go back (`unlimited`) |
+| `DealToEmpty` | stock without waste, which deals one card to every tableau pile: also while a pile is empty (`yes`/`no`, default `yes`) |
+| `Runs` | foundation: takes only complete runs from king to ace in one suit, by itself (`yes`/`no`) |
 
 ## Card sets
 

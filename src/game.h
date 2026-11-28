@@ -131,7 +131,9 @@ int game_can_drop(const struct Game *g, int src, int index, int dst);
  * @brief Carry out a move checked with game_can_drop().
  *
  * Saves an undo step, moves the cards (Pairs: both cards to the discard
- * pile) and turns up uncovered cards where the rules say so.
+ * pile) and turns up uncovered cards where the rules say so. Complete
+ * runs go to "Runs" foundations in the same step.
+
  *
  * @param g The game.
  * @param src The pile the cards come from.
@@ -144,7 +146,10 @@ int game_move(struct Game *g, int src, int index, int dst);
 /**
  * @brief Single click on a pile without dragging.
  *
- * Stock: deal to the waste or turn the waste over (Gaps: reshuffle).
+ * Stock: deal to the waste or turn the waste over (Gaps: reshuffle);
+ * without a waste deal one card to every tableau pile (Spider), unless
+ * the stock's DealToEmpty forbids it while a tableau pile is empty.
+
  * Gaps with AutoFill: a click on a gap fills it with the fitting card, a
  * click on a card moves it into the gap it fits (without AutoFill the
  * view selects the card and a click on a gap moves it there).

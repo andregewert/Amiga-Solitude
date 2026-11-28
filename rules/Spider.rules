@@ -1,0 +1,60 @@
+; Spider - two decks
+;
+; Ten piles, the first four with six cards, the others with five, only
+; the top card face up. Build down regardless of suit, but only a run of
+; one suit moves as a whole; an empty pile takes any card or run. A run
+; from king to ace in one suit goes to the foundations by itself. A click
+; on the stock deals one card to every pile, when none is empty.
+; The option "Suits" plays with one suit (easy), two or all four.
+
+[Game]
+Name = Spider
+Engine = Tableau
+Decks = 2
+Suits = 1
+
+[Foundation]
+Position = 0,0
+Count = 8
+Runs = yes
+
+[Stock]
+Position = 9,0
+Deal = rest
+Stack = 10
+DealToEmpty = no
+
+[Tableau]
+Position = 0,1
+Count = 4
+Deal = 5 down, 1 up
+Suit = Any
+MoveSuit = Same
+Base = Any
+
+[Tableau]
+Position = 4,1
+Count = 6
+Deal = 4 down, 1 up
+Suit = Any
+MoveSuit = Same
+Base = Any
+
+[Score]
+Start = 500
+Tableau>Tableau = -1
+Stock>Tableau = -1
+Tableau>Foundation = 100
+Undo = -1
+
+[Option]
+Name = Suits
+Name.deutsch = Farben
+Choice = One suit
+Choice.deutsch = Eine Farbe
+Choice = Two suits
+Choice.deutsch = Zwei Farben
+Set = Game.Suits = 2
+Choice = Four suits
+Choice.deutsch = Vier Farben
+Set = Game.Suits = 4

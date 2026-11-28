@@ -3,7 +3,7 @@
 Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 
 - Klondike (eine oder drei Karten), Yukon (auch Russian Solitaire), FreeCell (auch Baker's Game),
-  Vierzig Räuber, Streets and Alleys, Pyramide und Gaps (Montana)
+  Vierzig Räuber, Streets and Alleys, Spider (eine, zwei oder vier Farben), Pyramide und Gaps (Montana)
 - Jede Variante ist eine kleine Textdatei in `Rules/`; neue Varianten brauchen keinen neuen Code
 - Spieloptionen aus der Regeldatei im Menü *Optionen* (Klondike: eine oder drei Karten, Neugeben, was ein leerer Stapel nimmt, Punkte)
 - Kartensätze sind einzelne Bilder in `Cards/`, geladen per Datatypes und an die Palette des
@@ -66,6 +66,7 @@ erlaubt. Kommentare beginnen mit `;`. Beispiele in `Rules/`.
 | `Name`, `Name.<Sprache>` | angezeigter Name; `Name.deutsch` gilt bei deutschem Katalog |
 | `Engine` | `Tableau` (Bauen, Ablage), `Pairs` (Paare mit fester Summe), `Gaps` (Lücken im Raster) |
 | `Decks` | `1` oder `2` |
+| `Suits` | Farben im Spiel: `4`, `2` (Pik, Herz) oder `1` (Pik); die Decks werden damit aufgefüllt |
 | `Sum` | Pairs: Summe eines Paars (Vorgabe 13) |
 | `Remove`, `First` | Gaps: nach dem Geben entfernter Rang (`A`), Rang der ersten Spalte (`2`) |
 | `AutoFill` | Gaps: Klick auf Lücke oder Karte zieht sofort (`yes`/`no`, Vorgabe `no`) |
@@ -94,10 +95,13 @@ erlaubt. Kommentare beginnen mit `;`. Beispiele in `Rules/`.
 | `Stack` | Höhe eines nicht nach unten gefächerten Stapels andeuten: eine Kartenkante je so viele Karten (höchstens drei) |
 | `Build` | `None`, `Down`, `Up`, `UpDown`, `Any` |
 | `Suit` | `Any`, `Same`, `Alternate`, `Different` |
+| `MoveSuit` | Farbregel einer als Ganzes bewegten Folge, wenn sie von `Suit` abweicht (Spider: `Same`) |
 | `Base` | Karte für einen leeren Stapel: `Any`, `None`, `A` … `K` |
 | `Move` | `None`, `Top`, `Sequence`, `Any`, `Limited` (Folge, so lang es freie Zellen und leere Stapel erlauben, FreeCell) |
 | `Max`, `AutoFlip` | höchste Kartenzahl; oberste verdeckte Karte aufdecken (`yes`/`no`) |
 | `Draw`, `Redeals` | Talon: Karten je Klick; wie oft der Abwurf zurück darf (`unlimited`) |
+| `DealToEmpty` | Talon ohne Abwurf, der jedem Tableau-Stapel eine Karte gibt: auch, wenn ein Stapel leer ist (`yes`/`no`, Vorgabe `yes`) |
+| `Runs` | Ablage: nimmt nur vollständige Folgen vom König bis zum Ass in einer Farbe, von selbst (`yes`/`no`) |
 
 ## Kartensätze
 

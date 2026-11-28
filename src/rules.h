@@ -111,6 +111,7 @@ struct PileRule {
     unsigned char fan;      /**< #Fan */
     unsigned char build;    /**< #Build */
     unsigned char suit;     /**< #SuitRule */
+    signed char movesuit;   /**< #SuitRule a moved sequence keeps (MoveSuit), -1: as suit */
     unsigned char move;     /**< #MoveRule */
     unsigned char autoflip; /**< turn a face-down top card up after a move */
     signed char base;       /**< rank an empty pile takes, #BASE_ANY, #BASE_NONE */
@@ -122,6 +123,9 @@ struct PileRule {
     unsigned char deal_rest;/**< gets the cards left after dealing */
     unsigned char draw;     /**< stock: cards per click */
     signed char redeals;    /**< stock: times the waste may go back, #REDEALS_UNLIMITED */
+    unsigned char dealempty;/**< stock without waste: deal to the tableau although a pile is empty */
+    unsigned char runs;     /**< foundation: takes only complete runs king to ace in one suit,
+                                 moved there automatically (Spider) */
     short x2;               /**< position, half grid units */
     short y2;               /**< position, half grid units */
     signed char row;        /**< pyramid/grid: row (-1 otherwise) */
@@ -164,6 +168,8 @@ struct Rules {
     unsigned char engine;   /**< #Engine */
     unsigned char win;      /**< #WinRule */
     unsigned char decks;    /**< 1 or 2 */
+    unsigned char suits;    /**< suits in the decks: 4, 2 (spades, hearts) or 1 (spades) */
+
     unsigned char sum;      /**< Pairs: rank sum of a pair */
     unsigned char remove;   /**< Gaps: rank removed after the deal (0: none) */
     unsigned char first;    /**< Gaps: rank for the first column */

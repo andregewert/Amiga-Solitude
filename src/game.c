@@ -11,6 +11,13 @@
  * "AutoFill" a single click on a gap or card makes the move, otherwise
  * the view's click-click (select the card, then the gap) does.
  *
+ * Spider-like variants: "Suits" takes the cards of the missing suits from
+ * the ones in play, "MoveSuit" lets a pile build on any suit but move
+ * only runs of one suit, a stock without waste deals one card to every
+ * tableau pile, and a foundation with "Runs" takes complete runs king to
+ * ace of one suit only, collected after every move and deal within the
+ * same undo step (collect_runs()).
+ *
  * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
  * Released under the MIT License, see LICENSE.
  */
@@ -170,8 +177,11 @@ int game_undo(struct Game *g)
 
 void game_deal(struct Game *g, const struct Rules *r, unsigned long seed)
 {
+    /* suits taken, in this order, when the variant has fewer than four:
+     * spades, hearts, clubs, diamonds (rows of the card set: c d h s) */
+    static const unsigned char order[4] = { 3, 2, 0, 1 };
     unsigned char deck[MAXCARDS];
-    int n = 0, i, k, s, rk;
+    int n = 0, i, k, s, rk, nsuits = r->suits ? r->suits : 4;
 
     g->r = r;
     g->seed = seed ? seed : 1;
@@ -184,7 +194,7 @@ void game_deal(struct Game *g, const struct Rules *r, unsigned long seed)
 
     for (k = 0; k < r->decks; k++)
         for (s = 0; s < 4; s++)
-            for (rk = 1; rk <= 13; rk++) deck[n++] = CARD_MAKE(s, rk);
+            for (rk = 1; rk <= 13; rk++) deck[n++] = CARD_MAKE(order[s % nsuits], rk);
     /* a few rounds of warming up, small seeds give poor first numbers */
     for (i = 0; i < 8; i++) rnd(g, 2);
     shuffle(g, deck, n);
@@ -241,6 +251,26 @@ static int fits(const struct PileRule *pr, unsigned char below, unsigned char ca
 }
 
 /**
+ * @brief May a card lie on another within a sequence moved as one?
+ *
+ * As fits(), but with the pile's MoveSuit rule if it has one: Spider
+ * builds on any suit but moves only runs of one suit.
+ *
+ * @param pr The rules of the pile.
+ * @param below The card below.
+ * @param card The card on it.
+ * @return Non-zero if so.
+ */
+static int move_fits(const struct PileRule *pr, unsigned char below, unsigned char card)
+{
+    struct PileRule m;
+    if (pr->movesuit < 0) return fits(pr, below, card);
+    m = *pr;
+    m.suit = pr->movesuit;
+    return fits(&m, below, card);
+}
+
+/**
  * @brief May count cards starting with card go on a pile (Tableau)?
  * @param g The game.
  * @param dst The pile.
@@ -253,7 +283,7 @@ static int accepts(const struct Game *g, int dst, unsigned char card, int count)
     const struct PileRule *pr = &g->r->piles[dst];
     const struct Pile *p = &g->p[dst];
 
-    if (pr->type == PT_STOCK || pr->type == PT_WASTE) return 0;
+    if (pr->type == PT_STOCK || pr->type == PT_WASTE || pr->runs) return 0;
     if (pr->max && p->n + count > pr->max) return 0;
     if (count > 1 && pr->type == PT_FOUNDATION) return 0;
     if (!p->n) {
@@ -305,7 +335,8 @@ int game_can_drag(const struct Game *g, int pile, int index)
     const struct Pile *p = &g->p[pile];
     int i;
 
-    if (index < 0 || index >= p->n || !(p->c[index] & CARD_UP) || game_won(g)) return 0;
+    if (index < 0 || index >= p->n || !(p->c[index] & CARD_UP) || pr->runs || game_won(g)) return 0;
+
     switch (g->r->engine) {
     case ENG_PAIRS:
         return index == p->n - 1 && game_playable(g, pile);
@@ -318,7 +349,7 @@ int game_can_drag(const struct Game *g, int pile, int index)
     case MOVE_SEQUENCE:
     case MOVE_LIMITED:
         for (i = index; i < p->n - 1; i++)
-            if (!(p->c[i + 1] & CARD_UP) || !fits(pr, p->c[i], p->c[i + 1])) return 0;
+            if (!(p->c[i + 1] & CARD_UP) || !move_fits(pr, p->c[i], p->c[i + 1])) return 0;
         return pr->move == MOVE_SEQUENCE || p->n - index <= limited_max(g, pile, -1);
     case MOVE_ANY:
         return 1;
@@ -394,6 +425,51 @@ static void autoflip(struct Game *g)
     }
 }
 
+/**
+ * @brief Does a tableau pile end in a complete run, king to ace in one suit?
+ * @param g The game.
+ * @param pile The pile.
+ * @return Non-zero if so.
+ */
+static int complete_run(const struct Game *g, int pile)
+{
+    const struct Pile *p = &g->p[pile];
+    int k, b = p->n - 13;
+    if (b < 0) return 0;
+    for (k = 0; k < 13; k++) {
+        unsigned char c = p->c[b + k];
+        if (!(c & CARD_UP) || CARD_RANK(c) != 13 - k || CARD_SUIT(c) != CARD_SUIT(p->c[b])) return 0;
+    }
+    return 1;
+}
+
+/**
+ * @brief Move complete runs from the tableau to empty "Runs" foundations.
+ *
+ * Each run is one move from tableau to foundation for the points; it is
+ * laid down from the ace up, so the king shows. Makes no undo step: the
+ * runs go with the move or deal that completed them.
+ *
+ * @param g The game.
+ */
+static void collect_runs(struct Game *g)
+{
+    int i, j, k;
+    for (i = 0; i < g->r->npiles; i++) {
+        struct Pile *p = &g->p[i];
+        if (g->r->piles[i].type != PT_TABLEAU) continue;
+        while (complete_run(g, i)) {
+            for (j = 0; j < g->r->npiles; j++)
+                if (g->r->piles[j].type == PT_FOUNDATION && g->r->piles[j].runs && !g->p[j].n) break;
+            if (j == g->r->npiles) return;
+            for (k = 0; k < 13; k++) g->p[j].c[k] = p->c[--p->n];
+            g->p[j].n = 13;
+            add_score(g, g->r->score.move[PT_TABLEAU][PT_FOUNDATION]);
+            autoflip(g);
+        }
+    }
+}
+
 int game_move(struct Game *g, int src, int index, int dst)
 {
     int discard;
@@ -407,6 +483,7 @@ int game_move(struct Game *g, int src, int index, int dst)
     } else
         transfer(g, src, index, dst, 0);
     autoflip(g);
+    collect_runs(g);
     g->moves++;
     if (game_won(g)) add_score(g, g->r->score.win);
     return 1;
@@ -425,7 +502,9 @@ static int all_on_foundations(const struct Game *g, int id)
         if (g->r->piles[i].type == PT_FOUNDATION)
             for (k = 0; k < g->p[i].n; k++)
                 if (CARD_ID(g->p[i].c[k]) == id) n++;
-    return n >= g->r->decks;
+    if (CARD_SUIT(id) != 3 && (g->r->suits == 1 || (g->r->suits == 2 && CARD_SUIT(id) != 2)))
+        return 1;   /* this suit is not in play */
+    return n >= g->r->decks * 4 / (g->r->suits ? g->r->suits : 4);
 }
 
 /**
@@ -549,6 +628,26 @@ static void deal_one(struct Game *g, int stock, int dst)
 }
 
 /**
+ * @brief May a stock without waste deal to the tableau now?
+ *
+ * Needs cards on the stock and, unless the stock's DealToEmpty allows
+ * it, a card on every tableau pile (Spider).
+ *
+ * @param g The game.
+ * @param stock The stock pile.
+ * @return Non-zero if so.
+ */
+static int can_deal_tableau(const struct Game *g, int stock)
+{
+    int i;
+    if (!g->p[stock].n) return 0;
+    if (!g->r->piles[stock].dealempty)
+        for (i = 0; i < g->r->npiles; i++)
+            if (g->r->piles[i].type == PT_TABLEAU && !g->p[i].n) return 0;
+    return 1;
+}
+
+/**
  * @brief Click on the stock: deal, turn the waste over or reshuffle.
  * @param g The game.
  * @param stock The stock pile.
@@ -569,16 +668,23 @@ static int stock_click(struct Game *g, int stock)
         g->moves++;
         return 1;
     }
-    if (s->n) {
+    if (s->n && waste >= 0) {
         save(g);
-        if (waste >= 0) {
-            for (k = 0; k < pr->draw && s->n; k++) deal_one(g, stock, waste);
-        } else {
-            /* no waste: one card to every tableau pile (Spider style) */
-            for (i = 0; i < g->r->npiles && s->n; i++)
-                if (g->r->piles[i].type == PT_TABLEAU) deal_one(g, stock, i);
-        }
+        for (k = 0; k < pr->draw && s->n; k++) deal_one(g, stock, waste);
         g->moves++;
+        return 1;
+    }
+    if (waste < 0) {
+        /* no waste: one card to every tableau pile (Spider style); the
+         * points of Stock>Tableau count once per deal                  */
+        if (!can_deal_tableau(g, stock)) return 0;
+        save(g);
+        for (i = 0; i < g->r->npiles && s->n; i++)
+            if (g->r->piles[i].type == PT_TABLEAU) deal_one(g, stock, i);
+        add_score(g, g->r->score.move[PT_STOCK][PT_TABLEAU]);
+        collect_runs(g);
+        g->moves++;
+        if (game_won(g)) add_score(g, g->r->score.win);
         return 1;
     }
     if (waste >= 0 && g->p[waste].n && game_redeals_left(g)) {
@@ -673,7 +779,19 @@ static int to_foundation(const struct Game *g, unsigned char card)
 }
 
 /**
+ * @brief Does only an empty tableau pile keep the stock from dealing?
+ * @param g The game.
+ * @return Non-zero if so.
+ */
+static int deal_blocked(const struct Game *g)
+{
+    int stock = first_of(g, PT_STOCK);
+    return stock >= 0 && first_of(g, PT_WASTE) < 0 && g->p[stock].n && !can_deal_tableau(g, stock);
+}
+
+/**
  * @brief Is a move worth making (see game_hint())?
+
  * @param g The game.
  * @param src From.
  * @param index The lowest card.
@@ -684,6 +802,7 @@ static int useful(const struct Game *g, int src, int index, int dst)
 {
     const struct PileRule *s = &g->r->piles[src], *d = &g->r->piles[dst];
     const struct Pile *p = &g->p[src];
+    int blocked;
 
     switch (g->r->engine) {
     case ENG_PAIRS:
@@ -697,8 +816,18 @@ static int useful(const struct Game *g, int src, int index, int dst)
         return s->type == PT_TABLEAU && index > 0 &&
                (!(p->c[index - 1] & CARD_UP) || to_foundation(g, p->c[index - 1]));
     if (d->type == PT_FOUNDATION || s->type != PT_TABLEAU) return 1;
-    if (index == 0) return g->p[dst].n > 0;     /* empties a pile */
-    return !(p->c[index - 1] & CARD_UP) || to_foundation(g, p->c[index - 1]);
+    /* an empty pile keeps the stock from dealing (Spider): fill it with a
+     * card not built on the one below (so it cannot go back), and do not
+     * empty another pile                                                 */
+    blocked = deal_blocked(g);
+    if (index == 0) return !blocked && g->p[dst].n > 0;     /* empties a pile */
+    if (blocked && d->type == PT_TABLEAU && !g->p[dst].n && !fits(s, p->c[index - 1], p->c[index]))
+        return 1;
+
+    if (!(p->c[index - 1] & CARD_UP) || to_foundation(g, p->c[index - 1])) return 1;
+    /* joins a run it is not part of yet (MoveSuit: a card of its suit) */
+    return s->movesuit >= 0 && d->type == PT_TABLEAU && g->p[dst].n &&
+           !move_fits(s, p->c[index - 1], p->c[index]) && move_fits(d, top(g, dst), p->c[index]);
 }
 
 /**
@@ -746,7 +875,8 @@ static int stock_helps(const struct Game *g)
 
     if (stock < 0) return 0;
     if (g->r->engine == ENG_GAPS) return game_redeals_left(g) != 0;
-    if (first_of(g, PT_WASTE) < 0) return g->p[stock].n > 0;    /* deals to the tableau */
+    if (first_of(g, PT_WASTE) < 0) return can_deal_tableau(g, stock);
+
     n = stock_cards(g, c);
     for (i = 0; i < n; i++) {
         if (g->r->engine == ENG_PAIRS) {

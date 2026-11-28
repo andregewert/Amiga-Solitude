@@ -192,6 +192,7 @@ static void section_default(struct Section *s, int type)
     s->p.type = type;
     s->p.row = s->p.col = -1;
     s->p.cover[0] = s->p.cover[1] = -1;
+    s->p.movesuit = -1;
     s->count = 1;
     s->dx2 = 2;
     s->rows = s->cols = 1;
@@ -200,6 +201,7 @@ static void section_default(struct Section *s, int type)
         s->p.base = BASE_NONE;
         s->p.draw = 1;
         s->p.redeals = REDEALS_UNLIMITED;
+        s->p.dealempty = 1;
         break;
     case PT_WASTE:
         s->p.base = BASE_NONE;
@@ -323,6 +325,9 @@ static int game_key(struct Rules *r, const char *key, const char *v)
     } else if (same(key, "Decks")) {
         if (!number(&v, &n, 0) || *v || n < 1 || n > 2) return 0;
         r->decks = n;
+    } else if (same(key, "Suits")) {
+        if (!number(&v, &n, 0) || *v || (n != 1 && n != 2 && n != 4)) return 0;
+        r->suits = n;
     } else if (same(key, "Sum")) {
         if (!number(&v, &n, 0) || *v || n < 2 || n > 26) return 0;
         r->sum = n;
@@ -383,6 +388,9 @@ static int pile_key(struct Section *s, const char *key, const char *v)
     } else if (same(key, "Suit")) {
         if ((n = lookup(v, suits)) < 0) return 0;
         s->p.suit = n;
+    } else if (same(key, "MoveSuit")) {
+        if ((n = lookup(v, suits)) < 0) return 0;
+        s->p.movesuit = n;
     } else if (same(key, "Move")) {
         if ((n = lookup(v, moves)) < 0) return 0;
         s->p.move = n;
@@ -403,6 +411,12 @@ static int pile_key(struct Section *s, const char *key, const char *v)
         if (same(v, "unlimited")) s->p.redeals = REDEALS_UNLIMITED;
         else if (!number(&t, &n, 0) || *t || n < 0 || n > 100) return 0;
         else s->p.redeals = n;
+    } else if (same(key, "DealToEmpty")) {
+        if (!yesno(v, &n)) return 0;
+        s->p.dealempty = n;
+    } else if (same(key, "Runs")) {
+        if (!yesno(v, &n)) return 0;
+        s->p.runs = n;
     } else if (same(key, "Deal")) {
         s->p.deal_down = s->p.deal_up = s->p.deal_rest = 0;
         return deal(v, s);
@@ -690,6 +704,8 @@ int rules_parse(const char *text, long len, struct Rules *r, int *errline, const
 
     memset(r, 0, sizeof(*r));
     r->decks = 1;
+    r->suits = 4;
+
     r->sum = 13;
     r->first = 2;
     r->win = WIN_FOUNDATIONS;
