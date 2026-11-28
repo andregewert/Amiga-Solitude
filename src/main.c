@@ -69,7 +69,7 @@ struct Entry {
 /** Menu commands (user data of the menu items). */
 enum {
     CMD_NEW = 1, CMD_RESTART, CMD_UNDO, CMD_SAVE, CMD_ABOUT, CMD_QUIT,
-    CMD_TABLECOLOUR, CMD_LOADCARDS, CMD_HINT, CMD_SELCOLOUR, CMD_AUTOPLAY, CMD_STATS,
+    CMD_TABLECOLOUR, CMD_LOADCARDS, CMD_HINT, CMD_SELCOLOUR, CMD_AUTOPLAY, CMD_STATS, CMD_ANIMATION,
     CMD_GAME = 0x100,       /**< + index of the game */
     CMD_CARDS = 0x200,      /**< + index of the card set */
     CMD_OPTION = 0x300      /**< + 16 * option + choice */
@@ -523,7 +523,7 @@ static void check_item(int menunum, int count, int checked)
  */
 static BOOL make_menu(void)
 {
-    static struct NewMenu nm[24 + 2 * MAXENTRIES + MAXOPTIONS * (1 + MAXCHOICES)];
+    static struct NewMenu nm[25 + 2 * MAXENTRIES + MAXOPTIONS * (1 + MAXCHOICES)];
     int k = 0, i, j;
 
     ITEM(NM_TITLE, S(MSG_MENU_PROJECT), NULL, 0, 0, 0);
@@ -532,6 +532,7 @@ static BOOL make_menu(void)
     ITEM(NM_ITEM, S(MSG_MENU_UNDO), "Z", 0, 0, CMD_UNDO);
     ITEM(NM_ITEM, S(MSG_MENU_HINT), "H", 0, 0, CMD_HINT);
     ITEM(NM_ITEM, S(MSG_MENU_AUTOPLAY), NULL, CHECKIT | MENUTOGGLE | (set.autoplay ? CHECKED : 0), 0, CMD_AUTOPLAY);
+    ITEM(NM_ITEM, S(MSG_MENU_ANIMATION), NULL, CHECKIT | MENUTOGGLE | (set.animate ? CHECKED : 0), 0, CMD_ANIMATION);
     ITEM(NM_ITEM, S(MSG_MENU_STATS), NULL, 0, 0, CMD_STATS);
     ITEM(NM_ITEM, NM_BARLABEL, NULL, 0, 0, 0);
     ITEM(NM_ITEM, S(MSG_MENU_TABLECOLOUR), "T", 0, 0, CMD_TABLECOLOUR);
@@ -914,6 +915,11 @@ static void after_move(void)
     if (won) {
         struct EasyStruct es = { sizeof(struct EasyStruct), 0, (UBYTE *)APPNAME, NULL, NULL };
         char time[12];
+        if (set.animate) {
+            view_celebrate(&view);
+            view_redraw(&view);
+        }
+
         clock_text(time);
         es.es_TextFormat = (UBYTE *)S(rules.score.on ? MSG_WON_POINTS : MSG_WON);
         es.es_GadgetFormat = (UBYTE *)S(MSG_WON_GADGETS);
@@ -961,6 +967,9 @@ static BOOL command(ULONG cmd)
     case CMD_AUTOPLAY:
         set.autoplay = !set.autoplay;
         if (set.autoplay) after_move();
+        break;
+    case CMD_ANIMATION:
+        set.animate = !set.animate;
         break;
     case CMD_STATS:
         show_stats();

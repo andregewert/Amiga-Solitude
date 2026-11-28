@@ -56,7 +56,8 @@
 #define MSG_STATS_GADGETS            51
 #define MSG_STATS_RESET              52
 #define MSG_STATS_RESET_GADGETS      53
-#define MSG_COUNT                    54
+#define MSG_MENU_ANIMATION           54
+#define MSG_COUNT                    55
 
 /* the built-in (English) strings, defined where SOLITUDE_STRINGS is set */
 #ifdef SOLITUDE_STRINGS
@@ -115,6 +116,7 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "OK|Reset",
     "Reset the statistics of\n%s?",
     "Reset|Cancel",
+    "Win animation",
 };
 #endif
 

@@ -18,6 +18,12 @@
  * game_click() (stock, Gaps), and else selects the card. A double click
  * goes to game_dblclick() (to the foundation, remove a king).
  *
+ * The win animation (view_celebrate()) draws straight into "work" and
+ * leaves "scene" alone, so the trail is gone with the next redraw. It
+ * waits for the display (WaitTOF()) after each step of a card and reads
+ * the window's messages itself while it runs.
+ *
+
  * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
  * Released under the MIT License, see LICENSE.
  */
@@ -729,4 +735,132 @@ BOOL view_button(struct GameView *v, UWORD code, WORD mx, WORD my, ULONG secs, U
         v->sel_pile = -1;
     view_redraw(v);
     return changed;
+}
+
+/*****************************************************************************/
+/* win animation                                                             */
+
+/** Fraction bits of the positions and speeds of the win animation. */
+#define FIX 4
+
+/**
+ * @brief Next random number of the win animation (xorshift32).
+ * @param state The state, not 0.
+ * @param n Upper limit, at least 1.
+ * @return A number from 0 to n-1.
+ */
+static int anim_rnd(ULONG *state, int n)
+{
+    ULONG x = *state;
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
+    *state = x;
+    return (int)(x % (ULONG)n);
+}
+
+/**
+ * @brief Handle the messages that came in during the win animation.
+ * @param v The view.
+ * @return TRUE if the animation is to stop.
+ */
+static BOOL anim_stop(struct GameView *v)
+{
+    struct MsgPort *port = v->win->UserPort;
+    struct IntuiMessage *m;
+
+    while ((m = (struct IntuiMessage *)port->mp_MsgList.lh_Head)->ExecMessage.mn_Node.ln_Succ) {
+        ULONG class = m->Class;
+        UWORD code = m->Code;
+        if (class != IDCMP_INTUITICKS && class != IDCMP_MOUSEMOVE && class != IDCMP_REFRESHWINDOW &&
+            !(class == IDCMP_MOUSEBUTTONS && code == SELECTDOWN))
+            return TRUE;    /* for the event loop */
+        GetMsg(port);
+        ReplyMsg((struct Message *)m);
+        if (class == IDCMP_REFRESHWINDOW) view_refresh(v);
+        else if (class == IDCMP_MOUSEBUTTONS) return TRUE;
+    }
+    return FALSE;
+}
+
+/**
+ * @brief Blit an area of the work buffer to the window, clipped to the table.
+ * @param v The view.
+ * @param x Area, buffer coordinates (may lie partly outside).
+ * @param y Area.
+ */
+static void anim_show(struct GameView *v, int x, int y)
+{
+    int w = v->cs->cw, h = v->cs->ch, th = v->bh - v->status_h;
+    if (x < 0) w += x, x = 0;
+    if (y < 0) h += y, y = 0;
+    if (x + w > v->bw) w = v->bw - x;
+    if (y + h > th) h = th - y;
+    show(v, x, y, w, h);
+}
+
+void view_celebrate(struct GameView *v)
+{
+    struct RastPort *rp;
+    const struct Game *g = v->g;
+    short left[MAXPILES];
+    int np = g->r->npiles, pile = -1, remaining = 0, i;
+    int cw, ch, floor, grav;
+    ULONG rng = g->seed * 2654435761UL | 1;
+
+    if (!v->win || !v->work || !v->cs) return;
+    rp = v->wlayer->rp;
+    cw = v->cs->cw;
+    ch = v->cs->ch;
+    floor = (v->bh - v->status_h - ch) << FIX;
+    grav = (ch << FIX) / 64 + 1;
+    for (i = 0; i < np; i++) remaining += left[i] = g->p[i].n;
+
+    while (remaining) {
+        const struct Pile *p;
+        int k, x, y, fx, fy, vx, vy;
+        unsigned char card;
+
+        /* the next pile with cards left, in turn */
+        do pile = (pile + 1) % np; while (!left[pile]);
+        p = &g->p[pile];
+        k = --left[pile];
+        remaining--;
+        card = p->c[k] | CARD_UP;
+        layout_card_pos(&v->lay, g, pile, k, &x, &y);
+
+        /* uncover what lies below it */
+        if (k) {
+            layout_card_pos(&v->lay, g, pile, k - 1, &fx, &fy);
+            draw_card(v, rp, p->c[k - 1], fx, fy);
+            anim_show(v, fx, fy);
+        } else if (g->r->piles[pile].type != PT_PYRAMID) {
+            int cell = g->r->piles[pile].type == PT_FOUNDATION && g->r->piles[pile].base == 1
+                       ? CS_FOUNDATION : CS_SLOT;
+            cardset_draw_cell(v->cs, rp, cell, 4, x, y);
+            anim_show(v, x, y);
+        }
+
+        /* off it goes: sideways at its own speed, up a little at first */
+        vx = ((cw << FIX) / 16 + anim_rnd(&rng, (cw << FIX) / 8 + 1)) * (anim_rnd(&rng, 2) ? 1 : -1);
+        vy = -anim_rnd(&rng, (ch << FIX) / 6 + 1);
+        fx = x << FIX;
+        fy = y << FIX;
+        for (;;) {
+            fx += vx;
+            vy += grav;
+            fy += vy;
+            if (fy > floor) {
+                fy = floor;
+                vy = -vy * 3 / 4;
+            }
+            x = fx >> FIX;
+            y = fy >> FIX;
+            if (x <= -cw || x >= v->bw) break;
+            draw_card(v, rp, card, x, y);
+            anim_show(v, x, y);
+            WaitTOF();
+            if (anim_stop(v)) return;
+        }
+    }
 }

@@ -189,7 +189,23 @@ void view_status(struct GameView *v, const char *left, const char *right);
 void view_hint(struct GameView *v, int src, int index, int dst);
 
 /**
+ * @brief The win animation: the cards jump off their piles one by one
+ *        and bounce over the table, leaving a trail, until they leave it.
+ *
+ * Runs until the last card is gone or the user presses the select
+ * button (that press is used up). Refresh, timer and pointer messages
+ * are handled on the way; any other message (menu, close, new size)
+ * also ends it and stays in the port for the event loop. The cards are
+ * drawn into the work buffer only, so view_redraw() afterwards shows
+ * the table again.
+ *
+ * @param v The view (the game is won).
+ */
+void view_celebrate(struct GameView *v);
+
+/**
  * @brief Forget selection, hint and drag (after undo or a new game).
+
  * @param v The view.
  */
 void view_reset(struct GameView *v);

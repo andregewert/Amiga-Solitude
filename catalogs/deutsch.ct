@@ -219,3 +219,7 @@ Statistik von\n%s\nzurücksetzen?
 MSG_STATS_RESET_GADGETS
 Zurücksetzen|Abbrechen
 ; Reset|Cancel
+;
+MSG_MENU_ANIMATION
+Gewinnanimation
+; Win animation

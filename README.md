@@ -12,6 +12,7 @@ Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
 - Drag and drop with the target marked, click-click, double click to the foundation, undo of up to 500 moves
 - Hint for a useful move; a message when none is left
 - Cards that are no longer needed elsewhere go to the foundations by themselves (*Project → Auto-move to foundations*)
+- A won game ends with the cards bouncing off the table (*Project → Win animation*, a click stops it)
 - Statistics per game and options: games played and won, wins in a row, best time and points (*Project → Statistics…*, kept in `ENVARC:Solitude.stats`)
 - Stock and waste show roughly how many cards they hold
 - Points from the rule file: Klondike standard or Vegas scoring, Pyramid, Gaps
@@ -44,6 +45,7 @@ Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
 | `TABLECOLOR=RRGGBB` | colour of the table (also `#RRGGBB`, `$RRGGBB` or three digits `RGB`), default `006A2A` |
 | `SELECTCOLOR=RRGGBB` | colour of the frame around the selected card (written like `TABLECOLOR`), default `0090FF` |
 | `AUTOPLAY=YES\|NO` | move safe cards to the foundations by themselves, default `YES` |
+| `ANIMATION=YES\|NO` | win animation, default `YES` |
 | `PUBSCREEN=<name>` | public screen, default the default one |
 | `LEFT=`, `TOP=` | window position |
 | `WIDTH=`, `HEIGHT=` | size of the table (inside of the window), within the limits of the game |

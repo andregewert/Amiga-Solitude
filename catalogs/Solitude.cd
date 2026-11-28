@@ -178,3 +178,6 @@ Reset the statistics of\n%s?
 ;
 MSG_STATS_RESET_GADGETS (//)
 Reset|Cancel
+;
+MSG_MENU_ANIMATION (//)
+Win animation

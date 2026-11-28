@@ -24,6 +24,7 @@ TOOLTYPES = (
     "(TABLECOLOR=006A2A)",
     "(SELECTCOLOR=0090FF)",
     "(AUTOPLAY=YES)",
+    "(ANIMATION=YES)",
     "(PUBSCREEN=Workbench)",
     "(WIDTH=480)",
     "(HEIGHT=360)",
