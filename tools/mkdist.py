@@ -21,6 +21,9 @@ from amigaicons import WBDRAWER, WBPROJECT, write_icon  # noqa: E402
 from distlib import copy, copytree, copy_devkit, latin1_copy, pack  # noqa: E402
 
 NAME = "Solitude"
+# file name on Aminet: mods/purg/Solitude.lha (a music module) is there
+# already, and Aminet updates an upload by its file name
+AMINET = "Solitude-AG"
 DIST = os.path.join(ROOT, "dist")
 PKG = os.path.join(DIST, NAME)
 MULTIVIEW = "SYS:Utilities/MultiView"
@@ -64,6 +67,10 @@ def main():
         write_icon(os.path.join(PKG, path), "Classic", role, WBPROJECT, default_tool=MULTIVIEW)
 
     pack(DIST, NAME)
+    # the same archive and readme under the Aminet name
+    for ext in (".lha", ".readme"):
+        shutil.copy2(os.path.join(DIST, NAME + ext), os.path.join(DIST, AMINET + ext))
+    print("Aminet:", AMINET + ".lha", AMINET + ".readme")
 
 
 if __name__ == "__main__":
