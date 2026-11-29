@@ -23,6 +23,9 @@ Variants:
 Solitude runs from its drawer; the AmigaGuide Solitude.guide (Help key)
 tells more.
 
+(In theory Solitude should run on OS 3.5 or 3.9 too; so far it has been tested
+on OS 3.2.3 only.)
+
 History
 -------
 1.0 (27.11.2026)
@@ -50,6 +53,9 @@ Alaska).
 
 Solitude läuft aus seiner Schublade; mehr in der AmigaGuide-Anleitung
 Solitude.guide (Help-Taste).
+
+(Solitude sollte theoretisch auch auf OS 3.5 oder 3.9 funktionieren;
+getestet wurde bisher nur OS 3.2.3.)
 
 Versionsgeschichte
 ------------------
