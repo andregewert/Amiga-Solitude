@@ -21,6 +21,12 @@ What spans several modules. Things that concern one module only are in its `@fil
 - `view.c` draws into an off-screen friend bitmap with a layer (for clipping) and blits to
   a simple refresh window. Dragging uses a second buffer, see the `@file` comment of
   `view.c`.
+- `view_redraw()` draws only the piles that changed since the last update (`struct
+  DrawnPile` in `view.h`), under a clip region, and blits only those rectangles. Anything
+  that changes what a pile looks like must therefore be part of `pile_state()`/
+  `pile_changed()`, or force a full update with `drawn_valid = FALSE` (as a new card set,
+  pen, back, rules, buffers and the win animation do). Code that draws into `work` itself
+  must record the area in `overlay` or clear `drawn_valid`.
 
 ## Window size
 

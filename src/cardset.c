@@ -134,9 +134,22 @@ void cardset_free(struct CardSet *cs)
     cs->bm = NULL;
 }
 
-void cardset_draw(const struct CardSet *cs, struct RastPort *rp, int col, int row, int x, int y)
+/**
+ * @brief Draw the first rows of a card, in bands that leave out its
+ *        transparent corners.
+ * @param cs The card set.
+ * @param rp Target.
+ * @param col Column in the picture.
+ * @param row Row in the picture.
+ * @param x Target position.
+ * @param y Target position.
+ * @param rows Rows to draw (at most the card height).
+ */
+static void draw_rows(const struct CardSet *cs, struct RastPort *rp, int col, int row, int x, int y, int rows)
 {
     int sx = col * cs->cw, sy = row * cs->ch, r = 0, n = cs->ch < CS_MAXHEIGHT ? cs->ch : CS_MAXHEIGHT;
+
+    if (rows < n) n = rows;
 
     /* bands of rows with the same transparent ends */
     while (r < n) {
@@ -146,6 +159,19 @@ void cardset_draw(const struct CardSet *cs, struct RastPort *rp, int col, int ro
             BltBitMapRastPort(cs->bm, sx + l, sy + r, rp, x + l, y + r, cs->cw - l - rt, k - r, 0xc0);
         r = k;
     }
+}
+
+void cardset_draw(const struct CardSet *cs, struct RastPort *rp, int col, int row, int x, int y)
+{
+    draw_rows(cs, rp, col, row, x, y, cs->ch);
+}
+
+void cardset_draw_top(const struct CardSet *cs, struct RastPort *rp, int col, int row, int x, int y, int visible)
+{
+    int corner = 0;
+    /* the card above lets the rows of its top corners through */
+    while (corner < cs->ch && corner < CS_MAXHEIGHT && (cs->left[corner] || cs->right[corner])) corner++;
+    draw_rows(cs, rp, col, row, x, y, visible + corner);
 }
 
 void cardset_draw_cell(const struct CardSet *cs, struct RastPort *rp, int col, int row, int x, int y)

@@ -14,6 +14,19 @@
 #include "cardset.h"
 #include "layout.h"
 
+/** What was drawn of a pile at the last update, to find the piles that changed. */
+struct DrawnPile {
+    short n;                        /**< cards drawn (without dragged or flying ones) */
+    short total;                    /**< cards in the pile (a fan to the right shows the top ones) */
+    short cell;                     /**< marker of the empty place, -1: cards or nothing */
+    short x;                        /**< position of the pile */
+    short y;                        /**< position of the pile */
+    short up;                       /**< fan step of face-up cards */
+    short down;                     /**< fan step of face-down cards */
+    struct Rect rc;                 /**< area covered (end inclusive) */
+    unsigned char c[MAXCARDS];      /**< the cards drawn */
+};
+
 /** The window, its buffers and the state of the mouse. */
 struct GameView {
     struct Window *win;             /**< the window */
@@ -67,6 +80,18 @@ struct GameView {
     BOOL changing;                  /**< view_begin_change() has saved the state before a change */
     BOOL hiding;                    /**< draw_scene() leaves out the cards in flight */
     short hide[MAXPILES];           /**< while hiding: cards drawn of each pile */
+    BOOL drawn_valid;               /**< drawn[] and the fields below describe scene; FALSE: draw everything */
+    struct DrawnPile drawn[MAXPILES]; /**< the piles as drawn into scene */
+    struct Rect drawn_sel;          /**< selection frame drawn, x1 < x0: none */
+    struct Rect drawn_target;       /**< target frame drawn, x1 < x0: none */
+    const struct CardSet *drawn_cs; /**< card set drawn with */
+    struct BitMap *drawn_bm;        /**< its bitmap (a reloaded set has a new one) */
+    const struct Rules *drawn_rules;/**< rules drawn */
+    struct BitMap *drawn_scene;     /**< buffer drawn into */
+    LONG drawn_table;               /**< table pen drawn with */
+    LONG drawn_selpen;              /**< selection pen drawn with */
+    WORD drawn_back;                /**< card back drawn */
+    struct Rect overlay;            /**< area where work differs from scene (dragged cards), x1 < x0: none */
 };
 
 /**
@@ -141,9 +166,13 @@ BOOL view_fits(struct GameView *v, const struct Game *g, const struct CardSet *c
 void view_set_game(struct GameView *v, struct Game *g, struct CardSet *cs);
 
 /**
- * @brief Draw everything again (after a move or a new deal).
+ * @brief Bring the window up to date (after a move, a new deal or a
+ *        change of selection, colours, card set or back).
  *
  * Buffers that no longer have the window's size are made anew first.
+ * Only the piles that changed since the last update are drawn again, and
+ * only their area goes to the window (see view.c);
+ * after a new size, a new card set, colour or back everything is drawn.
  *
  * @param v The view.
  */

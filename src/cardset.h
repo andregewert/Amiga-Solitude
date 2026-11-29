@@ -79,6 +79,23 @@ void cardset_free(struct CardSet *cs);
 void cardset_draw(const struct CardSet *cs, struct RastPort *rp, int col, int row, int x, int y);
 
 /**
+ * @brief Draw the top of a card that lies under another one.
+ *
+ * Draws the rows that show above a card lying visible rows lower, and
+ * those its rounded top corners let through: far fewer blits than a
+ * whole card on slow graphics boards.
+ *
+ * @param cs The card set.
+ * @param rp Target.
+ * @param col Column in the picture.
+ * @param row Row in the picture.
+ * @param x Target position.
+ * @param y Target position.
+ * @param visible Rows up to the card on top (may be more than the card).
+ */
+void cardset_draw_top(const struct CardSet *cs, struct RastPort *rp, int col, int row, int x, int y, int visible);
+
+/**
  * @brief Draw a whole cell without leaving out the corners (markers).
  * @param cs The card set.
  * @param rp Target.

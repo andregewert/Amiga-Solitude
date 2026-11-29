@@ -12,6 +12,21 @@
  * everything is drawn again. Both bitmaps carry a layer, which clips all drawing to them;
  * each layer needs a Layer_Info of its own (see alloc_buffers()).
  *
+ * Only what changed is drawn again: view_redraw() compares every pile
+ * with what was drawn of it last time (struct DrawnPile: its cards, the
+ * cards left out while dragging or flying, its position and fan steps)
+ * and the frames of selection and target. The areas of the piles that
+ * differ, old and new, are merged into a few disjoint rectangles; scene
+ * gets a clip region of them, the table is filled and every pile that
+ * touches them is drawn (the layer clips the rest), and only these
+ * rectangles are blitted to work and to the window. A move usually
+ * touches two piles, so on graphics boards behind a slow bus (Zorro II,
+ * PCMCIA) far fewer blits cross it. Everything is drawn after new
+ * buffers, a new card set (or one reloaded for a table colour), pens,
+ * back or rules, and after the win animation, which draws into work.
+ * Cards under a fan going down are drawn only as far as they show
+ * (cardset_draw_top()).
+ *
  * Mouse: a press on a card that may be taken starts a drag after the
  * pointer moved a few pixels; otherwise the release is a click. A click
  * first completes a selection (click, click), then is passed to
@@ -221,6 +236,7 @@ static void free_buffers(struct GameView *v)
     if (v->work) FreeBitMap(v->work);
     v->scene = v->work = NULL;
     v->bw = v->bh = 0;
+    v->drawn_valid = FALSE;         /* new buffers may get the same address */
 }
 
 /**
@@ -316,7 +332,15 @@ static void draw_pile(struct GameView *v, struct RastPort *rp, int i)
     }
     for (k = start; k < n; k++) {
         layout_card_pos(&v->lay, v->g, i, k, &x, &y);
-        draw_card(v, rp, p->c[k], x, y);
+        if (pr->fan == FAN_DOWN && k < n - 1) {
+            /* covered by the next card: only its top shows */
+            int nx, ny;
+            unsigned char c = p->c[k];
+            layout_card_pos(&v->lay, v->g, i, k + 1, &nx, &ny);
+            if (c & CARD_UP) cardset_draw_top(v->cs, rp, CARD_RANK(c) - 1, CARD_SUIT(c), x, y, ny - y);
+            else cardset_draw_top(v->cs, rp, CS_BACKCOL(v->back < v->cs->nbacks ? v->back : 0), 4, x, y, ny - y);
+        } else
+            draw_card(v, rp, p->c[k], x, y);
     }
 }
 
@@ -428,20 +452,273 @@ static void draw_status(struct GameView *v)
     }
 }
 
+/** Most rectangles an update collects (old and new area of every pile, frames, overlay). */
+#define MAXRECTS (2 * MAXPILES + 8)
+
+/** Rectangles to draw again, disjoint, end inclusive. */
+struct RectList {
+    int n;                          /**< used */
+    struct Rect r[MAXRECTS];        /**< the rectangles */
+};
+
+/** An empty rectangle (x1 < x0). */
+static const struct Rect no_rect = { 0, 0, -1, -1 };
+
 /**
- * @brief Draw the whole table and the status bar into the scene buffer.
- * @param v The view.
+ * @brief Do two rectangles overlap or touch?
+ * @param a One.
+ * @param b The other.
+ * @return Non-zero if so.
  */
-static void draw_scene(struct GameView *v)
+static int rects_meet(const struct Rect *a, const struct Rect *b)
 {
-    struct RastPort *rp = v->slayer->rp;
+    return a->x0 <= b->x1 + 1 && b->x0 <= a->x1 + 1 && a->y0 <= b->y1 + 1 && b->y0 <= a->y1 + 1;
+}
+
+/**
+ * @brief Add a rectangle, clipped to the buffer; rectangles that meet are
+ *        merged into their bounding box, so the list stays disjoint.
+ *
+ * When the list is full, everything collapses into one bounding box.
+ *
+ * @param v The view (buffer size).
+ * @param l The list.
+ * @param rc The rectangle; empty ones are ignored.
+ */
+static void add_rect(const struct GameView *v, struct RectList *l, const struct Rect *rc)
+{
+    struct Rect a = *rc;
     int i;
+
+    if (a.x0 < 0) a.x0 = 0;
+    if (a.y0 < 0) a.y0 = 0;
+    if (a.x1 > v->bw - 1) a.x1 = v->bw - 1;
+    if (a.y1 > v->bh - 1) a.y1 = v->bh - 1;
+    if (a.x1 < a.x0 || a.y1 < a.y0) return;
+    for (i = 0; i < l->n;)
+        if (rects_meet(&a, &l->r[i])) {
+            if (l->r[i].x0 < a.x0) a.x0 = l->r[i].x0;
+            if (l->r[i].y0 < a.y0) a.y0 = l->r[i].y0;
+            if (l->r[i].x1 > a.x1) a.x1 = l->r[i].x1;
+            if (l->r[i].y1 > a.y1) a.y1 = l->r[i].y1;
+            l->r[i] = l->r[--l->n];
+            i = 0;                  /* the bigger box may meet others now */
+        } else
+            i++;
+    if (l->n == MAXRECTS) {
+        for (i = 0; i < l->n; i++) {
+            if (l->r[i].x0 < a.x0) a.x0 = l->r[i].x0;
+            if (l->r[i].y0 < a.y0) a.y0 = l->r[i].y0;
+            if (l->r[i].x1 > a.x1) a.x1 = l->r[i].x1;
+            if (l->r[i].y1 > a.y1) a.y1 = l->r[i].y1;
+        }
+        l->n = 0;
+    }
+    l->r[l->n++] = a;
+}
+
+/**
+ * @brief Note how a pile is drawn now: cards, place marker, area.
+ *
+ * Follows draw_pile(): dragged cards and cards in flight are left out.
+ *
+ * @param v The view.
+ * @param i The pile.
+ * @param[out] d What is drawn.
+ */
+static void pile_state(struct GameView *v, int i, struct DrawnPile *d)
+{
+    const struct PileRule *pr = &v->g->r->piles[i];
+    const struct Pile *p = &v->g->p[i];
+    int n = p->n, x, y;
+
+    if (v->dragging && i == v->press_pile) n = v->press_index;
+    if (v->hiding && v->hide[i] < n) n = v->hide[i];
+    d->n = n;
+    d->total = p->n;
+    d->x = v->lay.x[i];
+    d->y = v->lay.y[i];
+    d->up = v->lay.up[i];
+    d->down = v->lay.down[i];
+    d->cell = -1;
+    if (n) memcpy(d->c, p->c, n);
+    else if (pr->type != PT_PYRAMID)
+        d->cell = pr->type == PT_STOCK ? (game_redeals_left(v->g) ? CS_REDEAL : CS_NOREDEAL)
+                : pr->type == PT_FOUNDATION && pr->base == 1 ? CS_FOUNDATION : CS_SLOT;
+    /* the positions of a pile grow in one direction: first and last card */
+    d->rc.x0 = d->x;
+    d->rc.y0 = d->y;
+    d->rc.x1 = d->x + v->cs->cw - 1;
+    d->rc.y1 = d->y + v->cs->ch - 1;
+    if (n > 1) {
+        layout_card_pos(&v->lay, v->g, i, n - 1, &x, &y);
+        if (x < d->rc.x0) d->rc.x0 = x;
+        if (y < d->rc.y0) d->rc.y0 = y;
+        if (x + v->cs->cw - 1 > d->rc.x1) d->rc.x1 = x + v->cs->cw - 1;
+        if (y + v->cs->ch - 1 > d->rc.y1) d->rc.y1 = y + v->cs->ch - 1;
+    }
+}
+
+/**
+ * @brief Has a pile changed since it was drawn?
+ * @param a As drawn.
+ * @param b As it is now.
+ * @return Non-zero if it must be drawn again.
+ */
+static int pile_changed(const struct DrawnPile *a, const struct DrawnPile *b)
+{
+    return a->n != b->n || a->total != b->total || a->cell != b->cell || a->x != b->x || a->y != b->y ||
+           a->up != b->up || a->down != b->down || memcmp(a->c, b->c, b->n);
+}
+
+/**
+ * @brief The selection frame as draw_selection() draws it.
+ * @param v The view.
+ * @param[out] rc Its area, empty if there is none.
+ */
+static void selection_rect(struct GameView *v, struct Rect *rc)
+{
+    int x0, y0, x1, y1;
+    *rc = no_rect;
+    if (v->sel_pile < 0 || v->sel_index >= v->g->p[v->sel_pile].n) return;
+    layout_card_pos(&v->lay, v->g, v->sel_pile, v->sel_index, &x0, &y0);
+    layout_card_pos(&v->lay, v->g, v->sel_pile, v->g->p[v->sel_pile].n - 1, &x1, &y1);
+    rc->x0 = x0;
+    rc->y0 = y0;
+    rc->x1 = x1 + v->cs->cw - 1;
+    rc->y1 = y1 + v->cs->ch - 1;
+}
+
+/**
+ * @brief The target frame as draw_target() draws it.
+ * @param v The view.
+ * @param[out] rc Its area, empty if there is none.
+ */
+static void target_rect(struct GameView *v, struct Rect *rc)
+{
+    int x, y, t = v->dragging ? v->drop_target : v->hint_target;
+    *rc = no_rect;
+    if (t < 0) return;
+    layout_card_pos(&v->lay, v->g, t, v->g->p[t].n - 1, &x, &y);
+    rc->x0 = x;
+    rc->y0 = y;
+    rc->x1 = x + v->cs->cw - 1;
+    rc->y1 = y + v->cs->ch - 1;
+}
+
+/**
+ * @brief Are two rectangles the same (both empty counts as the same)?
+ * @param a One.
+ * @param b The other.
+ * @return Non-zero if so.
+ */
+static int same_rect(const struct Rect *a, const struct Rect *b)
+{
+    if (a->x1 < a->x0 && b->x1 < b->x0) return 1;
+    return a->x0 == b->x0 && a->y0 == b->y0 && a->x1 == b->x1 && a->y1 == b->y1;
+}
+
+/**
+ * @brief Draw into scene what changed since the last update.
+ *
+ * Collects the old and new areas of the piles that changed and of
+ * changed frames, fills them with the table and draws the piles and
+ * frames over them under a clip region. Draws everything, status bar
+ * included, when drawn_valid is FALSE or anything the whole table
+ * depends on has changed. Expects layout_arrange() done.
+ *
+ * @param v The view.
+ * @param[out] l The rectangles drawn (in buffer coordinates).
+ */
+static void update_scene(struct GameView *v, struct RectList *l)
+{
+    static struct DrawnPile now;
+    struct RastPort *rp = v->slayer->rp;
+    struct Region *rg = NULL;
+    struct Rect sel, tgt;
+    int i, k, np = v->g->r->npiles, th = v->bh - v->status_h;
+    BOOL all;
+
+    l->n = 0;
+    all = !v->drawn_valid || v->drawn_cs != v->cs || v->drawn_bm != v->cs->bm || v->drawn_rules != v->g->r ||
+          v->drawn_scene != v->scene || v->drawn_table != v->tablepen || v->drawn_selpen != v->selpen ||
+          v->drawn_back != v->back;
+    selection_rect(v, &sel);
+    target_rect(v, &tgt);
+    if (!all) {
+        for (i = 0; i < np; i++) {
+            pile_state(v, i, &now);
+            if (pile_changed(&v->drawn[i], &now)) {
+                add_rect(v, l, &v->drawn[i].rc);
+                add_rect(v, l, &now.rc);
+            }
+            v->drawn[i] = now;
+        }
+        if (!same_rect(&sel, &v->drawn_sel)) {
+            add_rect(v, l, &v->drawn_sel);
+            add_rect(v, l, &sel);
+        }
+        if (!same_rect(&tgt, &v->drawn_target)) {
+            add_rect(v, l, &v->drawn_target);
+            add_rect(v, l, &tgt);
+        }
+        /* frames that did not change are drawn again where the clip region
+         * lets them, the rest of them is still in scene                  */
+        if (!l->n) return;
+        /* the status bar is not part of a partial update */
+        for (k = 0; k < l->n; k++)
+            if (l->r[k].y1 > th - 1) l->r[k].y1 = th - 1;
+        if ((rg = NewRegion())) {
+            for (k = 0; k < l->n; k++) {
+                struct Rectangle r;
+                if (l->r[k].y1 < l->r[k].y0) continue;
+                r.MinX = l->r[k].x0;
+                r.MinY = l->r[k].y0;
+                r.MaxX = l->r[k].x1;
+                r.MaxY = l->r[k].y1;
+                OrRectRegion(rg, &r);
+            }
+            InstallClipRegion(v->slayer, rg);
+        } else
+            all = TRUE;             /* no region: draw everything */
+    }
+    if (all) {
+        struct Rect whole;
+        whole.x0 = 0;
+        whole.y0 = 0;
+        whole.x1 = v->bw - 1;
+        whole.y1 = v->bh - 1;
+        l->n = 0;
+        add_rect(v, l, &whole);
+        for (i = 0; i < np; i++) pile_state(v, i, &v->drawn[i]);
+    }
     SetAPen(rp, v->tablepen);
-    RectFill(rp, 0, 0, v->bw - 1, v->bh - v->status_h - 1);
-    for (i = 0; i < v->g->r->npiles; i++) draw_pile(v, rp, i);
+    if (all) RectFill(rp, 0, 0, v->bw - 1, th - 1);
+    else
+        for (k = 0; k < l->n; k++)
+            if (l->r[k].y1 >= l->r[k].y0) RectFill(rp, l->r[k].x0, l->r[k].y0, l->r[k].x1, l->r[k].y1);
+    for (i = 0; i < np; i++) {
+        BOOL touch = all;
+        for (k = 0; k < l->n && !touch; k++) touch = rects_meet(&v->drawn[i].rc, &l->r[k]);
+        if (touch) draw_pile(v, rp, i);
+    }
     draw_selection(v, rp);
     draw_target(v, rp);
-    draw_status(v);
+    if (all) draw_status(v);
+    if (rg) {
+        InstallClipRegion(v->slayer, NULL);
+        DisposeRegion(rg);
+    }
+    v->drawn_sel = sel;
+    v->drawn_target = tgt;
+    v->drawn_cs = v->cs;
+    v->drawn_bm = v->cs->bm;
+    v->drawn_rules = v->g->r;
+    v->drawn_scene = v->scene;
+    v->drawn_table = v->tablepen;
+    v->drawn_selpen = v->selpen;
+    v->drawn_back = v->back;
+    v->drawn_valid = TRUE;
 }
 
 /**
@@ -473,13 +750,32 @@ void view_status(struct GameView *v, const char *left, const char *right)
 
 void view_redraw(struct GameView *v)
 {
+    static struct RectList l;
+    int k;
+
     /* buffers of the window's size, also should a NEWSIZE have been missed */
     if (!v->win || !alloc_buffers(v)) return;
     layout_arrange(&v->lay, v->g, v->bw, v->bh - v->status_h);
-    draw_scene(v);
-    BltBitMap(v->scene, 0, 0, v->work, 0, 0, v->bw, v->bh, 0xc0, 0xff, NULL);
+    update_scene(v, &l);
+    /* where work still shows dragged cards from before */
+    add_rect(v, &l, &v->overlay);
+    v->overlay = no_rect;
+    if (v->dragging) {
+        struct Rect d;
+        d.x0 = v->drag_x;
+        d.y0 = v->drag_y;
+        d.x1 = v->drag_x + v->drag_w - 1;
+        d.y1 = v->drag_y + v->drag_h - 1;
+        add_rect(v, &l, &d);
+        v->overlay = d;
+    }
+    for (k = 0; k < l.n; k++)
+        if (l.r[k].y1 >= l.r[k].y0)
+            BltBitMap(v->scene, l.r[k].x0, l.r[k].y0, v->work, l.r[k].x0, l.r[k].y0,
+                      l.r[k].x1 - l.r[k].x0 + 1, l.r[k].y1 - l.r[k].y0 + 1, 0xc0, 0xff, NULL);
     if (v->dragging) draw_dragged(v, v->wlayer->rp, v->drag_x, v->drag_y);
-    show(v, 0, 0, v->bw, v->bh);
+    for (k = 0; k < l.n; k++)
+        show(v, l.r[k].x0, l.r[k].y0, l.r[k].x1 - l.r[k].x0 + 1, l.r[k].y1 - l.r[k].y0 + 1);
 }
 
 void view_newsize(struct GameView *v)
@@ -548,6 +844,7 @@ BOOL view_open(struct GameView *v, struct Screen *scr, struct Game *g, struct Ca
     v->animate = animate, v->back = back;    /* set before: the table is drawn below */
     v->g = g;
     v->cs = cs;
+    v->overlay = no_rect;
     view_reset(v);
     compute_limits(v, g, cs, &prefw, &prefh);
     w = width > 0 ? width : prefw;
@@ -620,6 +917,7 @@ void view_set_game(struct GameView *v, struct Game *g, struct CardSet *cs)
     v->g = g;
     v->cs = cs;
     view_reset(v);
+    v->drawn_valid = FALSE;     /* other rules may have fewer piles: draw everything */
     compute_limits(v, g, cs, &prefw, &prefh);
     maxh = v->scr->Height - border_h(v);
     w = prefw;
@@ -777,6 +1075,10 @@ static void drag_to(struct GameView *v, int x, int y)
     v->drag_y = ny;
     BltBitMap(v->scene, ux0, uy0, v->work, ux0, uy0, ux1 - ux0, uy1 - uy0, 0xc0, 0xff, NULL);
     draw_dragged(v, v->wlayer->rp, nx, ny);
+    v->overlay.x0 = nx;
+    v->overlay.y0 = ny;
+    v->overlay.x1 = nx + v->drag_w - 1;
+    v->overlay.y1 = ny + v->drag_h - 1;
     show(v, ux0, uy0, ux1 - ux0, uy1 - uy0);
 }
 
@@ -1016,6 +1318,7 @@ void view_celebrate(struct GameView *v)
     ULONG rng = g->seed * 2654435761UL | 1, frame = 0, next = 0;
 
     if (!v->win || !v->work || !v->cs) return;
+    v->drawn_valid = FALSE;     /* it draws into work: the next update draws everything */
     rp = v->wlayer->rp;
     cw = v->cs->cw;
     ch = v->cs->ch;
@@ -1148,9 +1451,10 @@ void view_celebrate(struct GameView *v)
             anim_show(v, x, y);
         }
         WaitTOF();
-        if (anim_stop(v)) return;
+        if (anim_stop(v)) break;
         frame++;
     }
+    v->drawn_valid = FALSE;     /* also if a new size drew everything meanwhile */
 }
 
 /*****************************************************************************/
@@ -1169,7 +1473,20 @@ struct Flight {
     short x1;               /**< end */
     short y1;               /**< end */
     unsigned char card;     /**< the card as it lies at the end */
+    unsigned char src;      /**< pile it comes from */
+    unsigned char dst;      /**< pile it goes to */
 };
+
+/**
+ * @brief Is a pile stacked (no fan), so its cards lie on one another?
+ * @param g The game.
+ * @param pile The pile.
+ * @return Non-zero if so.
+ */
+static int stacked(const struct Game *g, int pile)
+{
+    return g->r->piles[pile].fan == FAN_NONE;
+}
 
 void view_begin_change(struct GameView *v)
 {
@@ -1216,6 +1533,7 @@ static void box_add(int *box, int x, int y, int cw, int ch)
 void view_end_change(struct GameView *v, BOOL changed)
 {
     static struct Flight fl[MAXCARDS];
+    static struct RectList dirty;
     static unsigned char gone[MAXPILES][MAXCARDS];
     const struct Game *g = v->g;
     struct RastPort *rp;
@@ -1251,12 +1569,17 @@ void view_end_change(struct GameView *v, BOOL changed)
                     if (!gone[j][m] && CARD_ID(anim_old.p[j].c[m]) == id) {
                         gone[j][m] = 1;
                         found = 1;
-                        layout_card_pos(&anim_lay, &anim_old, j, m, &x, &y);
+                        fl[n].src = j;
+                        /* from one stack to another (a waste turned
+                         * over): all fly as one pile, top to top     */
+                        layout_card_pos(&anim_lay, &anim_old, j, stacked(g, j) && stacked(g, i) ?
+                                        anim_old.p[j].n - 1 : m, &x, &y);
                         fl[n].x0 = x;
                         fl[n].y0 = y;
                     }
             if (!found) continue;   /* it just appears at the end */
-            layout_card_pos(&v->lay, g, i, k, &x, &y);
+            fl[n].dst = i;
+            layout_card_pos(&v->lay, g, i, stacked(g, fl[n].src) && stacked(g, i) ? g->p[i].n - 1 : k, &x, &y);
             fl[n].x1 = x;
             fl[n].y1 = y;
             fl[n].card = g->p[i].c[k];
@@ -1272,22 +1595,37 @@ void view_end_change(struct GameView *v, BOOL changed)
         view_redraw(v);
         return;
     }
+    /* of cards flying as one pile only the top one is seen: draw only it
+     * (it comes last, the flights are in the order of the target pile)  */
+    for (k = m = 0; k < n; k++) {
+        int l, covered = 0;
+        for (l = k + 1; l < n && !covered; l++)
+            covered = fl[l].src == fl[k].src && fl[l].dst == fl[k].dst && stacked(g, fl[k].src) &&
+                      stacked(g, fl[k].dst);
+        if (!covered) fl[m++] = fl[k];
+    }
+    n = m;
 
-    /* the table as it is now, without the cards in flight */
+    /* the table as it is now, without the cards in flight; only the piles
+     * that changed are drawn, the first frame shows their area         */
     v->hiding = TRUE;
-    draw_scene(v);
+    update_scene(v, &dirty);
     v->hiding = FALSE;
-    BltBitMap(v->scene, 0, 0, v->work, 0, 0, v->bw, v->bh, 0xc0, 0xff, NULL);
     rp = v->wlayer->rp;
     /* four fifths of the frames of a quarter card each, at least 2 and at
      * most 10 frames (a fifth of a second on PAL)                         */
     steps = (far / (cw / 4 + 1) + 2) * 4 / 5;
     if (steps < 2) steps = 2;
     if (steps > 10) steps = 10;
-    prev[0] = 0;
-    prev[1] = 0;
-    prev[2] = v->bw;
-    prev[3] = th;           /* the first frame shows the whole table */
+    prev[0] = prev[1] = 0x7fff;
+    prev[2] = prev[3] = -0x7fff;
+    for (k = 0; k < dirty.n; k++)
+        box_add(prev, dirty.r[k].x0, dirty.r[k].y0, dirty.r[k].x1 - dirty.r[k].x0 + 1,
+                dirty.r[k].y1 - dirty.r[k].y0 + 1);
+    if (v->overlay.x1 >= v->overlay.x0)     /* (none: no drag before a flight) */
+        box_add(prev, v->overlay.x0, v->overlay.y0, v->overlay.x1 - v->overlay.x0 + 1,
+                v->overlay.y1 - v->overlay.y0 + 1);
+    v->overlay = no_rect;
     for (f = 0; f <= steps; f++) {
         box[0] = prev[0];
         box[1] = prev[1];
