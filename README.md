@@ -30,8 +30,16 @@ Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
 
 ## Requirements
 
-- AmigaOS 3.2
+- AmigaOS 3.2 (so far only tested on 3.2.3; OS 3.5 or 3.9 should work in theory)
 - A screen with at least 8 colours (16 or more look better)
+
+Solitude is made to run on *real* hardware, not only in an emulator. Tested configurations:
+
+- Amiga 1200 / TF1260 / P-Vision RTG
+- Amiga 1200 / Warp1240 / RTG
+- Amiga 1200 / Trinity 1260 / AGA
+- Amiga 1200 / PiStorm32 lite + CM4 / RTG
+- Amiga 2000 / TF536 (68030) / GBAPII++ RTG
 
 ## Playing
 

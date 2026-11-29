@@ -31,8 +31,16 @@ Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 
 ## Voraussetzungen
 
-- AmigaOS 3.2
+- AmigaOS 3.2 (bisher nur auf 3.2.3 getestet; theoretisch sollten auch OS 3.5 oder 3.9 funktionieren)
 - Bildschirm mit mindestens 8 Farben (besser 16 oder mehr)
+
+Solitude ist darauf ausgelegt, auf *echter* Hardware (nicht nur im Emulator) zu laufen. Getestete Konfigurationen:
+
+- Amiga 1200 / TF1260 / P-Vision RTG
+- Amiga 1200 / Warp1240 / RTG
+- Amiga 1200 / Trinity 1260 / AGA
+- Amiga 1200 / PiStorm32 lite + CM4 / RTG
+- Amiga 2000 / TF536 (68030) / GBAPII++ RTG
 
 ## Bedienung
 
