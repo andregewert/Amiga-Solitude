@@ -1191,6 +1191,26 @@ static int anim_rnd(ULONG *state, int n)
 }
 
 /**
+ * @brief Frames (1/50 s) since a moment taken with CurrentTime().
+ *
+ * The animations are timed by this, not by counting WaitTOF(): where
+ * drawing a frame takes longer than one (a graphics board behind Zorro
+ * II), they skip steps and keep their speed.
+ *
+ * @param s0 Seconds of the moment.
+ * @param m0 Microseconds of the moment.
+ * @return The frames, at least 0.
+ */
+static int frames_since(ULONG s0, ULONG m0)
+{
+    ULONG s, m;
+    LONG d;
+    CurrentTime(&s, &m);
+    d = (LONG)(s - s0) * 50 + ((LONG)m - (LONG)m0) / 20000;
+    return d < 0 ? 0 : d > 10000 ? 10000 : (int)d;
+}
+
+/**
  * @brief Handle the messages that came in during the win animation.
  * @param v The view.
  * @return TRUE if the animation is to stop.
@@ -1316,6 +1336,7 @@ void view_celebrate(struct GameView *v)
     int cw, ch, th, style, maxfly, every;
     LONG cx, cy, floor, grav, ysn, ysd;
     ULONG rng = g->seed * 2654435761UL | 1, frame = 0, next = 0;
+    ULONG s0, m0;
 
     if (!v->win || !v->work || !v->cs) return;
     v->drawn_valid = FALSE;     /* it draws into work: the next update draws everything */
@@ -1341,118 +1362,128 @@ void view_celebrate(struct GameView *v)
     default:            maxfly = 6; every = 8; break;
     }
 
+    /* steps of the animation by the clock: where a frame takes longer to
+     * draw, several steps are computed and only the last one drawn      */
+    CurrentTime(&s0, &m0);
     while (remaining || active) {
-        /* the next card leaves its pile */
-        if (remaining && active < maxfly && frame >= next) {
-            struct Flyer *f;
-            const struct Pile *p;
-            int k, x, y, ux, uy;
+        int sub, nsub = frames_since(s0, m0) - (int)frame;
+        if (nsub < 1) nsub = 1;
+        if (nsub > 8) nsub = 8;
+        for (sub = 0; sub < nsub && (remaining || active); sub++) {
+            BOOL last = sub == nsub - 1;
+            /* the next card leaves its pile */
+            if (remaining && active < maxfly && frame >= next) {
+                struct Flyer *f;
+                const struct Pile *p;
+                int k, x, y, ux, uy;
 
-            for (f = fly; f->on; f++) ;
-            do pile = (pile + 1) % np; while (!left[pile]);
-            p = &g->p[pile];
-            k = --left[pile];
-            remaining--;
-            layout_card_pos(&v->lay, g, pile, k, &x, &y);
-            /* uncover what lies below it */
-            if (k) {
-                layout_card_pos(&v->lay, g, pile, k - 1, &ux, &uy);
-                draw_card(v, rp, p->c[k - 1], ux, uy);
-                anim_show(v, ux, uy);
-            } else if (g->r->piles[pile].type != PT_PYRAMID) {
-                int cell = g->r->piles[pile].type == PT_FOUNDATION && g->r->piles[pile].base == 1
-                           ? CS_FOUNDATION : CS_SLOT;
-                cardset_draw_cell(v->cs, rp, cell, 4, x, y);
+                for (f = fly; f->on; f++) ;
+                do pile = (pile + 1) % np; while (!left[pile]);
+                p = &g->p[pile];
+                k = --left[pile];
+                remaining--;
+                layout_card_pos(&v->lay, g, pile, k, &x, &y);
+                /* uncover what lies below it */
+                if (k) {
+                    layout_card_pos(&v->lay, g, pile, k - 1, &ux, &uy);
+                    draw_card(v, rp, p->c[k - 1], ux, uy);
+                    anim_show(v, ux, uy);
+                } else if (g->r->piles[pile].type != PT_PYRAMID) {
+                    int cell = g->r->piles[pile].type == PT_FOUNDATION && g->r->piles[pile].base == 1
+                               ? CS_FOUNDATION : CS_SLOT;
+                    cardset_draw_cell(v->cs, rp, cell, 4, x, y);
+                    anim_show(v, x, y);
+                }
+                f->on = TRUE;
+                f->card = p->c[k] | CARD_UP;
+                f->fx = (LONG)x << FIX;
+                f->fy = (LONG)y << FIX;
+                switch (style) {
+                case ANIM_BOUNCE:   /* sideways at its own speed, up a little at first */
+                    f->vx = (((LONG)cw << FIX) / 16 + anim_rnd(&rng, ((LONG)cw << FIX) / 8 + 1)) *
+                            (anim_rnd(&rng, 2) ? 1 : -1);
+                    f->vy = -anim_rnd(&rng, ((LONG)ch << FIX) / 6 + 1);
+                    break;
+                case ANIM_STAR: {   /* golden angle: the rays spread evenly */
+                    int a = launched * 98;
+                    LONG s = ((LONG)cw << FIX) / 10;
+                    f->fx = cx;
+                    f->fy = cy;
+                    f->vx = icos(a) * s / 1024;
+                    f->vy = isin(a) * s / 1024 * ysn / ysd;
+                    break;
+                }
+                case ANIM_SPIRAL:
+                    f->fx = cx;
+                    f->fy = cy;
+                    f->r = 0;
+                    f->a = launched * 98;
+                    break;
+                default: {          /* fountain: high enough for 60 to 100 % of the table */
+                    LONG h = ((LONG)th << FIX) * (6 + anim_rnd(&rng, 5)) / 10;
+                    f->fx = cx;
+                    f->fy = floor;
+                    f->vy = -(LONG)isqrt((ULONG)(2 * grav * h));
+                    f->vx = anim_rnd(&rng, ((LONG)cw << FIX) * 2 / 7 + 1) - ((LONG)cw << FIX) / 7;
+                    break;
+                }
+                }
+                launched++;
+                active++;
+                next = frame + every;
+            }
+
+            /* every card in flight one step on, drawn over its trail */
+            for (i = 0; i < MAXFLY; i++) {
+                struct Flyer *f = &fly[i];
+                int x, y;
+                if (!f->on) continue;
+                switch (style) {
+                case ANIM_BOUNCE:
+                    f->fx += f->vx;
+                    f->vy += grav;
+                    f->fy += f->vy;
+                    if (f->fy > floor) {
+                        f->fy = floor;
+                        f->vy = -f->vy * 3 / 4;
+                    }
+                    break;
+                case ANIM_STAR:
+                    f->fx += f->vx;
+                    f->fy += f->vy;
+                    f->vx += f->vx / 16;
+                    f->vy += f->vy / 16;
+                    break;
+                case ANIM_SPIRAL:
+                    f->r += ((LONG)cw << FIX) / 24 + f->r / 40;
+                    f->a += 5;
+                    f->fx = cx + icos(f->a) * (f->r >> FIX) / 1024 * (1 << FIX);
+                    f->fy = cy + isin(f->a) * (f->r >> FIX) / 1024 * ysn / ysd * (1 << FIX);
+                    break;
+                default:
+                    f->fx += f->vx;
+                    f->vy += grav;
+                    f->fy += f->vy;
+                    break;
+                }
+                x = f->fx >> FIX;
+                y = f->fy >> FIX;
+                /* gone at the sides and the bottom; above the table only the
+                 * star and the spiral, the others fall back                  */
+                if (x <= -cw || x >= v->bw || y >= th ||
+                    (y <= -ch && (style == ANIM_STAR || style == ANIM_SPIRAL))) {
+                    f->on = FALSE;
+                    active--;
+                    continue;
+                }
+                if (!last) continue;    /* skipped step: no trail */
+                draw_card(v, rp, f->card, x, y);
                 anim_show(v, x, y);
             }
-            f->on = TRUE;
-            f->card = p->c[k] | CARD_UP;
-            f->fx = (LONG)x << FIX;
-            f->fy = (LONG)y << FIX;
-            switch (style) {
-            case ANIM_BOUNCE:   /* sideways at its own speed, up a little at first */
-                f->vx = (((LONG)cw << FIX) / 16 + anim_rnd(&rng, ((LONG)cw << FIX) / 8 + 1)) *
-                        (anim_rnd(&rng, 2) ? 1 : -1);
-                f->vy = -anim_rnd(&rng, ((LONG)ch << FIX) / 6 + 1);
-                break;
-            case ANIM_STAR: {   /* golden angle: the rays spread evenly */
-                int a = launched * 98;
-                LONG s = ((LONG)cw << FIX) / 10;
-                f->fx = cx;
-                f->fy = cy;
-                f->vx = icos(a) * s / 1024;
-                f->vy = isin(a) * s / 1024 * ysn / ysd;
-                break;
-            }
-            case ANIM_SPIRAL:
-                f->fx = cx;
-                f->fy = cy;
-                f->r = 0;
-                f->a = launched * 98;
-                break;
-            default: {          /* fountain: high enough for 60 to 100 % of the table */
-                LONG h = ((LONG)th << FIX) * (6 + anim_rnd(&rng, 5)) / 10;
-                f->fx = cx;
-                f->fy = floor;
-                f->vy = -(LONG)isqrt((ULONG)(2 * grav * h));
-                f->vx = anim_rnd(&rng, ((LONG)cw << FIX) * 2 / 7 + 1) - ((LONG)cw << FIX) / 7;
-                break;
-            }
-            }
-            launched++;
-            active++;
-            next = frame + every;
-        }
-
-        /* every card in flight one step on, drawn over its trail */
-        for (i = 0; i < MAXFLY; i++) {
-            struct Flyer *f = &fly[i];
-            int x, y;
-            if (!f->on) continue;
-            switch (style) {
-            case ANIM_BOUNCE:
-                f->fx += f->vx;
-                f->vy += grav;
-                f->fy += f->vy;
-                if (f->fy > floor) {
-                    f->fy = floor;
-                    f->vy = -f->vy * 3 / 4;
-                }
-                break;
-            case ANIM_STAR:
-                f->fx += f->vx;
-                f->fy += f->vy;
-                f->vx += f->vx / 16;
-                f->vy += f->vy / 16;
-                break;
-            case ANIM_SPIRAL:
-                f->r += ((LONG)cw << FIX) / 24 + f->r / 40;
-                f->a += 5;
-                f->fx = cx + icos(f->a) * (f->r >> FIX) / 1024 * (1 << FIX);
-                f->fy = cy + isin(f->a) * (f->r >> FIX) / 1024 * ysn / ysd * (1 << FIX);
-                break;
-            default:
-                f->fx += f->vx;
-                f->vy += grav;
-                f->fy += f->vy;
-                break;
-            }
-            x = f->fx >> FIX;
-            y = f->fy >> FIX;
-            /* gone at the sides and the bottom; above the table only the
-             * star and the spiral, the others fall back                  */
-            if (x <= -cw || x >= v->bw || y >= th ||
-                (y <= -ch && (style == ANIM_STAR || style == ANIM_SPIRAL))) {
-                f->on = FALSE;
-                active--;
-                continue;
-            }
-            draw_card(v, rp, f->card, x, y);
-            anim_show(v, x, y);
+            frame++;
         }
         WaitTOF();
         if (anim_stop(v)) break;
-        frame++;
     }
     v->drawn_valid = FALSE;     /* also if a new size drew everything meanwhile */
 }
@@ -1534,6 +1565,7 @@ void view_end_change(struct GameView *v, BOOL changed)
 {
     static struct Flight fl[MAXCARDS];
     static struct RectList dirty;
+    ULONG s0, m0;
     static unsigned char gone[MAXPILES][MAXCARDS];
     const struct Game *g = v->g;
     struct RastPort *rp;
@@ -1617,16 +1649,33 @@ void view_end_change(struct GameView *v, BOOL changed)
     steps = (far / (cw / 4 + 1) + 2) * 4 / 5;
     if (steps < 2) steps = 2;
     if (steps > 10) steps = 10;
+    /* the first frame: the piles drawn again, each on its own (their
+     * bounding box may be most of the table), and the cards at the start */
+    if (v->overlay.x1 >= v->overlay.x0) add_rect(v, &dirty, &v->overlay);   /* (none: no drag before) */
+    v->overlay = no_rect;
+    for (k = 0; k < dirty.n; k++)
+        if (dirty.r[k].y1 >= dirty.r[k].y0)
+            BltBitMap(v->scene, dirty.r[k].x0, dirty.r[k].y0, v->work, dirty.r[k].x0, dirty.r[k].y0,
+                      dirty.r[k].x1 - dirty.r[k].x0 + 1, dirty.r[k].y1 - dirty.r[k].y0 + 1, 0xc0, 0xff, NULL);
     prev[0] = prev[1] = 0x7fff;
     prev[2] = prev[3] = -0x7fff;
+    for (k = 0; k < n; k++) {
+        draw_card(v, rp, fl[k].card, fl[k].x0, fl[k].y0);
+        box_add(prev, fl[k].x0, fl[k].y0, cw, ch);
+    }
     for (k = 0; k < dirty.n; k++)
-        box_add(prev, dirty.r[k].x0, dirty.r[k].y0, dirty.r[k].x1 - dirty.r[k].x0 + 1,
-                dirty.r[k].y1 - dirty.r[k].y0 + 1);
-    if (v->overlay.x1 >= v->overlay.x0)     /* (none: no drag before a flight) */
-        box_add(prev, v->overlay.x0, v->overlay.y0, v->overlay.x1 - v->overlay.x0 + 1,
-                v->overlay.y1 - v->overlay.y0 + 1);
-    v->overlay = no_rect;
-    for (f = 0; f <= steps; f++) {
+        show(v, dirty.r[k].x0, dirty.r[k].y0, dirty.r[k].x1 - dirty.r[k].x0 + 1, dirty.r[k].y1 - dirty.r[k].y0 + 1);
+    show(v, prev[0] > 0 ? prev[0] : 0, prev[1] > 0 ? prev[1] : 0,
+         (prev[2] < v->bw ? prev[2] : v->bw) - (prev[0] > 0 ? prev[0] : 0),
+         (prev[3] < th ? prev[3] : th) - (prev[1] > 0 ? prev[1] : 0));
+    /* then frame by frame, by the clock: a slow frame skips steps */
+    CurrentTime(&s0, &m0);
+    for (f = 0; f < steps;) {
+        int e;
+        WaitTOF();
+        e = frames_since(s0, m0);
+        f = e > f + 1 ? e : f + 1;
+        if (f > steps) f = steps;
         box[0] = prev[0];
         box[1] = prev[1];
         box[2] = prev[2];
@@ -1650,7 +1699,6 @@ void view_end_change(struct GameView *v, BOOL changed)
             draw_card(v, rp, fl[k].card, fl[k].x0 + (fl[k].x1 - fl[k].x0) * f / steps,
                       fl[k].y0 + (fl[k].y1 - fl[k].y0) * f / steps);
         show(v, box[0], box[1], box[2] - box[0], box[3] - box[1]);
-        WaitTOF();
     }
     view_redraw(v);
 }
