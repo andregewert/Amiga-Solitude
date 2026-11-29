@@ -1,5 +1,5 @@
 @database Solitude.guide
-@$VER: Solitude.guide 1.0 (27.11.2026)
+@$VER: Solitude.guide 1.0 (29.11.2026)
 @author André Gewert
 @(c) 2026 André Gewert
 @wordwrap
@@ -335,7 +335,7 @@ The statistics are kept in ENVARC:Solitude.stats (and ENV:), written after every
 @{b}Tool types@{ub}
 
 @{b}GAME=<name>@{ub} - game at start (file in Rules without ".rules"), default Klondike.
-@{b}CARDS=<name>@{ub} - card set (file in Cards without extension, or a full path); if not set, chosen by the size of the screen (Large from 1200x900, Classic from 1440x1000).
+@{b}CARDS=<name>@{ub} - card set (file in Cards without extension, or a full path); if not set, chosen by the size of the screen (Classic from 1024x768, or Large and then HiRes if the game does not fit).
 @{b}BACK=<n>@{ub} - card back, counted from 1, default 1.
 @{b}TABLECOLOR=RRGGBB@{ub} - colour of the table (also #RRGGBB, $RRGGBB or three digits RGB), default 006A2A. Grey if the screen has no similar colour.
 @{b}SELECTCOLOR=RRGGBB@{ub} - colour of the frame around the selected card, default 0090FF.
@@ -740,7 +740,7 @@ Die Statistik steht in ENVARC:Solitude.stats (und ENV:) und wird nach jedem Spie
 @{b}Tooltypes@{ub}
 
 @{b}GAME=<Name>@{ub} - Spiel beim Start (Datei in Rules ohne ".rules"), Vorgabe Klondike.
-@{b}CARDS=<Name>@{ub} - Kartensatz (Datei in Cards ohne Endung, oder ein vollständiger Pfad); ohne Angabe nach der Bildschirmgröße (Large ab 1200x900, Classic ab 1440x1000).
+@{b}CARDS=<Name>@{ub} - Kartensatz (Datei in Cards ohne Endung, oder ein vollständiger Pfad); ohne Angabe nach der Bildschirmgröße (Classic ab 1024x768, passt das Spiel nicht, Large und dann HiRes).
 @{b}BACK=<n>@{ub} - Kartenrückseite, gezählt ab 1, Vorgabe 1.
 @{b}TABLECOLOR=RRGGBB@{ub} - Farbe des Tisches (auch #RRGGBB, $RRGGBB oder drei Stellen RGB), Vorgabe 006A2A. Grau, wenn der Bildschirm keine ähnliche Farbe hat.
 @{b}SELECTCOLOR=RRGGBB@{ub} - Farbe des Rahmens um die gewählte Karte, Vorgabe 0090FF.

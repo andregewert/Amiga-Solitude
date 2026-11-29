@@ -61,7 +61,7 @@ Solitude ist darauf ausgelegt, auf *echter* Hardware (nicht nur im Emulator) zu 
 | Tooltype | Bedeutung |
 |---|---|
 | `GAME=<Name>` | Spiel beim Start (Datei in `Rules/` ohne `.rules`), Vorgabe `Klondike` |
-| `CARDS=<Name>` | Kartensatz (Datei in `Cards/` ohne Endung, oder ein vollständiger Pfad); ohne Angabe nach dem Bildschirm (`Large` ab 1200×900, `Classic` ab 1440×1000) |
+| `CARDS=<Name>` | Kartensatz (Datei in `Cards/` ohne Endung, oder ein vollständiger Pfad); ohne Angabe nach dem Bildschirm (`Classic` ab 1024×768, passt das Spiel nicht, `Large` und dann `HiRes`) |
 | `TABLECOLOR=RRGGBB` | Farbe des Tisches (auch `#RRGGBB`, `$RRGGBB` oder drei Stellen `RGB`), Vorgabe `006A2A`; grau, wenn der Bildschirm keine ähnliche Farbe hat |
 | `SELECTCOLOR=RRGGBB` | Farbe des Rahmens um die ausgewählte Karte (Schreibweisen wie `TABLECOLOR`), Vorgabe `0090FF` |
 | `AUTOPLAY=YES\|NO` | sichere Karten von selbst auf die Ablage legen, Vorgabe `YES` |

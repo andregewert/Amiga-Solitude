@@ -60,7 +60,7 @@ Solitude is made to run on *real* hardware, not only in an emulator. Tested conf
 | Tool type | Meaning |
 |---|---|
 | `GAME=<name>` | game at start (file in `Rules/` without `.rules`), default `Klondike` |
-| `CARDS=<name>` | card set (file in `Cards/` without extension, or a full path); chosen by the screen if not set (`Large` from 1200×900, `Classic` from 1440×1000) |
+| `CARDS=<name>` | card set (file in `Cards/` without extension, or a full path); chosen by the screen if not set (`Classic` from 1024×768, or `Large` and then `HiRes` if the game does not fit) |
 | `TABLECOLOR=RRGGBB` | colour of the table (also `#RRGGBB`, `$RRGGBB` or three digits `RGB`), default `006A2A`; grey if the screen has no similar colour |
 | `SELECTCOLOR=RRGGBB` | colour of the frame around the selected card (written like `TABLECOLOR`), default `0090FF` |
 | `AUTOPLAY=YES\|NO` | move safe cards to the foundations by themselves, default `YES` |

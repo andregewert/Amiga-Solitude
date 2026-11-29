@@ -4,8 +4,9 @@
  *
  * The games are the rule files in PROGDIR:Rules (menu "Game"), the card
  * sets the pictures in PROGDIR:Cards (menu "Cards"). Without the tool
- * type CARDS the set is chosen by the pixel aspect of the screen: LoRes
- * for pixels of half height (640x256), HiRes otherwise.
+ * type CARDS the set is chosen by the screen (default_cards()): LoRes
+ * for pixels of half height (640x256), Classic from 1024x768 (or the
+ * next smaller set if the game does not fit), HiRes otherwise.
  *
  * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
  * Released under the MIT License, see LICENSE.
@@ -269,28 +270,34 @@ static BOOL load_cards(const char *path, struct CardSet *cs)
 }
 
 /**
- * @brief The card set for the screen when none is set: LoRes for pixels
- *        of half height, Classic from 1440 x 1000, Large from 1200 x 900,
- *        HiRes otherwise; a missing set falls back to the next smaller
- *        one, at last to the first one.
- * @return Index of the card set.
+ * @brief The card sets to try when none is set, best first.
+ *
+ * Pixels of half height: LoRes, then HiRes. Otherwise Classic and Large
+ * from 1024 x 768 (start() takes the next one when the game does not fit
+ * with Classic), then HiRes. Missing sets are left out; if none is there,
+ * the first set of the menu.
+ *
+ * @param[out] idx Indices of the card sets (room for 3).
+ * @return Their number, at least 1.
  */
-static int default_cards(void)
+static int default_cards(int *idx)
 {
+    static const char *const lores[] = { "LoRes", "HiRes", NULL };
+    static const char *const other[] = { "Classic", "Large", "HiRes", NULL };
+    const char *const *names = other;
     struct DisplayInfo di;
     ULONG mode = GetVPModeID(&screen->ViewPort);
-    int i = -1;
+    int k, i, n = 0;
+
     if (mode != (ULONG)INVALID_ID && GetDisplayInfoData(NULL, (UBYTE *)&di, sizeof(di), DTAG_DISP, mode) &&
         di.Resolution.x && di.Resolution.y > di.Resolution.x * 3 / 2)
-        i = find_entry(sets, nsets, "LoRes");
-    else {
-        if (screen->Width >= 1440 && screen->Height >= 1000)
-            i = find_entry(sets, nsets, "Classic");
-        if (i < 0 && screen->Width >= 1200 && screen->Height >= 900)
-            i = find_entry(sets, nsets, "Large");
+        names = lores;
+    for (k = 0; names[k]; k++) {
+        if (names == other && k < 2 && (screen->Width < 1024 || screen->Height < 768)) continue;
+        if ((i = find_entry(sets, nsets, names[k])) >= 0) idx[n++] = i;
     }
-    if (i < 0) i = find_entry(sets, nsets, "HiRes");
-    return i < 0 ? 0 : i;
+    if (!n) idx[n++] = 0;
+    return n;
 }
 
 /** Highest game number; the number of a deal is its seed. */
@@ -1135,7 +1142,7 @@ static struct Library *open_lib(CONST_STRPTR name, ULONG version)
  */
 static BOOL start(void)
 {
-    int i;
+    int i, cand[3], ncand = 0, c = 0;
 
     if (!(ngames = scan((CONST_STRPTR)"PROGDIR:Rules/#?.rules", games))) {
         message(MSG_ERR_NOGAMES, 0, 0);
@@ -1162,7 +1169,10 @@ static BOOL start(void)
     } else if (set.cards[0])
         curset = find_entry(sets, nsets, set.cards);
     if (!cardpath[0]) {
-        if (curset < 0) curset = default_cards();
+        if (curset < 0) {
+            ncand = default_cards(cand);
+            curset = cand[0];
+        }
         cards_path(curset, cardpath);
         if (!load_cards(cardpath, &cards)) return FALSE;
     }
@@ -1176,9 +1186,16 @@ static BOOL start(void)
         curgame = i;
     }
     game_deal(&game, &rules, new_seed());
-    if (!view_fits(&view, &game, &cards)) {
-        message(MSG_ERR_TOOSMALL, (ULONG)rules.name, (ULONG)FilePart((STRPTR)cardpath));
-        return FALSE;
+    /* a set chosen by the screen may be too big for the game: the next one */
+    while (!view_fits(&view, &game, &cards)) {
+        if (++c >= ncand) {
+            message(MSG_ERR_TOOSMALL, (ULONG)rules.name, (ULONG)FilePart((STRPTR)cardpath));
+            return FALSE;
+        }
+        cardset_free(&cards);
+        curset = cand[c];
+        cards_path(curset, cardpath);
+        if (!load_cards(cardpath, &cards)) return FALSE;
     }
     if (!(visual = GetVisualInfo(screen, TAG_END)) || !make_menu()) return FALSE;
     /* before view_open(), which keeps them: it draws the table */
