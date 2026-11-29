@@ -18,18 +18,24 @@ sys.path.insert(0, os.path.join(ROOT, "amiga-devkit", "tools"))
 import amigaicons  # noqa: E402
 from amigaicons import WBTOOL, Canvas, register, write_icon  # noqa: E402
 
+# every tool type with its default (or an example where there is none),
+# disabled by the brackets: the icon of the archive shows what can be set
 TOOLTYPES = (
     "(GAME=Klondike)",
     "(CARDS=HiRes)",
+    "(PUBSCREEN=Workbench)",
     "(TABLECOLOR=006A2A)",
     "(SELECTCOLOR=0090FF)",
     "(AUTOPLAY=YES)",
-    "(ANIMATION=YES)",
     "(ANIMATEMOVES=YES)",
+    "(ANIMATION=YES)",
+    "(SOUND=NO)",
     "(BACK=1)",
-    "(PUBSCREEN=Workbench)",
+    "(LEFT=0)",
+    "(TOP=0)",
     "(WIDTH=480)",
     "(HEIGHT=360)",
+    "(OPTIONS.Klondike=1,1,1,1)",
 )
 
 

@@ -6,11 +6,13 @@ in bin/ (it runs from the archive), the AmigaGuide help Solitude.guide next to
 the program, the Aminet readme, LICENSE, the
 documentation (README*.md converted to ISO-8859-1) and the sources, which
 build without git (amiga-devkit is copied along). Every file and drawer
-gets a classic icon; the program icon is bin/Solitude.info from
-tools/mkicon.py. The common parts come from amiga-devkit/tools/distlib.py.
+gets a classic icon; the program icon is written fresh by tools/mkicon.py
+(bin/Solitude.info may hold the settings of a test run: Save settings
+writes into it), so it has all tool types disabled, with their defaults. The common parts come from amiga-devkit/tools/distlib.py.
 """
 import os
 import shutil
+import subprocess
 import sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
@@ -36,7 +38,7 @@ def main():
     copy(b("package", NAME + ".readme"), os.path.join(PKG, NAME + ".readme"))
     copy(b("LICENSE"), os.path.join(PKG, "LICENSE"))
     copy(b("bin", NAME), os.path.join(PKG, NAME))
-    copy(b("bin", NAME + ".info"), os.path.join(PKG, NAME + ".info"))
+    subprocess.run([sys.executable, b("tools", "mkicon.py"), os.path.join(PKG, NAME)], check=True)
     copy(b("bin", NAME + ".guide"), os.path.join(PKG, NAME + ".guide"))
     for d in ("Rules", "Cards", "Sounds", "Catalogs"):
         copytree(b("bin", d), os.path.join(PKG, d))
