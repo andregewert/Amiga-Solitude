@@ -13,6 +13,14 @@
  * with ADIOERR_NOALLOCATION, and the next sound allocates again. Writes
  * are sent with BeginIO(), not SendIO(), which would clear ADIOF_PERVOL.
  *
+ * Paula only notices that the DMA of a channel was switched off if it
+ * stays off for at least two sample periods (Hardware Reference Manual).
+ * audio.device stops the DMA when a write ends or is aborted and starts
+ * it again for the next one; on a fast CPU (PiStorm) both can follow
+ * within microseconds, and the new sound may then be lost. So a sound
+ * that follows one still playing, or one that ended less than a tick ago,
+ * waits a tick first (play_guard()).
+ *
  * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
  * Released under the MIT License, see LICENSE.
  */
@@ -68,6 +76,7 @@ static struct IOAudio *wr;                  /**< plays (CMD_WRITE) */
 static BOOL dev_open;                       /**< audio.device is open */
 static BOOL allocated;                      /**< a channel is ours (as far as we know) */
 static BOOL pending;                        /**< wr is out */
+static ULONG end_tick;                      /**< tick (ticks()) after which the last sound has surely ended */
 /** @} */
 
 /**
@@ -133,6 +142,30 @@ static void load_sample(struct Sample *s, const char *name)
         pos += 8 + ((len + 1) & ~1UL);
     }
     FreeVec(f);
+}
+
+/**
+ * @brief The time in ticks (1/50 s) since 1978, from DateStamp().
+ * @return The ticks (wraps after some 2.7 years, harmless here).
+ */
+static ULONG ticks(void)
+{
+    struct DateStamp ds;
+    DateStamp(&ds);
+    return ((ULONG)ds.ds_Days * 1440 + ds.ds_Minute) * TICKS_PER_SECOND * 60 + ds.ds_Tick;
+}
+
+/**
+ * @brief Give Paula time to see the DMA of the last sound off.
+ *
+ * Waits one tick (Delay(1)) after aborting a sound, or when the last one
+ * may have ended only just; a tick is far more than two sample periods.
+ *
+ * @param aborted A sound was cut off just now.
+ */
+static void play_guard(BOOL aborted)
+{
+    if (aborted || (LONG)(ticks() - end_tick) <= 0) Delay(1);
 }
 
 /** @brief Load all sounds, once. */
@@ -220,10 +253,12 @@ void sound_play(int id)
     if (!enabled || id < 0 || id >= SND_COUNT || !(s = &samples[id])->file) return;
     if (!open_device()) return;
     if (pending) {
-        if (!CheckIO((struct IORequest *)wr)) AbortIO((struct IORequest *)wr);
+        BOOL aborted = !CheckIO((struct IORequest *)wr);
+        if (aborted) AbortIO((struct IORequest *)wr);
         WaitIO((struct IORequest *)wr);
         pending = FALSE;
         if (wr->ioa_Request.io_Error == ADIOERR_NOALLOCATION) allocated = FALSE;   /* stolen */
+        play_guard(aborted);
     }
     if (!allocate()) return;
     wr->ioa_Request.io_Device = alloc->ioa_Request.io_Device;
@@ -239,6 +274,11 @@ void sound_play(int id)
     wr->ioa_Cycles = 1;
     BeginIO((struct IORequest *)wr);
     pending = TRUE;
+    /* its length in ticks, rounded up, and one tick to spare */
+    {
+        ULONG clock = SysBase->ex_EClockFrequency * 5;
+        end_tick = ticks() + (s->len * s->period) / (clock / TICKS_PER_SECOND) + 2;
+    }
 }
 
 void sound_close(void)
