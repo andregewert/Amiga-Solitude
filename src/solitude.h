@@ -19,7 +19,7 @@
 #define VERSION_NUMBER "1.0"
 
 /** Version with date, for $VER and the About requester. */
-#define VERSION_TEXT VERSION_NUMBER " (27.11.2026)"
+#define VERSION_TEXT VERSION_NUMBER " (29.11.2026)"
 
 /**
  * @brief Open the catalog in the user's language (locale.c).
