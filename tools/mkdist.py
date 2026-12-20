@@ -109,6 +109,13 @@ def main():
         if rel != DRAWER_ICON + ".info" and not os.path.exists(os.path.join(PKG, rel[:-len(".info")])):
             sys.exit("icon without a file in the archive: " + rel)
 
+    # no icon has a fixed position: Workbench places them in the drawer
+    for top, _, files in os.walk(os.path.join(PKG, "Icons")):
+        for f in files:
+            with open(os.path.join(top, f), "rb") as fh:
+                if f.endswith(".info") and fh.read(66)[58:66] != b"\x80\0\0\0" * 2:
+                    sys.exit("icon with a fixed position: " + os.path.relpath(os.path.join(top, f), PKG))
+
     # the Mason set is the default: the same files next to the package
     for rel in icons(mason):
         dst = os.path.join(DIST, NAME + ".info") if rel == DRAWER_ICON + ".info" else os.path.join(PKG, rel)
