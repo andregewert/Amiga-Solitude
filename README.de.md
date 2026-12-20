@@ -12,7 +12,7 @@ Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 - Spieloptionen aus der Regeldatei im Menü *Optionen* (Klondike: eine oder drei Karten, Neugeben, was ein leerer Stapel nimmt, Punkte)
 - Kartensätze sind einzelne Bilder in `Cards/`, geladen per Datatypes und an die Palette des
   Bildschirms angepasst; vier Sätze liegen bei (HiRes für quadratische Pixel, LoRes für 640×256, Large und Classic für große RTG-Bildschirme), jeder mit sechs Rückseiten (*Karten → Rückseite*)
-- Der Tisch ist eine Farbe oder ein gekacheltes Bild: Filz in Grün, Blau und Rot, Holz und Leinen liegen in `Backdrops/` bei, jedes Datatypes-Bild lässt sich laden (*Projekt → Tischbild*)
+- Der Tisch ist eine Farbe oder ein gekacheltes Bild: Filz in Grün, Blau und Rot, Holz, Leinen, Schiefer und Marmor liegen in `Backdrops/` bei, jedes Datatypes-Bild lässt sich laden (*Projekt → Tischbild*)
 - Fenster in der Größe veränderbar: mehr Platz heißt breitere Abstände und längere Fächer,
   die Karten werden nicht skaliert
 - Ziehen und Ablegen mit Markierung des Ziels, Klick-Klick, Doppelklick legt auf die Ablage, Rückgängig und Wiederholen über bis zu 500 Züge

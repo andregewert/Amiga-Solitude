@@ -12,7 +12,7 @@ Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
 - Game options from the rule file in the menu *Options* (Klondike: one or three cards, redeals, what an empty pile takes, scoring)
 - Card sets are single pictures in `Cards/`, loaded with datatypes and remapped to the
   screen's palette; four sets come along (HiRes for square pixels, LoRes for 640×256, Large and Classic for big RTG screens), each with six card backs (*Cards → Card back*)
-- The table is a colour or a tiled picture: felt in green, blue and red, wood and linen come along in `Backdrops/`, any datatypes picture can be loaded (*Project → Table picture*)
+- The table is a colour or a tiled picture: felt in green, blue and red, wood, linen, slate and marble come along in `Backdrops/`, any datatypes picture can be loaded (*Project → Table picture*)
 - Resizable window: more room means wider gaps and longer fans, the cards are not scaled
 - Drag and drop with the target marked, click-click, double click to the foundation, undo and redo of up to 500 moves
 - Hint for a useful move; a message when none is left

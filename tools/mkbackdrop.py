@@ -12,6 +12,8 @@ only change with this script.
   periods per tile). Felt has the default table colour (006A2A).
 - Wood: two planks with a seam, long grain lines along them that bend
   gently, fine fibres in between.
+- Slate: dark layers running slightly askew, fine grain, light flakes.
+- Marble: grey, with soft veins of turbulent noise.
 - Linen: a plain weave of single-pixel threads; every thread has its own
   shade and thicker places (slubs), crossings alternate over and under.
 
@@ -188,12 +190,54 @@ def linen(seed):
     return ramp((0x5c, 0x52, 0x40), (0xb4, 0xa6, 0x88)), quantise(values, rng, spread=2.4, dither=0.15)
 
 
+def slate(seed):
+    """Dark slate: cleavage layers running slightly askew, fine grain and a
+    few lighter flakes."""
+    rng = random.Random(seed)
+    layers = normalise(value_noise(rng, 2, 16))         # long, flat layers along x
+    shift = normalise(value_noise(rng, 2, 2))
+    grain = normalise(blur(value_noise(rng, 64)))
+    values = grid()
+    for y in range(SIZE):
+        for x in range(SIZE):
+            # the layers run one row down per tile width: still seamless
+            ly = (y + x // (SIZE // 2) + int(3 * shift[y][x])) % SIZE
+            values[y][x] = 0.7 * layers[ly][x] + 0.7 * grain[y][x]
+    for _ in range(40):                                  # flakes: short light dashes
+        x, y = rng.randrange(SIZE), rng.randrange(SIZE)
+        for t in range(rng.randint(2, 5)):
+            values[y][(x + t) % SIZE] += 1.2
+    values = normalise(values)
+    return ramp((0x26, 0x2a, 0x32), (0x5c, 0x64, 0x70)), quantise(values, rng, spread=2.6, dither=0.2)
+
+
+def marble(seed):
+    """Grey marble: soft veins of turbulent noise, a few darker ones."""
+    rng = random.Random(seed)
+    turb = fractal(rng, 2, 4)
+    turb2 = fractal(rng, 4, 3)
+    cloud = normalise(fractal(rng, 2, 3))
+    values = grid()
+    for y in range(SIZE):
+        for x in range(SIZE):
+            # diagonal stripes with whole periods per tile, bent by the noise
+            a = 2 * math.pi * (x + y) / SIZE
+            v1 = abs(math.sin(a + 1.8 * turb[y][x]))
+            v2 = abs(math.sin(2 * a + 1.0 + 1.6 * turb2[y][x]))
+            vein = (1.0 - v1) ** 4 + 0.35 * (1.0 - v2) ** 8
+            values[y][x] = 0.9 * cloud[y][x] - 1.6 * vein
+    values = normalise(values)
+    return ramp((0x44, 0x48, 0x4e), (0x9c, 0xa2, 0xa8)), quantise(values, rng, spread=2.4, dither=0.15)
+
+
 PICTURES = (
     ("Felt", lambda: felt((0x00, 0x6A, 0x2A), 1994)),
     ("FeltBlue", lambda: felt((0x14, 0x3C, 0x7C), 1995)),
     ("FeltRed", lambda: felt((0x82, 0x1C, 0x22), 1996)),
     ("Wood", lambda: wood(1997)),
     ("Linen", lambda: linen(1998)),
+    ("Slate", lambda: slate(1999)),
+    ("Marble", lambda: marble(2000)),
 )
 
 
