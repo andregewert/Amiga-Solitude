@@ -10,14 +10,17 @@ What spans several modules. Things that concern one module only are in its `@fil
   the set is used, because it owns the pens of the remapping.
 - No mask plane is used. `BltMaskBitMapRastPort()` takes the mask modulo from the source
   bitmap, which does not fit interleaved or chunky bitmaps. Instead:
-  - the pixels of the transparent colour (top left pixel of the picture) are painted with
-    the table pen right after loading, which makes the markers of row 4 correct on the
-    table (they are only drawn on empty places);
   - the transparent ends of the top and bottom rows of the first card are measured, and
-    `cardset_draw()` blits each card in bands that leave them out (rounded corners).
+    `cardset_draw()` blits each card in bands that leave them out (rounded corners);
+  - the markers of row 4 are measured as rectangles of their opaque pixels (runs of a row,
+    merged with equal runs below), and `cardset_draw_cell()` blits only those.
   - The original colours come from `PDTM_READPIXELARRAY` (RGB), independent of the remap.
-- Consequence: changing the table colour needs a reload of the card set with the new pen
-  (`choose_colour()` in `main.c`: new pen, load, then free the old set and pen).
+- Consequence: nothing of a card set depends on the table. The table is the table pen or a
+  picture (`backdrop.c`, tool type `BACKDROP`), which `fill_table()` in `view.c` tiles from
+  the top left corner of the buffer, so partial fills fit together. Code that draws a marker
+  over something else than freshly filled table must fill the table below it first (the win
+  animation does). A small picture is repeated into a tile of about 256 × 256 pixels, so a
+  fill needs few blits.
 - `view.c` draws into an off-screen friend bitmap with a layer (for clipping) and blits to
   a simple refresh window. Dragging uses a second buffer, see the `@file` comment of
   `view.c`.

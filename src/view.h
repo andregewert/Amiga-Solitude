@@ -12,6 +12,7 @@
 #include <intuition/intuition.h>
 
 #include "cardset.h"
+#include "backdrop.h"
 #include "layout.h"
 
 /** What was drawn of a pile at the last update, to find the piles that changed. */
@@ -33,6 +34,7 @@ struct GameView {
     struct Screen *scr;             /**< its screen */
     struct Game *g;                 /**< the game shown (not owned) */
     struct CardSet *cs;             /**< the card set (not owned) */
+    const struct Backdrop *backdrop;/**< picture of the table, NULL: the table pen (not owned; set before view_open(), which keeps it) */
     struct Layout lay;              /**< positions for the current size */
     struct BitMap *scene;           /**< the table without dragged cards */
     struct BitMap *work;            /**< what the window shows */
@@ -89,6 +91,8 @@ struct GameView {
     const struct Rules *drawn_rules;/**< rules drawn */
     struct BitMap *drawn_scene;     /**< buffer drawn into */
     LONG drawn_table;               /**< table pen drawn with */
+    const struct Backdrop *drawn_backdrop; /**< table picture drawn with */
+    struct BitMap *drawn_backdrop_bm; /**< its bitmap (a reloaded picture has a new one) */
     LONG drawn_selpen;              /**< selection pen drawn with */
     WORD drawn_back;                /**< card back drawn */
     struct Rect overlay;            /**< area where work differs from scene (dragged cards), x1 < x0: none */

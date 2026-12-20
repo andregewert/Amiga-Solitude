@@ -39,6 +39,7 @@ TOOLTYPES = (
     "(ANIMATION=YES)",
     "(SOUND=NO)",
     "(BACK=1)",
+    "(BACKDROP=Felt)",
     "(LEFT=0)",
     "(TOP=0)",
     "(WIDTH=480)",

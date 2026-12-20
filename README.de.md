@@ -12,6 +12,7 @@ Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 - Spieloptionen aus der Regeldatei im Menü *Optionen* (Klondike: eine oder drei Karten, Neugeben, was ein leerer Stapel nimmt, Punkte)
 - Kartensätze sind einzelne Bilder in `Cards/`, geladen per Datatypes und an die Palette des
   Bildschirms angepasst; vier Sätze liegen bei (HiRes für quadratische Pixel, LoRes für 640×256, Large und Classic für große RTG-Bildschirme), jeder mit sechs Rückseiten (*Karten → Rückseite*)
+- Der Tisch ist eine Farbe oder ein gekacheltes Bild: grüner Filz liegt in `Backdrops/` bei, jedes Datatypes-Bild lässt sich laden (*Projekt → Tischbild*)
 - Fenster in der Größe veränderbar: mehr Platz heißt breitere Abstände und längere Fächer,
   die Karten werden nicht skaliert
 - Ziehen und Ablegen mit Markierung des Ziels, Klick-Klick, Doppelklick legt auf die Ablage, Rückgängig und Wiederholen über bis zu 500 Züge
@@ -64,6 +65,7 @@ Solitude ist darauf ausgelegt, auf *echter* Hardware (nicht nur im Emulator) zu 
 | `CARDS=<Name>` | Kartensatz (Datei in `Cards/` ohne Endung, oder ein vollständiger Pfad); ohne Angabe nach dem Bildschirm (`Classic` ab 1024×768, passt das Spiel nicht, `Large` und dann `HiRes`) |
 | `TABLECOLOR=RRGGBB` | Farbe des Tisches (auch `#RRGGBB`, `$RRGGBB` oder drei Stellen `RGB`), Vorgabe `006A2A`; grau, wenn der Bildschirm keine ähnliche Farbe hat |
 | `SELECTCOLOR=RRGGBB` | Farbe des Rahmens um die ausgewählte Karte (Schreibweisen wie `TABLECOLOR`), Vorgabe `0090FF` |
+| `BACKDROP=<Name>` | Bild, gekachelt auf dem Tisch (Datei in `Backdrops/` ohne Endung, oder ein vollständiger Pfad), z. B. `Felt`; ohne Angabe die Tischfarbe |
 | `AUTOPLAY=YES\|NO` | sichere Karten von selbst auf die Ablage legen, Vorgabe `YES` |
 | `ANIMATION=YES\|NO` | Gewinnanimation, Vorgabe `YES` |
 | `ANIMATEMOVES=YES\|NO` | Züge animieren, Vorgabe `YES` |
@@ -75,7 +77,8 @@ Solitude ist darauf ausgelegt, auf *echter* Hardware (nicht nur im Emulator) zu 
 | `OPTIONS.<Spiel>=` | gewählte Spieloptionen, z. B. `OPTIONS.Klondike=2,1,1` (ab 1 gezählt, in der Reihenfolge des Menüs) |
 
 *Projekt → Tischfarbe…* und *Projekt → Rahmenfarbe…* wählen die Farben von Tisch und Auswahlrahmen mit Reglern, *Karten → Kartensatz laden…* einen
-Kartensatz auch außerhalb von `Cards/`. *Projekt → Einstellungen speichern* schreibt Spiel, Kartensatz, Tisch- und Rahmenfarbe, automatisches Ablegen, Klänge, Spieloptionen, Fensterposition und -größe ins Icon.
+Kartensatz auch außerhalb von `Cards/`. *Projekt → Tischbild* kachelt ein Bild aus `Backdrops/` oder, mit *Bild laden…*, ein beliebiges anderes auf den Tisch
+(*Keins* holt die Farbe zurück). *Projekt → Einstellungen speichern* schreibt Spiel, Kartensatz, Tischfarbe und -bild, Rahmenfarbe, automatisches Ablegen, Klänge, Spieloptionen, Fensterposition und -größe ins Icon.
 Aus der Shell: `Solitude [GAME] [CARDS=<Name>] [PUBSCREEN=<Name>]`.
 
 ## Regeldateien

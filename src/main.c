@@ -6,7 +6,10 @@
  * sets the pictures in PROGDIR:Cards (menu "Cards"). Without the tool
  * type CARDS the set is chosen by the screen (default_cards()): LoRes
  * for pixels of half height (640x256), Classic from 1024x768 (or the
- * next smaller set if the game does not fit), HiRes otherwise.
+ * next smaller set if the game does not fit), HiRes otherwise. The
+ * table pictures are the files in PROGDIR:Backdrops (submenu "Table
+ * picture" of "Project"); without the tool type BACKDROP the table has
+ * its colour.
  *
  * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
  * Released under the MIT License, see LICENSE.
@@ -40,6 +43,7 @@
 #include "rules.h"
 #include "game.h"
 #include "cardset.h"
+#include "backdrop.h"
 #include "view.h"
 #include "colorwin.h"
 #include "numberwin.h"
@@ -79,11 +83,12 @@ struct Entry {
 enum {
     CMD_NEW = 1, CMD_RESTART, CMD_UNDO, CMD_SAVE, CMD_ABOUT, CMD_QUIT,
     CMD_TABLECOLOUR, CMD_LOADCARDS, CMD_HINT, CMD_SELCOLOUR, CMD_AUTOPLAY, CMD_STATS, CMD_ANIMATION,
-    CMD_NUMBER, CMD_REDO, CMD_ANIMMOVES, CMD_HELP, CMD_ICONIFY, CMD_SOUND,
+    CMD_NUMBER, CMD_REDO, CMD_ANIMMOVES, CMD_HELP, CMD_ICONIFY, CMD_SOUND, CMD_LOADBACKDROP,
     CMD_GAME = 0x100,       /**< + index of the game */
     CMD_CARDS = 0x200,      /**< + index of the card set */
     CMD_OPTION = 0x300,     /**< + 16 * option + choice */
-    CMD_BACK = 0x400        /**< + index of the card back */
+    CMD_BACK = 0x400,       /**< + index of the card back */
+    CMD_BACKDROP = 0x500    /**< 0: no table picture, 1 + index of the picture */
 };
 
 /** Numbers of the menus. */
@@ -112,6 +117,11 @@ static struct Menu *menu;                   /**< the menu strip */
 static BOOL menu_rebuilt;                   /**< set by rebuild_menu(): old items are gone */
 static char status[96];                     /**< right text of the status bar */
 static char cardpath[PATHLEN];              /**< file of the card set in use */
+static struct Entry backdrops[MAXENTRIES];  /**< the table pictures in PROGDIR:Backdrops */
+static int nbackdrops;                      /**< their number */
+static int curbackdrop = -1;                /**< index of the table picture in use, -1: none or another file */
+static struct Backdrop backdrop;            /**< the table picture, if one is used */
+static char backdroppath[PATHLEN];          /**< its file, empty: none */
 
 /*
  * The play clock runs from the first move until the game is won. It is
@@ -256,15 +266,18 @@ static void cards_path(int index, char *path)
     AddPart((STRPTR)path, (STRPTR)sets[index].file, PATHLEN);
 }
 
+/* builds the menu again, see below */
+static void rebuild_menu(void);
+
 /**
- * @brief Load a card set file with the current table pen.
+ * @brief Load a card set file.
  * @param path The file.
  * @param[out] cs The card set.
  * @return TRUE on success; FALSE after a requester.
  */
 static BOOL load_cards(const char *path, struct CardSet *cs)
 {
-    if (cardset_load(cs, (CONST_STRPTR)path, screen, view.tablepen)) return TRUE;
+    if (cardset_load(cs, (CONST_STRPTR)path, screen)) return TRUE;
     message(MSG_ERR_CARDS, (ULONG)FilePart((STRPTR)path), 0);
     return FALSE;
 }
@@ -554,7 +567,7 @@ static void check_item(int menunum, int count, int checked)
 static BOOL make_menu(void)
 {
     static char backname[CS_MAXBACKS][2];
-    static struct NewMenu nm[30 + CS_MAXBACKS + 2 * MAXENTRIES + MAXOPTIONS * (1 + MAXCHOICES)];
+    static struct NewMenu nm[34 + CS_MAXBACKS + 3 * MAXENTRIES + MAXOPTIONS * (1 + MAXCHOICES)];
     int k = 0, i, j;
 
     ITEM(NM_TITLE, S(MSG_MENU_PROJECT), NULL, 0, 0, 0);
@@ -571,6 +584,13 @@ static BOOL make_menu(void)
     ITEM(NM_ITEM, S(MSG_MENU_STATS), NULL, 0, 0, CMD_STATS);
     ITEM(NM_ITEM, NM_BARLABEL, NULL, 0, 0, 0);
     ITEM(NM_ITEM, S(MSG_MENU_TABLECOLOUR), "T", 0, 0, CMD_TABLECOLOUR);
+    ITEM(NM_ITEM, S(MSG_MENU_BACKDROP), NULL, 0, 0, 0);
+    ITEM(NM_SUB, S(MSG_MENU_NOBACKDROP), NULL, CHECKIT | (!backdroppath[0] ? CHECKED : 0), ~1UL, CMD_BACKDROP);
+    for (i = 0; i < nbackdrops; i++)
+        ITEM(NM_SUB, backdrops[i].title, NULL, CHECKIT | (i == curbackdrop ? CHECKED : 0), ~(2UL << i),
+             CMD_BACKDROP + 1 + i);
+    ITEM(NM_SUB, NM_BARLABEL, NULL, 0, 0, 0);
+    ITEM(NM_SUB, S(MSG_MENU_LOADBACKDROP), NULL, 0, 0, CMD_LOADBACKDROP);
     ITEM(NM_ITEM, S(MSG_MENU_SELCOLOUR), NULL, 0, 0, CMD_SELCOLOUR);
     ITEM(NM_ITEM, S(MSG_MENU_SAVESETTINGS), "S", 0, 0, CMD_SAVE);
     ITEM(NM_ITEM, NM_BARLABEL, NULL, 0, 0, 0);
@@ -770,26 +790,28 @@ static void select_cards(int index)
 }
 
 /**
- * @brief Let the user choose a card set file (asl.library).
- *
- * A file in PROGDIR:Cards becomes the menu entry, any other is kept by
- * its path (tool type CARDS).
+ * @brief Let the user choose a file (asl.library).
+ * @param title MSG_... of the requester's title.
+ * @param current The file in use (its drawer is shown first), or "".
+ * @param fallback Drawer to show when there is no file in use.
+ * @param[out] path The file chosen (PATHLEN bytes).
+ * @return TRUE if a file was chosen.
  */
-static void choose_cards(void)
+static BOOL ask_file(LONG title, const char *current, const char *fallback, char *path)
 {
     struct FileRequester *fr;
-    char drawer[PATHLEN], path[PATHLEN];
+    char drawer[PATHLEN];
     BPTR dir;
-    int i, index = -1;
+    BOOL ok = FALSE;
 
     if (!AslBase) {
         message(MSG_ERR_LIBRARY, (ULONG)"asl.library", 39);
-        return;
+        return FALSE;
     }
-    /* start in the drawer of the current set, a real path (not PROGDIR:) */
+    /* start in the drawer of the file, a real path (not PROGDIR:) */
     drawer[0] = 0;
-    if ((dir = Lock((STRPTR)cardpath, ACCESS_READ))) {
-        BPTR parent = ParentDir(dir);
+    if ((dir = Lock((STRPTR)(current[0] ? current : fallback), ACCESS_READ))) {
+        BPTR parent = current[0] ? ParentDir(dir) : DupLock(dir);
         if (parent) {
             NameFromLock(parent, (STRPTR)drawer, sizeof(drawer));
             UnLock(parent);
@@ -799,59 +821,163 @@ static void choose_cards(void)
     if (!(fr = AllocAslRequestTags(ASL_FileRequest,
                                    ASLFR_Window, (ULONG)view.win,
                                    ASLFR_SleepWindow, TRUE,
-                                   ASLFR_TitleText, (ULONG)S(MSG_ASL_CARDS),
+                                   ASLFR_TitleText, (ULONG)S(title),
                                    ASLFR_InitialDrawer, (ULONG)drawer,
-                                   ASLFR_InitialFile, (ULONG)FilePart((STRPTR)cardpath),
+                                   ASLFR_InitialFile, (ULONG)FilePart((STRPTR)current),
                                    ASLFR_RejectIcons, TRUE,
                                    TAG_END)))
-        return;
+        return FALSE;
     if (AslRequest(fr, NULL) && fr->fr_File[0]) {
         strncpy(path, (char *)fr->fr_Drawer, PATHLEN - 1);
         path[PATHLEN - 1] = 0;
         AddPart((STRPTR)path, fr->fr_File, PATHLEN);
-        /* the same file as an entry of the menu? */
-        for (i = 0; i < nsets && index < 0; i++) {
-            char p[PATHLEN];
-            BPTR a, b;
-            cards_path(i, p);
-            if ((a = Lock((STRPTR)p, ACCESS_READ))) {
-                if ((b = Lock((STRPTR)path, ACCESS_READ))) {
-                    if (SameLock(a, b) == LOCK_SAME) index = i;
-                    UnLock(b);
-                }
-                UnLock(a);
-            }
-        }
-        if (index >= 0) cards_path(index, path);
-        use_cards(path, index);
+        ok = TRUE;
     }
     FreeAslRequest(fr);
+    return ok;
 }
 
 /**
- * @brief Let the user choose the table colour; reloads the card set,
- *        whose transparent pixels carry the table pen.
+ * @brief Path of a file of a menu.
+ * @param drawer Its drawer, e.g. "PROGDIR:Cards/".
+ * @param e The entries of the menu.
+ * @param index The entry.
+ * @param[out] path The path (PATHLEN bytes).
+ */
+static void entry_path(const char *drawer, const struct Entry *e, int index, char *path)
+{
+    strcpy(path, drawer);
+    AddPart((STRPTR)path, (STRPTR)e[index].file, PATHLEN);
+}
+
+/**
+ * @brief Find a file among the entries of a menu.
+ * @param drawer Their drawer, e.g. "PROGDIR:Cards/".
+ * @param e The entries.
+ * @param n Their number.
+ * @param path The file.
+ * @return Index of the entry that is the same file, or -1.
+ */
+static int same_entry(const char *drawer, const struct Entry *e, int n, const char *path)
+{
+    int i, index = -1;
+    BPTR b;
+
+    if (!(b = Lock((STRPTR)path, ACCESS_READ))) return -1;
+    for (i = 0; i < n && index < 0; i++) {
+        char p[PATHLEN];
+        BPTR a;
+        entry_path(drawer, e, i, p);
+        if ((a = Lock((STRPTR)p, ACCESS_READ))) {
+            if (SameLock(a, b) == LOCK_SAME) index = i;
+            UnLock(a);
+        }
+    }
+    UnLock(b);
+    return index;
+}
+
+/**
+ * @brief Let the user choose a card set file (asl.library).
+ *
+ * A file in PROGDIR:Cards becomes the menu entry, any other is kept by
+ * its path (tool type CARDS).
+ */
+static void choose_cards(void)
+{
+    char path[PATHLEN];
+    int index;
+
+    if (!ask_file(MSG_ASL_CARDS, cardpath, "PROGDIR:Cards", path)) return;
+    if ((index = same_entry("PROGDIR:Cards/", sets, nsets, path)) >= 0) cards_path(index, path);
+    use_cards(path, index);
+}
+
+/**
+ * @brief Use a table picture, or none.
+ *
+ * On failure the old picture stays (after a requester).
+ *
+ * @param path The file, or "" for none (the table colour).
+ * @param index Its entry in the menu, -1 for none or a file outside
+ *        PROGDIR:Backdrops.
+ * @return TRUE on success.
+ */
+static BOOL use_backdrop(const char *path, int index)
+{
+    struct Backdrop b;
+
+    if (path[0] && !backdrop_load(&b, (CONST_STRPTR)path, screen)) {
+        message(MSG_ERR_BACKDROP, (ULONG)FilePart((STRPTR)path), 0);
+        return FALSE;
+    }
+    view.backdrop = NULL;
+    backdrop_free(&backdrop);
+    if (path[0]) {
+        backdrop = b;
+        view.backdrop = &backdrop;
+    }
+    curbackdrop = index;
+    if (path != backdroppath) strncpy(backdroppath, path, PATHLEN - 1);
+    backdroppath[PATHLEN - 1] = 0;
+    if (!path[0]) set.backdrop[0] = 0;
+    else strncpy(set.backdrop, index >= 0 ? backdrops[index].name : path, PATHLEN - 1);
+    return TRUE;
+}
+
+/**
+ * @brief Switch to a table picture of the menu, or to none.
+ * @param index The picture, -1 for none.
+ */
+static void select_backdrop(int index)
+{
+    char path[PATHLEN];
+
+    path[0] = 0;
+    if (index >= 0) entry_path("PROGDIR:Backdrops/", backdrops, index, path);
+    if (!Stricmp((STRPTR)path, (STRPTR)backdroppath)) return;
+    use_backdrop(path, index);
+    rebuild_menu();         /* the check mark, also back after a failure */
+    if (view.win) view_redraw(&view);
+}
+
+/**
+ * @brief Let the user choose a table picture file (asl.library).
+ *
+ * A file in PROGDIR:Backdrops becomes the menu entry, any other is kept
+ * by its path (tool type BACKDROP).
+ */
+static void choose_backdrop(void)
+{
+    char path[PATHLEN];
+    int index;
+
+    if (!ask_file(MSG_ASL_BACKDROP, backdroppath, "PROGDIR:Backdrops", path)) return;
+    if ((index = same_entry("PROGDIR:Backdrops/", backdrops, nbackdrops, path)) >= 0)
+        entry_path("PROGDIR:Backdrops/", backdrops, index, path);
+    use_backdrop(path, index);
+    rebuild_menu();
+    view_redraw(&view);
+}
+
+/**
+ * @brief Let the user choose the table colour.
+ *
+ * The card set does not depend on it: corners and markers leave the
+ * table as it is.
  */
 static void choose_colour(void)
 {
-    struct CardSet cs;
     ULONG rgb = set.table;
-    LONG oldpen = view.tablepen;
-    BOOL oldown = view.own_table;
+    LONG pen;
+    BOOL own;
 
     if (!colorwin_run(&view, visual, S(MSG_COLOUR_TITLE), &rgb, DEFAULT_TABLE) || rgb == set.table) return;
-    view.tablepen = view_obtain_colour(screen, rgb, &view.own_table);
-    if (!load_cards(cardpath, &cs)) {
-        if (view.own_table) ReleasePen(screen->ViewPort.ColorMap, view.tablepen);
-        view.tablepen = oldpen;
-        view.own_table = oldown;
-        return;
-    }
-    cardset_free(&cards);
-    cards = cs;
-    if (oldown) ReleasePen(screen->ViewPort.ColorMap, oldpen);
+    pen = view_obtain_colour(screen, rgb, &own);
+    if (view.own_table) ReleasePen(screen->ViewPort.ColorMap, view.tablepen);
+    view.tablepen = pen;
+    view.own_table = own;
     set.table = rgb;
-    view.cs = &cards;
     view_redraw(&view);
 }
 
@@ -999,7 +1125,8 @@ static void after_move(void)
  */
 static BOOL command(ULONG cmd)
 {
-    if (cmd >= CMD_BACK) {
+    if (cmd >= CMD_BACKDROP) select_backdrop((int)(cmd - CMD_BACKDROP) - 1);
+    else if (cmd >= CMD_BACK) {
         view.back = set.back = cmd - CMD_BACK;
         view_redraw(&view);
     } else if (cmd >= CMD_OPTION) select_option((cmd - CMD_OPTION) / 16, (cmd - CMD_OPTION) % 16);
@@ -1059,6 +1186,9 @@ static BOOL command(ULONG cmd)
         break;
     case CMD_LOADCARDS:
         choose_cards();
+        break;
+    case CMD_LOADBACKDROP:
+        choose_backdrop();
         break;
     case CMD_SAVE:
         set.left = view.win->LeftEdge;
@@ -1160,12 +1290,30 @@ static BOOL start(void)
     }
     view_pens(&view, screen, set.table, set.select);
 
+    /* the table picture: a name in Backdrops/ or a path; none if it fails */
+    nbackdrops = scan((CONST_STRPTR)"PROGDIR:Backdrops/~(#?.info)", backdrops);
+    if (nbackdrops > 30) nbackdrops = 30;       /* mutual exclusion: 32 bits */
+    sort_entries(backdrops, nbackdrops);
+    if (set.backdrop[0]) {
+        char path[PATHLEN];
+        int index = -1;
+        if (strchr(set.backdrop, ':') || strchr(set.backdrop, '/')) strncpy(path, set.backdrop, PATHLEN - 1);
+        else if ((index = find_entry(backdrops, nbackdrops, set.backdrop)) >= 0)
+            entry_path("PROGDIR:Backdrops/", backdrops, index, path);
+        else {
+            strcpy(path, "PROGDIR:Backdrops/");
+            AddPart((STRPTR)path, (STRPTR)set.backdrop, PATHLEN);
+        }
+        path[PATHLEN - 1] = 0;
+        if (!use_backdrop(path, index)) set.backdrop[0] = 0;
+    }
+
     /* the card set: the tool type (a name in Cards/ or a path), else by the screen */
     curset = -1;
     cardpath[0] = 0;
     if (strchr(set.cards, ':') || strchr(set.cards, '/')) {
         strncpy(cardpath, set.cards, PATHLEN - 1);
-        if (!cardset_load(&cards, (CONST_STRPTR)cardpath, screen, view.tablepen)) cardpath[0] = 0;
+        if (!cardset_load(&cards, (CONST_STRPTR)cardpath, screen)) cardpath[0] = 0;
     } else if (set.cards[0])
         curset = find_entry(sets, nsets, set.cards);
     if (!cardpath[0]) {
@@ -1371,6 +1519,7 @@ out:
     if (menu) FreeMenus(menu);
     if (visual) FreeVisualInfo(visual);
     cardset_free(&cards);
+    backdrop_free(&backdrop);
     view_release_pens(&view);
     game_free(&game);
     if (screen) UnlockPubScreen(NULL, screen);

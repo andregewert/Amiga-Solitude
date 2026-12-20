@@ -13,62 +13,67 @@
 #define MSG_MENU_GAME                8
 #define MSG_MENU_CARDS               9
 #define MSG_MENU_LOADCARDS           10
-#define MSG_STATUS                   11
-#define MSG_STATUS_REDEALS           12
-#define MSG_STATUS_POINTS            13
-#define MSG_STATUS_TIME              14
-#define MSG_OK                       15
-#define MSG_WON                      16
-#define MSG_WON_POINTS               17
-#define MSG_WON_GADGETS              18
-#define MSG_ABOUT                    19
-#define MSG_ERR_RULES                20
-#define MSG_ERR_RULESLINE            21
-#define MSG_ERR_CARDS                22
-#define MSG_ERR_TOOSMALL             23
-#define MSG_ERR_WINDOW               24
-#define MSG_ERR_NOGAMES              25
-#define MSG_ERR_LIBRARY              26
-#define MSG_ERR_SCREEN               27
-#define MSG_SAVED                    28
-#define MSG_ERR_SAVE                 29
-#define MSG_COLOUR_TITLE             30
-#define MSG_COLOUR_RED               31
-#define MSG_COLOUR_GREEN             32
-#define MSG_COLOUR_BLUE              33
-#define MSG_DEFAULT                  34
-#define MSG_CANCEL                   35
-#define MSG_ASL_CARDS                36
-#define MSG_MENU_OPTIONS             37
-#define MSG_MENU_NOOPTIONS           38
-#define MSG_OPTION_ASK               39
-#define MSG_OPTION_GADGETS           40
-#define MSG_MENU_HINT                41
-#define MSG_STATUS_NOMOVES           42
-#define MSG_LOST                     43
-#define MSG_LOST_GADGETS             44
-#define MSG_MENU_SELCOLOUR           45
-#define MSG_SELCOLOUR_TITLE          46
-#define MSG_MENU_AUTOPLAY            47
-#define MSG_MENU_STATS               48
-#define MSG_STATS                    49
-#define MSG_STATS_POINTS             50
-#define MSG_STATS_GADGETS            51
-#define MSG_STATS_RESET              52
-#define MSG_STATS_RESET_GADGETS      53
-#define MSG_MENU_ANIMATION           54
-#define MSG_MENU_NUMBER              55
-#define MSG_NUMBER_TITLE             56
-#define MSG_NUMBER_LABEL             57
-#define MSG_STATUS_GAME              58
-#define MSG_MENU_REDO                59
-#define MSG_MENU_ANIMMOVES           60
-#define MSG_MENU_BACK                61
-#define MSG_MENU_HELP                62
-#define MSG_ERR_HELP                 63
-#define MSG_MENU_ICONIFY             64
-#define MSG_MENU_SOUND               65
-#define MSG_COUNT                    66
+#define MSG_MENU_BACKDROP            11
+#define MSG_MENU_NOBACKDROP          12
+#define MSG_MENU_LOADBACKDROP        13
+#define MSG_STATUS                   14
+#define MSG_STATUS_REDEALS           15
+#define MSG_STATUS_POINTS            16
+#define MSG_STATUS_TIME              17
+#define MSG_OK                       18
+#define MSG_WON                      19
+#define MSG_WON_POINTS               20
+#define MSG_WON_GADGETS              21
+#define MSG_ABOUT                    22
+#define MSG_ERR_RULES                23
+#define MSG_ERR_RULESLINE            24
+#define MSG_ERR_CARDS                25
+#define MSG_ERR_BACKDROP             26
+#define MSG_ERR_TOOSMALL             27
+#define MSG_ERR_WINDOW               28
+#define MSG_ERR_NOGAMES              29
+#define MSG_ERR_LIBRARY              30
+#define MSG_ERR_SCREEN               31
+#define MSG_SAVED                    32
+#define MSG_ERR_SAVE                 33
+#define MSG_COLOUR_TITLE             34
+#define MSG_COLOUR_RED               35
+#define MSG_COLOUR_GREEN             36
+#define MSG_COLOUR_BLUE              37
+#define MSG_DEFAULT                  38
+#define MSG_CANCEL                   39
+#define MSG_ASL_CARDS                40
+#define MSG_ASL_BACKDROP             41
+#define MSG_MENU_OPTIONS             42
+#define MSG_MENU_NOOPTIONS           43
+#define MSG_OPTION_ASK               44
+#define MSG_OPTION_GADGETS           45
+#define MSG_MENU_HINT                46
+#define MSG_STATUS_NOMOVES           47
+#define MSG_LOST                     48
+#define MSG_LOST_GADGETS             49
+#define MSG_MENU_SELCOLOUR           50
+#define MSG_SELCOLOUR_TITLE          51
+#define MSG_MENU_AUTOPLAY            52
+#define MSG_MENU_STATS               53
+#define MSG_STATS                    54
+#define MSG_STATS_POINTS             55
+#define MSG_STATS_GADGETS            56
+#define MSG_STATS_RESET              57
+#define MSG_STATS_RESET_GADGETS      58
+#define MSG_MENU_ANIMATION           59
+#define MSG_MENU_NUMBER              60
+#define MSG_NUMBER_TITLE             61
+#define MSG_NUMBER_LABEL             62
+#define MSG_STATUS_GAME              63
+#define MSG_MENU_REDO                64
+#define MSG_MENU_ANIMMOVES           65
+#define MSG_MENU_BACK                66
+#define MSG_MENU_HELP                67
+#define MSG_ERR_HELP                 68
+#define MSG_MENU_ICONIFY             69
+#define MSG_MENU_SOUND               70
+#define MSG_COUNT                    71
 
 /* the built-in (English) strings, defined where SOLITUDE_STRINGS is set */
 #ifdef SOLITUDE_STRINGS
@@ -84,6 +89,9 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "Game",
     "Cards",
     "Load card set...",
+    "Table picture",
+    "None (table colour)",
+    "Load picture...",
     "Moves: %ld",
     "Redeals: %ld",
     "Points: %ld",
@@ -96,6 +104,7 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "Cannot read the rules \"%s\".",
     "Error in line %ld of the rules \"%s\".",
     "Cannot load the card set \"%s\".",
+    "Cannot load the table picture \"%s\".",
     "The screen is too small for %s with the card set \"%s\".",
     "Cannot open the window.",
     "No rule files found in PROGDIR:Rules.",
@@ -110,6 +119,7 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "Default",
     "Cancel",
     "Choose a card set",
+    "Choose a table picture",
     "Options",
     "No options",
     "Changing an option deals a new game.",

@@ -38,6 +38,7 @@ struct Settings {
     BOOL animmoves;         /**< ANIMATEMOVES: cards fly to their place when not dragged (YES/NO) */
     BOOL sound;             /**< SOUND: sound effects (YES/NO) */
     WORD back;              /**< BACK: card back, 0 is the first (the tool type counts from 1) */
+    char backdrop[PATHLEN]; /**< BACKDROP: table picture in Backdrops/ without extension, or a path; empty: the table colour */
 
     WORD left;              /**< LEFT: window position, -1: centred */
     WORD top;               /**< TOP: window position, -1: centred */

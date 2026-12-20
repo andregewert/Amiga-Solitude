@@ -22,10 +22,14 @@
  * rectangles are blitted to work and to the window. A move usually
  * touches two piles, so on graphics boards behind a slow bus (Zorro II,
  * PCMCIA) far fewer blits cross it. Everything is drawn after new
- * buffers, a new card set (or one reloaded for a table colour), pens,
- * back or rules, and after the win animation, which draws into work.
+ * buffers, a new card set, table picture, pens, back or rules, and after the win animation, which draws into work.
  * Cards under a fan going down are drawn only as far as they show
  * (cardset_draw_top()).
+ *
+ * The table is the table pen or a picture (v->backdrop, tiled from the
+ * top left corner of the buffer, see fill_table()). Cards leave out their
+ * transparent corners and markers draw only their opaque pixels, so
+ * both show the table below them, whatever it is.
  *
  * Mouse: a press on a card that may be taken starts a drag after the
  * pointer moved a few pixels; otherwise the release is a click. A click
@@ -279,6 +283,27 @@ static BOOL alloc_buffers(struct GameView *v)
         InstallClipRegion(v->wlayer, v->clip);
     }
     return TRUE;
+}
+
+/**
+ * @brief Fill a rectangle with the table: the picture, else the pen.
+ * @param v The view.
+ * @param rp Target.
+ * @param x0 Left edge.
+ * @param y0 Top edge.
+ * @param x1 Right edge, inclusive.
+ * @param y1 Bottom edge, inclusive.
+ */
+static void fill_table(struct GameView *v, struct RastPort *rp, LONG x0, LONG y0, LONG x1, LONG y1)
+{
+    if (x0 < 0) x0 = 0;
+    if (y0 < 0) y0 = 0;
+    if (x1 < x0 || y1 < y0) return;
+    if (v->backdrop) backdrop_fill(v->backdrop, rp, x0, y0, x1, y1);
+    else {
+        SetAPen(rp, v->tablepen);
+        RectFill(rp, x0, y0, x1, y1);
+    }
 }
 
 /**
@@ -642,7 +667,8 @@ static void update_scene(struct GameView *v, struct RectList *l)
     l->n = 0;
     all = !v->drawn_valid || v->drawn_cs != v->cs || v->drawn_bm != v->cs->bm || v->drawn_rules != v->g->r ||
           v->drawn_scene != v->scene || v->drawn_table != v->tablepen || v->drawn_selpen != v->selpen ||
-          v->drawn_back != v->back;
+          v->drawn_back != v->back || v->drawn_backdrop != v->backdrop ||
+          (v->backdrop && v->drawn_backdrop_bm != v->backdrop->bm);
     selection_rect(v, &sel);
     target_rect(v, &tgt);
     if (!all) {
@@ -692,11 +718,9 @@ static void update_scene(struct GameView *v, struct RectList *l)
         add_rect(v, l, &whole);
         for (i = 0; i < np; i++) pile_state(v, i, &v->drawn[i]);
     }
-    SetAPen(rp, v->tablepen);
-    if (all) RectFill(rp, 0, 0, v->bw - 1, th - 1);
+    if (all) fill_table(v, rp, 0, 0, v->bw - 1, th - 1);
     else
-        for (k = 0; k < l->n; k++)
-            if (l->r[k].y1 >= l->r[k].y0) RectFill(rp, l->r[k].x0, l->r[k].y0, l->r[k].x1, l->r[k].y1);
+        for (k = 0; k < l->n; k++) fill_table(v, rp, l->r[k].x0, l->r[k].y0, l->r[k].x1, l->r[k].y1);
     for (i = 0; i < np; i++) {
         BOOL touch = all;
         for (k = 0; k < l->n && !touch; k++) touch = rects_meet(&v->drawn[i].rc, &l->r[k]);
@@ -716,6 +740,8 @@ static void update_scene(struct GameView *v, struct RectList *l)
     v->drawn_rules = v->g->r;
     v->drawn_scene = v->scene;
     v->drawn_table = v->tablepen;
+    v->drawn_backdrop = v->backdrop;
+    v->drawn_backdrop_bm = v->backdrop ? v->backdrop->bm : NULL;
     v->drawn_selpen = v->selpen;
     v->drawn_back = v->back;
     v->drawn_valid = TRUE;
@@ -831,6 +857,7 @@ BOOL view_open(struct GameView *v, struct Screen *scr, struct Game *g, struct Ca
     WORD w, h, maxh;
     LONG tablepen = v->tablepen, selpen = v->selpen;
     BOOL ownt = v->own_table, owns = v->own_sel, animate = v->animate;
+    const struct Backdrop *backdrop = v->backdrop;
     WORD back = v->back;
     char sl[sizeof(v->status_left)], sr[sizeof(v->status_right)];
 
@@ -842,6 +869,7 @@ BOOL view_open(struct GameView *v, struct Screen *scr, struct Game *g, struct Ca
     v->scr = scr;
     v->tablepen = tablepen, v->selpen = selpen, v->own_table = ownt, v->own_sel = owns;
     v->animate = animate, v->back = back;    /* set before: the table is drawn below */
+    v->backdrop = backdrop;
     v->g = g;
     v->cs = cs;
     v->overlay = no_rect;
@@ -1391,6 +1419,8 @@ void view_celebrate(struct GameView *v)
                 } else if (g->r->piles[pile].type != PT_PYRAMID) {
                     int cell = g->r->piles[pile].type == PT_FOUNDATION && g->r->piles[pile].base == 1
                                ? CS_FOUNDATION : CS_SLOT;
+                    /* the marker draws only its opaque pixels: the table first */
+                    fill_table(v, rp, x, y, x + v->cs->cw - 1, y + v->cs->ch - 1);
                     cardset_draw_cell(v->cs, rp, cell, 4, x, y);
                     anim_show(v, x, y);
                 }

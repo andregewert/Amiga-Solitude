@@ -50,7 +50,7 @@ def main():
     copy(b("LICENSE"), os.path.join(PKG, "LICENSE"))
     copy(b("bin", NAME), os.path.join(PKG, NAME))
     copy(b("bin", NAME + ".guide"), os.path.join(PKG, NAME + ".guide"))
-    for d in ("Rules", "Cards", "Sounds", "Catalogs"):
+    for d in ("Rules", "Cards", "Sounds", "Backdrops", "Catalogs"):
         copytree(b("bin", d), os.path.join(PKG, d))
     docs = os.path.join(PKG, "Docs")
     for name in ("README.md", "README.de.md"):      # they link to each other
@@ -58,7 +58,7 @@ def main():
 
     # sources in the layout of the repository, so "make" works there
     src = os.path.join(PKG, "Source")
-    for d in ("src", "test", "tools", "rules", "cards", "sounds", "catalogs", "guide", "package", "masonicons"):
+    for d in ("src", "test", "tools", "rules", "cards", "sounds", "catalogs", "guide", "package", "masonicons", "backdrops"):
         copytree(b(d), os.path.join(src, d), ignore=("__pycache__", "hosttest", "*.png"))
     for f in ("Makefile", "README.md", "README.de.md", "TECHNICAL.md", "CLAUDE.md", "LICENSE"):
         copy(b(f), os.path.join(src, f))
@@ -90,7 +90,7 @@ def main():
     write_icon(os.path.join(classic, DRAWER_ICON), "Classic", "drawer", WBDRAWER)
     subprocess.run([sys.executable, b("tools", "mkicon.py"), os.path.join(classic, NAME), "--classic"],
                    check=True)
-    for d in ["Rules", "Cards", "Sounds", "Catalogs", "Docs", "Source", "Icons"] + langs:
+    for d in ["Rules", "Cards", "Sounds", "Backdrops", "Catalogs", "Docs", "Source", "Icons"] + langs:
         write_icon(os.path.join(classic, d), "Classic", "drawer", WBDRAWER)
     for path, role in ((NAME + ".readme", "readme"), (NAME + ".guide", "readme"), ("LICENSE", "license"),
                        ("Docs/README.md", "readme"), ("Docs/README.de.md", "readme")):

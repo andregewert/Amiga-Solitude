@@ -46,6 +46,15 @@ Karten
 ;
 MSG_MENU_LOADCARDS
 Kartensatz laden...
+;
+MSG_MENU_BACKDROP
+Tischbild
+;
+MSG_MENU_NOBACKDROP
+Keins (Tischfarbe)
+;
+MSG_MENU_LOADBACKDROP
+Bild laden...
 ; Load card set...
 ;
 MSG_STATUS
@@ -94,6 +103,9 @@ Fehler in Zeile %ld der Regeln "%s".
 ;
 MSG_ERR_CARDS
 Der Kartensatz "%s" kann nicht geladen werden.
+;
+MSG_ERR_BACKDROP
+Das Tischbild "%s" kann nicht geladen werden.
 ; Cannot load the card set "%s".
 ;
 MSG_ERR_TOOSMALL
@@ -150,6 +162,9 @@ Abbrechen
 ;
 MSG_ASL_CARDS
 Kartensatz wählen
+;
+MSG_ASL_BACKDROP
+Tischbild wählen
 ; Choose a card set
 ;
 MSG_MENU_OPTIONS

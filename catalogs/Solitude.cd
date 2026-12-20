@@ -39,6 +39,15 @@ Cards
 MSG_MENU_LOADCARDS (//)
 Load card set...
 ;
+MSG_MENU_BACKDROP (//)
+Table picture
+;
+MSG_MENU_NOBACKDROP (//)
+None (table colour)
+;
+MSG_MENU_LOADBACKDROP (//)
+Load picture...
+;
 ; status bar (right side): the parts are joined with four blanks
 MSG_STATUS (//)
 Moves: %ld
@@ -79,6 +88,9 @@ Error in line %ld of the rules "%s".
 ;
 MSG_ERR_CARDS (//)
 Cannot load the card set "%s".
+;
+MSG_ERR_BACKDROP (//)
+Cannot load the table picture "%s".
 ;
 MSG_ERR_TOOSMALL (//)
 The screen is too small for %s with the card set "%s".
@@ -123,6 +135,9 @@ Cancel
 ; file requester
 MSG_ASL_CARDS (//)
 Choose a card set
+;
+MSG_ASL_BACKDROP (//)
+Choose a table picture
 ;
 ; menu "Options": the choices of the rule file of the game
 MSG_MENU_OPTIONS (//)

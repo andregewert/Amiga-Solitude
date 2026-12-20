@@ -12,6 +12,7 @@ Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
 - Game options from the rule file in the menu *Options* (Klondike: one or three cards, redeals, what an empty pile takes, scoring)
 - Card sets are single pictures in `Cards/`, loaded with datatypes and remapped to the
   screen's palette; four sets come along (HiRes for square pixels, LoRes for 640×256, Large and Classic for big RTG screens), each with six card backs (*Cards → Card back*)
+- The table is a colour or a tiled picture: green felt comes along in `Backdrops/`, any datatypes picture can be loaded (*Project → Table picture*)
 - Resizable window: more room means wider gaps and longer fans, the cards are not scaled
 - Drag and drop with the target marked, click-click, double click to the foundation, undo and redo of up to 500 moves
 - Hint for a useful move; a message when none is left
@@ -63,6 +64,7 @@ Solitude is made to run on *real* hardware, not only in an emulator. Tested conf
 | `CARDS=<name>` | card set (file in `Cards/` without extension, or a full path); chosen by the screen if not set (`Classic` from 1024×768, or `Large` and then `HiRes` if the game does not fit) |
 | `TABLECOLOR=RRGGBB` | colour of the table (also `#RRGGBB`, `$RRGGBB` or three digits `RGB`), default `006A2A`; grey if the screen has no similar colour |
 | `SELECTCOLOR=RRGGBB` | colour of the frame around the selected card (written like `TABLECOLOR`), default `0090FF` |
+| `BACKDROP=<name>` | picture tiled on the table (file in `Backdrops/` without extension, or a full path), e.g. `Felt`; the table colour if not set |
 | `AUTOPLAY=YES\|NO` | move safe cards to the foundations by themselves, default `YES` |
 | `ANIMATION=YES\|NO` | win animation, default `YES` |
 | `ANIMATEMOVES=YES\|NO` | animated moves, default `YES` |
@@ -74,7 +76,8 @@ Solitude is made to run on *real* hardware, not only in an emulator. Tested conf
 | `OPTIONS.<game>=` | choices of the game options, e.g. `OPTIONS.Klondike=2,1,1` (counted from 1, in the order of the menu) |
 
 *Project → Table colour…* and *Project → Selection colour…* pick the colours of the table and the selection frame with sliders, *Cards → Load card set…* a card
-set also outside `Cards/`. *Project → Save settings* writes game, card set, table and selection colour, auto-move, sound effects, game options, window position and size into the icon.
+set also outside `Cards/`. *Project → Table picture* tiles a picture of `Backdrops/` or, with *Load picture…*, any other on the table
+(*None* brings the colour back). *Project → Save settings* writes game, card set, table colour and picture, selection colour, auto-move, sound effects, game options, window position and size into the icon.
 From the Shell: `Solitude [GAME] [CARDS=<name>] [PUBSCREEN=<name>]`.
 
 ## Rule files
