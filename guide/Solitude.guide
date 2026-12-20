@@ -104,7 +104,7 @@ The status bar shows the game and its number, the moves, redeals left, the point
 @{b}Sound effects@{ub} - short sounds when cards are taken, put down, dealt and shuffled, and for a won game; off at first. They are the files in the drawer Sounds (IFF 8SVX, 8 bit, uncompressed) and may be replaced by your own.
 @{b}Statistics...@{ub} - games played and won of the current game and options, see @{" Points and statistics " link en_stats}.
 @{b}Table colour...@{ub} (Amiga-T), @{b}Selection colour...@{ub} - colours of the table and of the frame around the selected card.
-@{b}Table picture@{ub} - a picture tiled on the table instead of its colour: the pictures in the drawer Backdrops (green felt comes along), @{b}Load picture...@{ub} for any other picture datatypes can read, @{b}None (table colour)@{ub} for the colour. On a screen with few colours the picture is shown with the nearest ones.
+@{b}Table picture@{ub} - a picture tiled on the table instead of its colour: the pictures in the drawer Backdrops (felt in green, blue and red, wood and linen come along), @{b}Load picture...@{ub} for any other picture datatypes can read, @{b}None (table colour)@{ub} for the colour. On a screen with few colours the picture is shown with the nearest ones.
 @{b}Save settings@{ub} (Amiga-S) - writes game, options, card set, colours, table picture, switches and window into the tool types.
 @{b}Iconify@{ub} (Amiga-I) - closes the window and leaves an icon on the Workbench; a double click on it brings the game back. The gadget at the right of the title bar does the same.
 @{b}Help...@{ub} - this guide.
@@ -523,7 +523,7 @@ Die Statuszeile zeigt das Spiel und seine Nummer, die Züge, das verbleibende Neu
 @{b}Klänge@{ub} - kurze Klänge beim Aufnehmen, Ablegen, Geben und Mischen der Karten und für ein gewonnenes Spiel; anfangs aus. Es sind die Dateien in der Schublade Sounds (IFF 8SVX, 8 Bit, unkomprimiert), die sich durch eigene ersetzen lassen.
 @{b}Statistik...@{ub} - gespielte und gewonnene Spiele des aktuellen Spiels und seiner Optionen, siehe @{" Punkte und Statistik " link de_stats}.
 @{b}Tischfarbe...@{ub} (Amiga-T), @{b}Rahmenfarbe...@{ub} - Farben des Tisches und des Rahmens um die gewählte Karte.
-@{b}Tischbild@{ub} - ein Bild, gekachelt auf dem Tisch statt seiner Farbe: die Bilder in der Schublade Backdrops (grüner Filz liegt bei), @{b}Bild laden...@{ub} für jedes andere Bild, das die Datatypes lesen, @{b}Keins (Tischfarbe)@{ub} für die Farbe. Auf einem Bildschirm mit wenigen Farben erscheint das Bild in den nächstliegenden.
+@{b}Tischbild@{ub} - ein Bild, gekachelt auf dem Tisch statt seiner Farbe: die Bilder in der Schublade Backdrops (Filz in Grün, Blau und Rot, Holz und Leinen liegen bei), @{b}Bild laden...@{ub} für jedes andere Bild, das die Datatypes lesen, @{b}Keins (Tischfarbe)@{ub} für die Farbe. Auf einem Bildschirm mit wenigen Farben erscheint das Bild in den nächstliegenden.
 @{b}Einstellungen speichern@{ub} (Amiga-S) - schreibt Spiel, Optionen, Kartensatz, Farben, Tischbild, Schalter und Fenster in die Tooltypes.
 @{b}Ikonifizieren@{ub} (Amiga-I) - schließt das Fenster und lässt ein Icon auf der Workbench zurück; ein Doppelklick darauf holt das Spiel zurück. Das Gadget rechts in der Titelleiste tut dasselbe.
 @{b}Hilfe...@{ub} - diese Anleitung.

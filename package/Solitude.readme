@@ -30,7 +30,8 @@ History
 -------
 1.1
  - new: a tiled picture on the table instead of its colour (Project >
-   Table picture, tool type BACKDROP); green felt comes along
+   Table picture, tool type BACKDROP); felt in three colours, wood and
+   linen come along
  - new Workbench icons by Martin "Mason" Merz; the classic four-colour
    icons are in Icons/Classic (script Icons/UseClassicIcons)
 
@@ -68,7 +69,8 @@ Versionsgeschichte
 ------------------
 1.1
  - neu: ein gekacheltes Bild auf dem Tisch statt seiner Farbe (Projekt >
-   Tischbild, Tooltype BACKDROP); grüner Filz liegt bei
+   Tischbild, Tooltype BACKDROP); Filz in drei Farben, Holz und Leinen
+   liegen bei
  - neue Workbench-Icons von Martin "Mason" Merz; die klassischen
    Vierfarb-Icons liegen in Icons/Classic (Skript Icons/UseClassicIcons)
 

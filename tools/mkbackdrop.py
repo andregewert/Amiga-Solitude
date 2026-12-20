@@ -1,21 +1,25 @@
 #!/usr/bin/env python3
 """Draws the table pictures of Solitude (backdrops/*.iff, make backdrops).
 
-Felt: a seamless tile of green felt, 128 x 128 pixels, in 16 shades of the
-default table colour (006A2A), so it also looks right on Workbench screens
-with few free pens. Two layers of noise that wrap at the edges:
+Every picture is a seamless tile of 128 x 128 pixels in 16 colours, a
+ramp between a dark and a light shade, so it also looks right on
+Workbench screens with few free pens. All noise wraps at the edges of
+the tile and comes from a fixed random seed per picture, so the files
+only change with this script.
 
-- fibres: white noise smeared along short random strokes, then blurred
-  a little (the fine grain of the cloth),
-- mottling: a few cosine waves with whole periods per tile (the
-  uneven nap seen from afar).
+- Felt, FeltBlue, FeltRed: fibres (white noise smeared along short random
+  strokes, blurred a little) over mottling (cosine waves with whole
+  periods per tile). Felt has the default table colour (006A2A).
+- Wood: two planks with a seam, long grain lines along them that bend
+  gently, fine fibres in between.
+- Linen: a plain weave of single-pixel threads; every thread has its own
+  shade and thicker places (slubs), crossings alternate over and under.
 
-The sum is mapped to the shades with a fixed random seed, so the file
-only changes with this script. The ILBM writer comes from mkcards.py.
+The ILBM writer comes from mkcards.py.
 
 Usage: mkbackdrop.py <dir> [--preview]
-  writes <dir>/Felt.iff; --preview also writes <dir>/Felt.png, the tile
-  repeated 3 x 3 (needs Pillow).
+  writes <dir>/<Name>.iff; --preview also writes <dir>/<Name>.png, the
+  tile repeated 3 x 3 (needs Pillow).
 """
 import math
 import os
@@ -27,34 +31,58 @@ from mkcards import write_ilbm  # noqa: E402
 
 SIZE = 128
 SHADES = 16
-BASE = (0x00, 0x6A, 0x2A)       # the default table colour (settings.h)
-SPREAD = 0.16                   # darkest and lightest shade: BASE * (1 -/+ SPREAD)
 
 
-def fibres(rng):
-    """Fine grain: noise smeared along short strokes, wrapping."""
-    g = [[0.0] * SIZE for _ in range(SIZE)]
-    for _ in range(SIZE * SIZE // 3):
-        x, y = rng.randrange(SIZE), rng.randrange(SIZE)
-        a = rng.uniform(0, math.pi)
-        dx, dy = math.cos(a), math.sin(a)
-        v = rng.uniform(-1.0, 1.0)
-        for t in range(rng.randint(2, 6)):
-            g[int(y + t * dy) % SIZE][int(x + t * dx) % SIZE] += v
-    # a small blur (3 x 3, wrapping)
-    out = [[0.0] * SIZE for _ in range(SIZE)]
+# --- noise that wraps at the edges of the tile ------------------------------
+
+def grid(value=0.0):
+    """A SIZE x SIZE grid."""
+    return [[value] * SIZE for _ in range(SIZE)]
+
+
+def value_noise(rng, cells, cells_y=None):
+    """Smooth noise: random values on a lattice of cells x cells_y (default
+    square, wrapping), interpolated with a smooth step. Fewer cells along
+    x than along y make streaks along x."""
+    cy = cells_y or cells
+    lat = [[rng.uniform(-1.0, 1.0) for _ in range(cells)] for _ in range(cy)]
+    out = grid()
     for y in range(SIZE):
+        fy = y * cy / SIZE
+        y0 = int(fy)
+        ty = fy - y0
+        ty = ty * ty * (3 - 2 * ty)
         for x in range(SIZE):
-            out[y][x] = sum(g[(y + j) % SIZE][(x + i) % SIZE] * (2 if i == j == 0 else 1)
-                            for j in (-1, 0, 1) for i in (-1, 0, 1)) / 10.0
+            fx = x * cells / SIZE
+            x0 = int(fx)
+            tx = fx - x0
+            tx = tx * tx * (3 - 2 * tx)
+            a = lat[y0 % cy][x0 % cells]
+            b = lat[y0 % cy][(x0 + 1) % cells]
+            c = lat[(y0 + 1) % cy][x0 % cells]
+            d = lat[(y0 + 1) % cy][(x0 + 1) % cells]
+            out[y][x] = (a + (b - a) * tx) * (1 - ty) + (c + (d - c) * tx) * ty
     return out
 
 
-def mottling(rng):
-    """Low frequencies: cosines with whole periods per tile."""
-    waves = [(rng.randint(-3, 3), rng.randint(1, 3), rng.uniform(0, 2 * math.pi), rng.uniform(0.5, 1.0))
-             for _ in range(5)]
-    return [[sum(a * math.cos(2 * math.pi * (fx * x + fy * y) / SIZE + p) for fx, fy, p, a in waves)
+def fractal(rng, cells, octaves):
+    """Value noise in octaves (each twice the cells, half the weight)."""
+    out = grid()
+    w = 1.0
+    for _ in range(octaves):
+        n = value_noise(rng, cells)
+        for y in range(SIZE):
+            for x in range(SIZE):
+                out[y][x] += w * n[y][x]
+        cells *= 2
+        w *= 0.5
+    return out
+
+
+def blur(g):
+    """A small blur (3 x 3, wrapping)."""
+    return [[sum(g[(y + j) % SIZE][(x + i) % SIZE] * (2 if i == j == 0 else 1)
+                 for j in (-1, 0, 1) for i in (-1, 0, 1)) / 10.0
              for x in range(SIZE)] for y in range(SIZE)]
 
 
@@ -66,21 +94,107 @@ def normalise(g):
     return [[(v - mean) / sd for v in row] for row in g]
 
 
-def felt():
-    """The tile as palette and pixel indices."""
-    rng = random.Random(1994)
-    f, m = normalise(fibres(rng)), normalise(mottling(rng))
-    palette = []
-    for i in range(SHADES):
-        k = 1.0 - SPREAD + 2 * SPREAD * i / (SHADES - 1)
-        palette.append(tuple(min(255, round(c * k)) for c in BASE))
+def ramp(dark, light):
+    """SHADES colours from dark to light."""
+    return [tuple(round(d + (l - d) * i / (SHADES - 1)) for d, l in zip(dark, light))
+            for i in range(SHADES)]
+
+
+def shade(base, k):
+    """base scaled by k (clipped)."""
+    return tuple(min(255, round(c * k)) for c in base)
+
+
+def quantise(values, rng, spread=2.5, dither=0.25):
+    """Pixel indices from values around 0 (about +-spread over the shades),
+    with a little random dither against bands."""
     pixels = []
     for y in range(SIZE):
         for x in range(SIZE):
-            v = 0.75 * f[y][x] + 0.45 * m[y][x] + rng.uniform(-0.25, 0.25)
-            i = int((v / 2.5 + 1.0) / 2.0 * SHADES)     # about +-2.5 sd over the shades
+            v = values[y][x] + rng.uniform(-dither, dither)
+            i = int((v / spread + 1.0) / 2.0 * SHADES)
             pixels.append(max(0, min(SHADES - 1, i)))
-    return palette, pixels
+    return pixels
+
+
+# --- the pictures -----------------------------------------------------------
+
+def felt(base, seed):
+    """Felt in the colour base: fibres over mottling."""
+    rng = random.Random(seed)
+    g = grid()
+    for _ in range(SIZE * SIZE // 3):
+        x, y = rng.randrange(SIZE), rng.randrange(SIZE)
+        a = rng.uniform(0, math.pi)
+        dx, dy = math.cos(a), math.sin(a)
+        v = rng.uniform(-1.0, 1.0)
+        for t in range(rng.randint(2, 6)):
+            g[int(y + t * dy) % SIZE][int(x + t * dx) % SIZE] += v
+    f = normalise(blur(g))
+    waves = [(rng.randint(-3, 3), rng.randint(1, 3), rng.uniform(0, 2 * math.pi), rng.uniform(0.5, 1.0))
+             for _ in range(5)]
+    m = normalise([[sum(a * math.cos(2 * math.pi * (fx * x + fy * y) / SIZE + p) for fx, fy, p, a in waves)
+                    for x in range(SIZE)] for y in range(SIZE)])
+    values = [[0.75 * f[y][x] + 0.45 * m[y][x] for x in range(SIZE)] for y in range(SIZE)]
+    return ramp(shade(base, 0.84), shade(base, 1.16)), quantise(values, rng)
+
+
+def wood(seed):
+    """Two planks of 64 pixels: long grain lines along x that bend gently,
+    fine streaks between them and a seam."""
+    rng = random.Random(seed)
+    bend = normalise(value_noise(rng, 3, 4))            # slow bends of the grain
+    streaks = normalise(value_noise(rng, 4, 64))        # fine fibres along x
+    values = grid()
+    for plank in range(2):
+        lines = rng.choice((6, 7, 8))                   # grain lines across a plank
+        phase = rng.random()
+        for yy in range(64):
+            y = plank * 64 + yy
+            for x in range(SIZE):
+                t = lines * yy / 64.0 + phase + 0.25 * bend[y][x]
+                r = t - math.floor(t)
+                line = max(0.0, 1.0 - abs(r - 0.5) / 0.12)   # a dark line in each period
+                v = 0.5 * math.sin(2 * math.pi * t) - 1.2 * line + 0.8 * streaks[y][x]
+                if yy == 0:                               # the seam between the planks
+                    v = -3.5
+                elif yy in (1, 63):
+                    v -= 0.8
+                values[y][x] = v
+    values = normalise(values)
+    return ramp((0x4a, 0x2c, 0x16), (0xb0, 0x76, 0x42)), quantise(values, rng, spread=2.6, dither=0.2)
+
+
+def linen(seed):
+    """A plain weave: threads of one pixel, over and under in turn."""
+    rng = random.Random(seed)
+    rows = [rng.gauss(0, 0.6) for _ in range(SIZE)]     # shade of each thread
+    cols = [rng.gauss(0, 0.6) for _ in range(SIZE)]
+    slub_r = normalise(fractal(rng, 8, 2))              # thicker places along the threads
+    slub_c = normalise(fractal(rng, 8, 2))
+    cloth = normalise(fractal(rng, 2, 2))               # slight unevenness of the cloth
+    values = grid()
+    for y in range(SIZE):
+        for x in range(SIZE):
+            if (x + y) & 1:                             # the weft lies on top
+                v = rows[y] + 0.3 * slub_r[y][x] + 0.5
+            else:                                       # the warp lies on top
+                v = cols[x] + 0.3 * slub_c[x][y] - 0.1
+            # the gaps between the threads: a little darker every other crossing
+            if x & 1 and y & 1:
+                v -= 0.6
+            values[y][x] = v + 0.1 * cloth[y][x]
+    values = normalise(values)
+    return ramp((0x5c, 0x52, 0x40), (0xb4, 0xa6, 0x88)), quantise(values, rng, spread=2.4, dither=0.15)
+
+
+PICTURES = (
+    ("Felt", lambda: felt((0x00, 0x6A, 0x2A), 1994)),
+    ("FeltBlue", lambda: felt((0x14, 0x3C, 0x7C), 1995)),
+    ("FeltRed", lambda: felt((0x82, 0x1C, 0x22), 1996)),
+    ("Wood", lambda: wood(1997)),
+    ("Linen", lambda: linen(1998)),
+)
 
 
 def main():
@@ -92,17 +206,18 @@ def main():
         sys.exit(__doc__)
     out = args[0]
     os.makedirs(out, exist_ok=True)
-    palette, pixels = felt()
-    write_ilbm(os.path.join(out, "Felt.iff"), SIZE, SIZE, palette, pixels, (1, 1))
-    if preview:
-        from PIL import Image
-        tile = Image.new("RGB", (SIZE, SIZE))
-        tile.putdata([palette[i] for i in pixels])
-        img = Image.new("RGB", (3 * SIZE, 3 * SIZE))
-        for y in range(3):
-            for x in range(3):
-                img.paste(tile, (x * SIZE, y * SIZE))
-        img.save(os.path.join(out, "Felt.png"))
+    for name, make in PICTURES:
+        palette, pixels = make()
+        write_ilbm(os.path.join(out, name + ".iff"), SIZE, SIZE, palette, pixels, (1, 1))
+        if preview:
+            from PIL import Image
+            tile = Image.new("RGB", (SIZE, SIZE))
+            tile.putdata([palette[i] for i in pixels])
+            img = Image.new("RGB", (3 * SIZE, 3 * SIZE))
+            for y in range(3):
+                for x in range(3):
+                    img.paste(tile, (x * SIZE, y * SIZE))
+            img.save(os.path.join(out, name + ".png"))
 
 
 if __name__ == "__main__":
