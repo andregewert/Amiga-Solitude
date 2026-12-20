@@ -152,6 +152,19 @@ make sounds     # synthesise the sound effects again (Python)
 make dist       # Aminet archive dist/Solitude.lha
 ```
 
+## Author
+
+**André Gewert**  
+Elisenstraße 4  
+23554 Lübeck, Germany  
+[agewert@ubergeek.de](mailto:agewert@ubergeek.de) · [www.ubergeek.de](https://www.ubergeek.de)
+
+If you like this software and want to say thank you or support me, please send a postcard
+to the address above.
+
+Most of the code was written with [Claude Code](https://claude.com/claude-code) (Anthropic).
+Concept, decisions and tests on the Amiga: André Gewert.
+
 ## License
 
 MIT, © 2026 André Gewert. See `LICENSE`.

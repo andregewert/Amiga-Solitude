@@ -30,6 +30,7 @@ Patiencen für die Workbench von AmigaOS 3.2
    @{" Tool types               " link en_tooltypes}
    @{" Card sets                " link en_cards}
    @{" Own variants             " link en_rules}
+   @{" Author                   " link en_author}
    @{" Credits and license      " link en_credits}
 
    @{" Deutsch                  " link de_main}
@@ -411,6 +412,21 @@ Every game is a text file in the drawer Rules; a new file there is a new game in
   Set - Section.Key = Value, applied to every section of that type (or [Game], [Score]) when the choice is taken.
 @endnode
 
+@node en_author "Author"
+@toc en_main
+@{b}Author@{ub}
+
+André Gewert
+Elisenstraße 4
+23554 Lübeck, Germany
+E-Mail: agewert@ubergeek.de
+Web:    https://www.ubergeek.de
+
+If you like this software and want to say thank you or support me, please send a postcard to the address above.
+
+Most of the code was written with Claude Code (Anthropic). Concept, decisions and tests on the Amiga: André Gewert.
+@endnode
+
 @node en_credits "Credits and license"
 @toc en_main
 @{b}Credits and license@{ub}
@@ -437,6 +453,7 @@ Built with bebbo's amiga-gcc and the NDK 3.2.
    @{" Tooltypes                " link de_tooltypes}
    @{" Kartensätze              " link de_cards}
    @{" Eigene Varianten         " link de_rules}
+   @{" Autor                    " link de_author}
    @{" Dank und Lizenz          " link de_credits}
 
    @{" English                  " link en_main}
@@ -816,6 +833,21 @@ Jedes Spiel ist eine Textdatei in der Schublade Rules; eine neue Datei dort ist 
   Name, Name.<Sprache> - Name der Option im Menü.
   Choice, Choice.<Sprache> - beginnt eine Auswahl; die erste ist die Vorgabe.
   Set - Abschnitt.Schlüssel = Wert, gilt für jeden Abschnitt dieses Typs (oder [Game], [Score]), wenn die Auswahl gilt.
+@endnode
+
+@node de_author "Autor"
+@toc de_main
+@{b}Autor@{ub}
+
+André Gewert
+Elisenstraße 4
+23554 Lübeck
+E-Mail: agewert@ubergeek.de
+Web:    https://www.ubergeek.de
+
+Wer sich bedanken oder mich unterstützen möchte, schickt mir bitte eine Postkarte an die genannte Adresse.
+
+Der Code wurde weitgehend mit Claude Code (Anthropic) geschrieben. Konzept, Entscheidungen und Tests auf dem Amiga: André Gewert.
 @endnode
 
 @node de_credits "Dank und Lizenz"

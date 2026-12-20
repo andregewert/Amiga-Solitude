@@ -153,6 +153,19 @@ make sounds     # Klänge neu erzeugen (Python)
 make dist       # Aminet-Archiv dist/Solitude.lha
 ```
 
+## Autor
+
+**André Gewert**  
+Elisenstraße 4  
+23554 Lübeck  
+[agewert@ubergeek.de](mailto:agewert@ubergeek.de) · [www.ubergeek.de](https://www.ubergeek.de)
+
+Wer sich bedanken oder mich unterstützen möchte, schickt mir bitte eine Postkarte an die
+genannte Adresse.
+
+Der Code wurde weitgehend mit [Claude Code](https://claude.com/claude-code) (Anthropic)
+geschrieben. Konzept, Entscheidungen und Tests auf dem Amiga: André Gewert.
+
 ## Lizenz
 
 MIT, © 2026 André Gewert. Siehe `LICENSE`.
