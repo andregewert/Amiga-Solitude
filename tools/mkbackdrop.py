@@ -7,9 +7,9 @@ Workbench screens with few free pens. All noise wraps at the edges of
 the tile and comes from a fixed random seed per picture, so the files
 only change with this script.
 
-- Felt, FeltBlue, FeltRed: fibres (white noise smeared along short random
-  strokes, blurred a little) over mottling (cosine waves with whole
-  periods per tile). Felt has the default table colour (006A2A).
+- Felt, FeltBlue, FeltRed: fibres (white noise smeared along strokes of
+  two to five pixels, not blurred: a fine grain) over a faint mottling
+  (cosine waves with whole periods per tile). Felt has the default table colour (006A2A).
 - Wood: two planks with a seam, long grain lines along them that bend
   gently, fine fibres in between.
 - Slate: dark layers running slightly askew, fine grain, light flakes.
@@ -122,23 +122,24 @@ def quantise(values, rng, spread=2.5, dither=0.25):
 # --- the pictures -----------------------------------------------------------
 
 def felt(base, seed):
-    """Felt in the colour base: fibres over mottling."""
+    """Felt in the colour base: many short fibres, no blur (a fine grain),
+    over a faint mottling."""
     rng = random.Random(seed)
     g = grid()
-    for _ in range(SIZE * SIZE // 3):
+    for _ in range(SIZE * SIZE):
         x, y = rng.randrange(SIZE), rng.randrange(SIZE)
         a = rng.uniform(0, math.pi)
         dx, dy = math.cos(a), math.sin(a)
         v = rng.uniform(-1.0, 1.0)
-        for t in range(rng.randint(2, 6)):
+        for t in range(rng.randint(2, 5)):
             g[int(y + t * dy) % SIZE][int(x + t * dx) % SIZE] += v
-    f = normalise(blur(g))
+    f = normalise(g)
     waves = [(rng.randint(-3, 3), rng.randint(1, 3), rng.uniform(0, 2 * math.pi), rng.uniform(0.5, 1.0))
              for _ in range(5)]
     m = normalise([[sum(a * math.cos(2 * math.pi * (fx * x + fy * y) / SIZE + p) for fx, fy, p, a in waves)
                     for x in range(SIZE)] for y in range(SIZE)])
-    values = [[0.75 * f[y][x] + 0.45 * m[y][x] for x in range(SIZE)] for y in range(SIZE)]
-    return ramp(shade(base, 0.84), shade(base, 1.16)), quantise(values, rng)
+    values = [[0.9 * f[y][x] + 0.25 * m[y][x] for x in range(SIZE)] for y in range(SIZE)]
+    return ramp(shade(base, 0.80), shade(base, 1.20)), quantise(values, rng, dither=0.15)
 
 
 def wood(seed):
