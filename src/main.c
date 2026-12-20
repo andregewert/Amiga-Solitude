@@ -6,7 +6,8 @@
  * sets the pictures in PROGDIR:Cards (menu "Cards"). Without the tool
  * type CARDS the set is chosen by the screen (default_cards()): LoRes
  * for pixels of half height (640x256), Classic from 1024x768 (or the
- * next smaller set if the game does not fit), HiRes otherwise. The
+ * next smaller set if the game does not fit), HiRes otherwise; on
+ * screens with 8 colours or fewer LoRes4 or HiRes4 first. The
  * table pictures are the files in PROGDIR:Backdrops (submenu "Table
  * picture" of "Project"); without the tool type BACKDROP the table has
  * its colour.
@@ -287,24 +288,30 @@ static BOOL load_cards(const char *path, struct CardSet *cs)
  *
  * Pixels of half height: LoRes, then HiRes. Otherwise Classic and Large
  * from 1024 x 768 (start() takes the next one when the game does not fit
- * with Classic), then HiRes. Missing sets are left out; if none is there,
- * the first set of the menu.
+ * with Classic), then HiRes. On screens with 8 colours or fewer the
+ * four-colour sets come first (LoRes4 or HiRes4, in the Workbench
+ * colours), Classic and Large are left out. Missing sets are left out;
+ * if none is there, the first set of the menu.
  *
- * @param[out] idx Indices of the card sets (room for 3).
+ * @param[out] idx Indices of the card sets (room for 4).
  * @return Their number, at least 1.
  */
 static int default_cards(int *idx)
 {
     static const char *const lores[] = { "LoRes", "HiRes", NULL };
     static const char *const other[] = { "Classic", "Large", "HiRes", NULL };
+    static const char *const lores4[] = { "LoRes4", "LoRes", "HiRes4", "HiRes", NULL };
+    static const char *const other4[] = { "HiRes4", "HiRes", NULL };
     const char *const *names = other;
     struct DisplayInfo di;
     ULONG mode = GetVPModeID(&screen->ViewPort);
+    BOOL half, few = GetBitMapAttr(screen->RastPort.BitMap, BMA_DEPTH) <= 3;
     int k, i, n = 0;
 
-    if (mode != (ULONG)INVALID_ID && GetDisplayInfoData(NULL, (UBYTE *)&di, sizeof(di), DTAG_DISP, mode) &&
-        di.Resolution.x && di.Resolution.y > di.Resolution.x * 3 / 2)
-        names = lores;
+    half = mode != (ULONG)INVALID_ID && GetDisplayInfoData(NULL, (UBYTE *)&di, sizeof(di), DTAG_DISP, mode) &&
+           di.Resolution.x && di.Resolution.y > di.Resolution.x * 3 / 2;
+    if (few) names = half ? lores4 : other4;
+    else if (half) names = lores;
     for (k = 0; names[k]; k++) {
         if (names == other && k < 2 && (screen->Width < 1024 || screen->Height < 768)) continue;
         if ((i = find_entry(sets, nsets, names[k])) >= 0) idx[n++] = i;
@@ -1272,7 +1279,7 @@ static struct Library *open_lib(CONST_STRPTR name, ULONG version)
  */
 static BOOL start(void)
 {
-    int i, cand[3], ncand = 0, c = 0;
+    int i, cand[4], ncand = 0, c = 0;
 
     if (!(ngames = scan((CONST_STRPTR)"PROGDIR:Rules/#?.rules", games))) {
         message(MSG_ERR_NOGAMES, 0, 0);

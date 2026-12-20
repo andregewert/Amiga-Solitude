@@ -336,7 +336,7 @@ The statistics are kept in ENVARC:Solitude.stats (and ENV:), written after every
 @{b}Tool types@{ub}
 
 @{b}GAME=<name>@{ub} - game at start (file in Rules without ".rules"), default Klondike.
-@{b}CARDS=<name>@{ub} - card set (file in Cards without extension, or a full path); if not set, chosen by the size of the screen (Classic from 1024x768, or Large and then HiRes if the game does not fit).
+@{b}CARDS=<name>@{ub} - card set (file in Cards without extension, or a full path); if not set, chosen by the screen (Classic from 1024x768, or Large and then HiRes if the game does not fit; HiRes4 or LoRes4 on screens with 8 colours or fewer).
 @{b}BACK=<n>@{ub} - card back, counted from 1, default 1.
 @{b}TABLECOLOR=RRGGBB@{ub} - colour of the table (also #RRGGBB, $RRGGBB or three digits RGB), default 006A2A. Grey if the screen has no similar colour.
 @{b}SELECTCOLOR=RRGGBB@{ub} - colour of the frame around the selected card, default 0090FF.
@@ -357,7 +357,7 @@ Project - Save settings writes all of them.
 @toc en_main
 @{b}Card sets@{ub}
 
-Four sets come along: @{b}HiRes@{ub} for screens with square pixels, @{b}LoRes@{ub} for 640x256, @{b}Large@{ub} and @{b}Classic@{ub} for big RTG screens. Each has six card backs (Cards - Card back).
+Six sets come along: @{b}HiRes@{ub} for screens with square pixels, @{b}LoRes@{ub} for 640x256, @{b}Large@{ub} and @{b}Classic@{ub} for big RTG screens. @{b}HiRes4@{ub} and @{b}LoRes4@{ub} use only the four colours of the Workbench (grey, black, white, blue), for screens with few colours: clubs and spades are black, hearts and diamonds blue outlines. Each set has six card backs (Cards - Card back).
 
 A card set is a picture in any format the datatypes read, with 13 columns and 5 rows; the card size follows from the picture size. Rows 0 to 3 hold clubs, diamonds, hearts and spades from ace to king. Row 4 holds the back, the empty place, the empty foundation, the empty stock that can be turned over and the empty stock without redeal, then up to eight more backs in columns 5 to 12 (an empty cell ends them). The colour of the top left pixel is transparent.
 
@@ -755,7 +755,7 @@ Die Statistik steht in ENVARC:Solitude.stats (und ENV:) und wird nach jedem Spie
 @{b}Tooltypes@{ub}
 
 @{b}GAME=<Name>@{ub} - Spiel beim Start (Datei in Rules ohne ".rules"), Vorgabe Klondike.
-@{b}CARDS=<Name>@{ub} - Kartensatz (Datei in Cards ohne Endung, oder ein vollständiger Pfad); ohne Angabe nach der Bildschirmgröße (Classic ab 1024x768, passt das Spiel nicht, Large und dann HiRes).
+@{b}CARDS=<Name>@{ub} - Kartensatz (Datei in Cards ohne Endung, oder ein vollständiger Pfad); ohne Angabe nach dem Bildschirm (Classic ab 1024x768, passt das Spiel nicht, Large und dann HiRes; HiRes4 oder LoRes4 bei 8 Farben oder weniger).
 @{b}BACK=<n>@{ub} - Kartenrückseite, gezählt ab 1, Vorgabe 1.
 @{b}TABLECOLOR=RRGGBB@{ub} - Farbe des Tisches (auch #RRGGBB, $RRGGBB oder drei Stellen RGB), Vorgabe 006A2A. Grau, wenn der Bildschirm keine ähnliche Farbe hat.
 @{b}SELECTCOLOR=RRGGBB@{ub} - Farbe des Rahmens um die gewählte Karte, Vorgabe 0090FF.
@@ -776,7 +776,7 @@ Projekt - Einstellungen speichern schreibt sie alle.
 @toc de_main
 @{b}Kartensätze@{ub}
 
-Vier Sätze liegen bei: @{b}HiRes@{ub} für Bildschirme mit quadratischen Pixeln, @{b}LoRes@{ub} für 640x256, @{b}Large@{ub} und @{b}Classic@{ub} für große RTG-Bildschirme. Jeder hat sechs Rückseiten (Karten - Rückseite).
+Sechs Sätze liegen bei: @{b}HiRes@{ub} für Bildschirme mit quadratischen Pixeln, @{b}LoRes@{ub} für 640x256, @{b}Large@{ub} und @{b}Classic@{ub} für große RTG-Bildschirme. @{b}HiRes4@{ub} und @{b}LoRes4@{ub} verwenden nur die vier Farben der Workbench (Grau, Schwarz, Weiß, Blau), für Bildschirme mit wenigen Farben: Kreuz und Pik sind schwarz, Herz und Karo blaue Umrisse. Jeder Satz hat sechs Rückseiten (Karten - Rückseite).
 
 Ein Kartensatz ist ein Bild in einem Format, das die Datatypes lesen, mit 13 Spalten und 5 Zeilen; die Kartengröße ergibt sich aus der Bildgröße. Die Zeilen 0 bis 3 enthalten Kreuz, Karo, Herz und Pik vom Ass bis zum König. Zeile 4 enthält die Rückseite, den leeren Platz, die leere Ablage, den leeren Talon, der zurückgelegt werden kann, und den leeren Talon ohne Neugeben, danach bis zu acht weitere Rückseiten in den Spalten 5 bis 12 (ein leeres Feld beendet sie). Die Farbe des Pixels oben links ist transparent.
 

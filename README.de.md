@@ -11,7 +11,7 @@ Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 - Jede Variante ist eine kleine Textdatei in `Rules/`; neue Varianten brauchen keinen neuen Code
 - Spieloptionen aus der Regeldatei im Menü *Optionen* (Klondike: eine oder drei Karten, Neugeben, was ein leerer Stapel nimmt, Punkte)
 - Kartensätze sind einzelne Bilder in `Cards/`, geladen per Datatypes und an die Palette des
-  Bildschirms angepasst; vier Sätze liegen bei (HiRes für quadratische Pixel, LoRes für 640×256, Large und Classic für große RTG-Bildschirme), jeder mit sechs Rückseiten (*Karten → Rückseite*)
+  Bildschirms angepasst; sechs Sätze liegen bei (HiRes für quadratische Pixel, LoRes für 640×256, Large und Classic für große RTG-Bildschirme, HiRes4 und LoRes4 in den vier Workbench-Farben für Bildschirme mit wenigen Farben), jeder mit sechs Rückseiten (*Karten → Rückseite*)
 - Der Tisch ist eine Farbe oder ein gekacheltes Bild: Filz in Grün, Blau und Rot, Holz, Leinen, Schiefer und Marmor liegen in `Backdrops/` bei, jedes Datatypes-Bild lässt sich laden (*Projekt → Tischbild*)
 - Fenster in der Größe veränderbar: mehr Platz heißt breitere Abstände und längere Fächer,
   die Karten werden nicht skaliert
@@ -62,7 +62,7 @@ Solitude ist darauf ausgelegt, auf *echter* Hardware (nicht nur im Emulator) zu 
 | Tooltype | Bedeutung |
 |---|---|
 | `GAME=<Name>` | Spiel beim Start (Datei in `Rules/` ohne `.rules`), Vorgabe `Klondike` |
-| `CARDS=<Name>` | Kartensatz (Datei in `Cards/` ohne Endung, oder ein vollständiger Pfad); ohne Angabe nach dem Bildschirm (`Classic` ab 1024×768, passt das Spiel nicht, `Large` und dann `HiRes`) |
+| `CARDS=<Name>` | Kartensatz (Datei in `Cards/` ohne Endung, oder ein vollständiger Pfad); ohne Angabe nach dem Bildschirm (`Classic` ab 1024×768, passt das Spiel nicht, `Large` und dann `HiRes`; `HiRes4` oder `LoRes4` bei 8 Farben oder weniger) |
 | `TABLECOLOR=RRGGBB` | Farbe des Tisches (auch `#RRGGBB`, `$RRGGBB` oder drei Stellen `RGB`), Vorgabe `006A2A`; grau, wenn der Bildschirm keine ähnliche Farbe hat |
 | `SELECTCOLOR=RRGGBB` | Farbe des Rahmens um die ausgewählte Karte (Schreibweisen wie `TABLECOLOR`), Vorgabe `0090FF` |
 | `BACKDROP=<Name>` | Bild, gekachelt auf dem Tisch (Datei in `Backdrops/` ohne Endung, oder ein vollständiger Pfad), z. B. `Felt`; ohne Angabe die Tischfarbe |

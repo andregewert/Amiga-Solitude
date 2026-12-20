@@ -34,7 +34,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `src/locale.c` | Kataloge, `S()`, `str_format()` (ohne stdio) |
 | `src/strings.h` | **erzeugt** aus `catalogs/Solitude.cd` (`catcomp.py`), eingecheckt |
 | `rules/*.rules` | die Spielvarianten; `make` kopiert sie nach `bin/Rules/` |
-| `cards/*.iff` | Kartensätze, **erzeugt** von `tools/mkcards.py` (`make cards`), eingecheckt; `make` kopiert sie nach `bin/Cards/` |
+| `cards/*.iff` | Kartensätze, **erzeugt** von `tools/mkcards.py` (`make cards`; `HiRes4`/`LoRes4` in den vier Workbench-Farben über `use_four_colours()`, von `default_cards()` bei höchstens 8 Farben gewählt), eingecheckt; `make` kopiert sie nach `bin/Cards/` |
 | `sounds/*.8svx` | Klänge, **erzeugt** von `tools/mksounds.py` (`make sounds`, synthetisch, fester Seed, WAV-Kopien in `build/sounds/`), eingecheckt; `make` kopiert sie nach `bin/Sounds/` |
 | `backdrops/*.iff` | Tischbilder, **erzeugt** von `tools/mkbackdrop.py` (`make backdrops`: Filz in Grün/Blau/Rot, Holz, Leinen, Schiefer, Marmor; nahtlose Kacheln 128 × 128 in 16 Farben, fester Seed je Bild, PNG-Vorschau in `build/backdrops/`), eingecheckt; `make` kopiert sie nach `bin/Backdrops/` |
 | `tools/importcards.py` | baut `cards/Classic.iff` (80 × 116) aus Byron Knolls gemeinfreien SVGs (`make classic`: Download nach `build/knoll/`, rsvg-convert, Pillow); Rahmen, Rückseite und Marker aus `mkcards.py` |

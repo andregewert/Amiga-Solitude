@@ -11,7 +11,7 @@ Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
 - Every variant is a small text file in `Rules/`; new variants need no new code
 - Game options from the rule file in the menu *Options* (Klondike: one or three cards, redeals, what an empty pile takes, scoring)
 - Card sets are single pictures in `Cards/`, loaded with datatypes and remapped to the
-  screen's palette; four sets come along (HiRes for square pixels, LoRes for 640×256, Large and Classic for big RTG screens), each with six card backs (*Cards → Card back*)
+  screen's palette; six sets come along (HiRes for square pixels, LoRes for 640×256, Large and Classic for big RTG screens, HiRes4 and LoRes4 in the four Workbench colours for screens with few colours), each with six card backs (*Cards → Card back*)
 - The table is a colour or a tiled picture: felt in green, blue and red, wood, linen, slate and marble come along in `Backdrops/`, any datatypes picture can be loaded (*Project → Table picture*)
 - Resizable window: more room means wider gaps and longer fans, the cards are not scaled
 - Drag and drop with the target marked, click-click, double click to the foundation, undo and redo of up to 500 moves
@@ -61,7 +61,7 @@ Solitude is made to run on *real* hardware, not only in an emulator. Tested conf
 | Tool type | Meaning |
 |---|---|
 | `GAME=<name>` | game at start (file in `Rules/` without `.rules`), default `Klondike` |
-| `CARDS=<name>` | card set (file in `Cards/` without extension, or a full path); chosen by the screen if not set (`Classic` from 1024×768, or `Large` and then `HiRes` if the game does not fit) |
+| `CARDS=<name>` | card set (file in `Cards/` without extension, or a full path); chosen by the screen if not set (`Classic` from 1024×768, or `Large` and then `HiRes` if the game does not fit; `HiRes4` or `LoRes4` on screens with 8 colours or fewer) |
 | `TABLECOLOR=RRGGBB` | colour of the table (also `#RRGGBB`, `$RRGGBB` or three digits `RGB`), default `006A2A`; grey if the screen has no similar colour |
 | `SELECTCOLOR=RRGGBB` | colour of the frame around the selected card (written like `TABLECOLOR`), default `0090FF` |
 | `BACKDROP=<name>` | picture tiled on the table (file in `Backdrops/` without extension, or a full path), e.g. `Felt`; the table colour if not set |

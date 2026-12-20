@@ -27,6 +27,8 @@ blurs symbols of 5 to 9 pixels; LoRes shows the rank only.
 Sets: HiRes (40x56, square pixels), LoRes (40x28, for screens with
 pixels of half height such as 640x256) and Large (64x90, high
 resolution RTG screens). Further sizes are one line in SETS below.
+HiRes4 and LoRes4 are HiRes and LoRes in the four Workbench colours
+(FOUR_SETS, see use_four_colours()).
 
 Usage: tools/mkcards.py [outdir] [--preview]   (default: bin/Cards)
 """
@@ -131,6 +133,65 @@ SMALL = {
 }
 SUITS = "cdhs"                  # order of the rows
 SUIT_COLOUR = {"c": BLACK, "d": RED, "h": RED, "s": BLACK}
+HOLLOW = ""                     # suits drawn as outlines (four-colour sets)
+
+# outlines of the corner suits of HiRes where outline() of SMALL leaves
+# too little inside (four-colour sets)
+SMALL_HOLLOW = {
+    "d": ["   #   ", "  # #  ", " #   # ", "#     #", " #   # ", "  # #  ", "   #   "],
+}
+
+# --- four-colour sets ---------------------------------------------------------
+# For Workbench screens with four colours: only the default Workbench
+# palette (grey, black, white, blue), so the datatype maps every colour to
+# a pen exactly. Clubs and spades are black; hearts and diamonds are thick
+# blue outlines with white inside; the ranks have the colour of their suit. No antialiasing (LEVELS 1),
+# court cards in a grey frame, markers white (the table is grey there).
+
+WB_GREY = (170, 170, 170)
+WB_BLUE = (102, 136, 187)
+FOUR_BACKS = [
+    ("lattice", WB_BLUE, WHITE),
+    ("lattice", BLACK, WB_GREY),
+    ("checks", WB_BLUE, WB_GREY),
+    ("diamonds", BLACK, WB_BLUE),
+    ("stripes", WB_GREY, WHITE),
+    ("frame", WB_BLUE, WHITE),
+]
+
+
+def use_four_colours():
+    """Switch the drawing to the four-colour scheme (for the sets after it)."""
+    global SUIT_COLOUR, HOLLOW, GOLD, GREY, BACKS, LEVELS
+    SUIT_COLOUR = {"c": BLACK, "d": WB_BLUE, "h": WB_BLUE, "s": BLACK}
+    HOLLOW = "dh"
+    GOLD = WB_GREY
+    GREY = WHITE
+    BACKS = FOUR_BACKS
+    LEVELS = 1
+
+
+def outline(mask, tx, ty):
+    """The edge of a mask (rows of bools): set pixels with an unset pixel
+    (or the border) within tx columns or ty rows. Returns rows of 0 (off),
+    1 (edge) and 2 (inside)."""
+    h, w = len(mask), len(mask[0])
+    out = []
+    for y in range(h):
+        row = []
+        for x in range(w):
+            if not mask[y][x]:
+                row.append(0)
+                continue
+            edge = False
+            for dy in range(-ty, ty + 1):
+                for dx in range(-tx, tx + 1):
+                    yy, xx = y + dy, x + dx
+                    if not (0 <= yy < h and 0 <= xx < w) or not mask[yy][xx]:
+                        edge = True
+            row.append(1 if edge else 2)
+        out.append(row)
+    return out
 
 
 # --- vector shapes: suits as polygons, digits as strokes ----------------------
@@ -352,6 +413,16 @@ class Sheet:
                 base = self.px[i] if self.px[i] != KEY else WHITE
                 self.px[i] = tuple(round(p * (1 - a) + q * a) for p, q in zip(base, c))
 
+    def hollow(self, x0, y0, rows, c, flip=False):
+        """Rows of outline() (0 off, 1 edge, 2 inside): edge in c, inside
+        white; flip turns it by 180 degrees."""
+        h, w = len(rows), len(rows[0])
+        for y in range(h):
+            for x in range(w):
+                v = rows[h - 1 - y][w - 1 - x] if flip else rows[y][x]
+                if v:
+                    self.put(x0 + x, y0 + y, c if v == 1 else WHITE)
+
     # top left corner of the bigger sets: T transparent, B border, " " inside
     CORNER = ["TTTB", "TBB ", "TB  ", "B   "]
 
@@ -408,11 +479,16 @@ def draw_face(s, col, row, suit, rank, big):
         s.bitmap(x0 + m, y0 + gy, glyph, colour)
         s.bitmap(x0 + cw - m - gw, y0 + ch - gy - gh, glyph, colour, flip=True)
         if not half:
-            small = SMALL[suit]
+            small = SMALL_HOLLOW[suit] if suit in HOLLOW and suit in SMALL_HOLLOW else SMALL[suit]
             sw, sh = len(small[0]), len(small)
             sx, sy = m + (gw - sw) // 2, gy + gh + 1
-            s.bitmap(x0 + sx, y0 + sy, small, colour)
-            s.bitmap(x0 + cw - sx - sw, y0 + ch - sy - sh, small, colour, flip=True)
+            if suit in HOLLOW and suit not in SMALL_HOLLOW:
+                rows = outline([[ch == "#" for ch in r] for r in small], 1, 1)
+                s.hollow(x0 + sx, y0 + sy, rows, colour)
+                s.hollow(x0 + cw - sx - sw, y0 + ch - sy - sh, rows, colour, flip=True)
+            else:
+                s.bitmap(x0 + sx, y0 + sy, small, colour)
+                s.bitmap(x0 + cw - sx - sw, y0 + ch - sy - sh, small, colour, flip=True)
     else:
         # big sets: digits of round strokes, smooth suits
         gh = 7 * k
@@ -442,7 +518,12 @@ def draw_face(s, col, row, suit, rank, big):
         for y in range(fy0, fy1 + 1):
             s.put(fx0, y, BLACK)
             s.put(fx1, y, BLACK)
-    s.paint(bx, by, suit_coverage(suit, bw, bh, pa), colour)
+    cov = suit_coverage(suit, bw, bh, pa)
+    if suit in HOLLOW:
+        # thick outline: two pixels wide, on LoRes one row high (half height)
+        s.hollow(bx, by, outline([[c >= 0.5 for c in r] for r in cov], 2, 1 if half else 2), colour)
+    else:
+        s.paint(bx, by, cov, colour)
 
 
 # card backs: the first lies in column 0 of row 4, the others in columns
@@ -547,6 +628,12 @@ SETS = [
     ("Large", 64, 90, (44, 44), 2, (24, 28, 3, 4)),
 ]
 
+# the same in the four colours of the Workbench (use_four_colours())
+FOUR_SETS = [
+    ("HiRes4", 40, 56, (44, 44), 1, (18, 20, 3, 4)),
+    ("LoRes4", 40, 28, (22, 44), 1, (18, 9, 3, 2)),
+]
+
 
 def palette_of(s):
     """Palette (transparent colour first) and colour indices of a sheet."""
@@ -569,7 +656,10 @@ def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     out = args[0] if args else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "bin", "Cards")
     os.makedirs(out, exist_ok=True)
-    for name, cw, ch, aspect, k, big in SETS:
+    sets = [(st, False) for st in SETS] + [(st, True) for st in FOUR_SETS]
+    for (name, cw, ch, aspect, k, big), four in sets:
+        if four:
+            use_four_colours()
         s = make_set(cw, ch, k, big)
         palette, pixels = palette_of(s)
         write_ilbm(os.path.join(out, name + ".iff"), s.w, s.h, palette, pixels, aspect, transparent=0)

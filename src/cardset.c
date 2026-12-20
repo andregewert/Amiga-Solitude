@@ -46,7 +46,7 @@
  * @brief Add a run of opaque pixels to the rectangles of a marker.
  *
  * Extends the rectangle of the same columns that ends in the row above,
- * else appends one (the array grows by doubling).
+ * else appends one (the array of the marker grows by doubling).
  *
  * @param cs The card set.
  * @param m The marker (0 for #CS_SLOT).
@@ -57,82 +57,41 @@
  */
 static BOOL add_run(struct CardSet *cs, int m, int x, int y, int w)
 {
-    struct CsRect *r = cs->rects + cs->first[m];
-    int i;
+    struct CsRect *r = cs->rects[m];
+    LONG i;
 
     for (i = cs->count[m] - 1; i >= 0; i--)
         if (r[i].y + r[i].h == y && r[i].x == x && r[i].w == w) {
             r[i].h++;
             return TRUE;
         }
-    if (cs->nrects == cs->maxrects) {
-        int max = cs->maxrects ? 2 * cs->maxrects : 256;
+    if (cs->count[m] == cs->max[m]) {
+        LONG max = cs->max[m] ? 2 * cs->max[m] : 64;
         struct CsRect *n = AllocVec(max * sizeof(*n), MEMF_ANY);
         if (!n) return FALSE;
-        if (cs->rects) {
-            memcpy(n, cs->rects, cs->nrects * sizeof(*n));
-            FreeVec(cs->rects);
+        if (r) {
+            memcpy(n, r, cs->count[m] * sizeof(*n));
+            FreeVec(r);
         }
-        cs->rects = n;
-        cs->maxrects = max;
+        cs->rects[m] = n;
+        cs->max[m] = max;
     }
-    r = cs->rects + cs->nrects++;
+    r = cs->rects[m] + cs->count[m]++;
     r->x = x;
     r->y = y;
     r->w = w;
     r->h = 1;
-    cs->count[m]++;
     return TRUE;
-}
-
-/**
- * @brief Measure the opaque rectangles of the markers of row 4.
- *
- * One marker after the other, so the rectangles of each are contiguous
- * in cs->rects. On failure no marker has rectangles and
- * cardset_draw_cell() blits whole cells.
- *
- * @param cs The card set.
- * @param row Buffer for a row of the picture (RGB).
- * @param key The transparent colour.
- */
-static void measure_markers(struct CardSet *cs, UBYTE *row, const UBYTE *key)
-{
-    int m, x, y;
-
-    for (m = 0; m < CS_MARKERS; m++) {
-        int sx = (CS_SLOT + m) * cs->cw;
-        cs->first[m] = cs->nrects;
-        cs->count[m] = 0;
-        for (y = 0; y < cs->ch; y++) {
-            if (!DoMethod(cs->dto, PDTM_READPIXELARRAY, (ULONG)row, PBPAFMT_RGB, cs->cw * 3, sx,
-                          4 * cs->ch + y, cs->cw, 1))
-                goto fail;
-            for (x = 0; x < cs->cw; ) {
-                int start;
-                if (!memcmp(row + 3 * x, key, 3)) {
-                    x++;
-                    continue;
-                }
-                for (start = x; x < cs->cw && memcmp(row + 3 * x, key, 3); x++) ;
-                if (!add_run(cs, m, start, y, x - start)) goto fail;
-            }
-        }
-    }
-    cs->markers = TRUE;
-    return;
-
-fail:
-    cs->nrects = 0;
 }
 
 /**
  * @brief Measure the corners of the cards and the markers.
  *
- * Reads the picture row by row as RGB. If the datatype cannot do that,
- * the card set is used without transparency.
- *
- * Also measures the markers (measure_markers()).
+ * Reads the picture row by row as RGB, always whole rows (partial rows
+ * did not read on a native 8-colour screen, see TECHNICAL.md). In the
+ * rows of row 4 the opaque runs of each marker cell become its
+ * rectangles. If the datatype cannot read the picture, the card set is
+ * used without transparency and cardset_draw_cell() blits whole cells.
  *
  * @param cs The card set (dto, bm and the sizes set).
  */
@@ -140,7 +99,8 @@ static void find_transparency(struct CardSet *cs)
 {
     UBYTE *row;
     UBYTE key[3];
-    LONG x, y;
+    LONG x, y, m;
+    BOOL ok = TRUE;
 
     memset(cs->left, 0, sizeof(cs->left));
     memset(cs->right, 0, sizeof(cs->right));
@@ -162,8 +122,22 @@ static void find_transparency(struct CardSet *cs)
             for (x = 0; x < cs->cw && !memcmp(row + 3 * (cs->cw - 1 - x), key, 3); x++) ;
             cs->right[y] = x < 255 ? x : 255;
         }
+        /* opaque runs of the markers */
+        if (y >= 4 * cs->ch && y < 5 * cs->ch)
+            for (m = 0; m < CS_MARKERS && ok; m++) {
+                const UBYTE *cell = row + 3 * (CS_SLOT + m) * cs->cw;
+                for (x = 0; x < cs->cw && ok; ) {
+                    LONG start;
+                    if (!memcmp(cell + 3 * x, key, 3)) {
+                        x++;
+                        continue;
+                    }
+                    for (start = x; x < cs->cw && memcmp(cell + 3 * x, key, 3); x++) ;
+                    ok = add_run(cs, m, start, y - 4 * cs->ch, x - start);
+                }
+            }
     }
-    if (y == cs->h) measure_markers(cs, row, key);
+    cs->markers = ok && y == cs->h;
     FreeVec(row);
 }
 
@@ -203,12 +177,16 @@ fail:
 
 void cardset_free(struct CardSet *cs)
 {
+    int m;
+
     if (cs->dto) DisposeDTObject(cs->dto);
-    if (cs->rects) FreeVec(cs->rects);
+    for (m = 0; m < CS_MARKERS; m++) {
+        if (cs->rects[m]) FreeVec(cs->rects[m]);
+        cs->rects[m] = NULL;
+        cs->count[m] = cs->max[m] = 0;
+    }
     cs->dto = NULL;
     cs->bm = NULL;
-    cs->rects = NULL;
-    cs->nrects = cs->maxrects = 0;
     cs->markers = FALSE;
 }
 
@@ -261,7 +239,7 @@ void cardset_draw_cell(const struct CardSet *cs, struct RastPort *rp, int col, i
         return;
     }
     for (i = 0; i < cs->count[m]; i++) {
-        const struct CsRect *r = cs->rects + cs->first[m] + i;
+        const struct CsRect *r = cs->rects[m] + i;
         BltBitMapRastPort(cs->bm, sx + r->x, sy + r->y, rp, x + r->x, y + r->y, r->w, r->h, 0xc0);
     }
 }

@@ -9,8 +9,9 @@ Distribution: Aminet
 
 Solitaire games for the Workbench of AmigaOS 3.2, in a resizable window
 on any public screen (RTG included). Every variant is a small text file in
-Rules/, so new ones need no new code. Four card sets come along, from
-640x256 to big RTG screens. Optional sound effects. English and German.
+Rules/, so new ones need no new code. Six card sets come along, from
+640x256 to big RTG screens, two of them in the four Workbench colours.
+Optional sound effects. English and German.
 
 Variants:
  - Baker's Dozen, Beleaguered Castle, Canfield, Double Klondike
@@ -32,6 +33,8 @@ History
  - new: a tiled picture on the table instead of its colour (Project >
    Table picture, tool type BACKDROP); felt in three colours, wood,
    linen, slate and marble come along
+ - new card sets HiRes4 and LoRes4 in the four Workbench colours,
+   chosen by themselves on screens with 8 colours or fewer
  - new Workbench icons by Martin "Mason" Merz; the classic four-colour
    icons are in Icons/Classic (script Icons/UseClassicIcons)
 
@@ -48,8 +51,9 @@ Deutsch
 -------
 Patiencen für die Workbench von AmigaOS 3.2, in einem Fenster beliebiger
 Größe auf jedem Public Screen (auch RTG). Jede Variante ist eine kleine
-Textdatei in Rules/, neue Varianten brauchen keinen neuen Code. Vier
-Kartensätze liegen bei, von 640x256 bis zu großen RTG-Bildschirmen.
+Textdatei in Rules/, neue Varianten brauchen keinen neuen Code. Sechs
+Kartensätze liegen bei, von 640x256 bis zu großen RTG-Bildschirmen,
+zwei davon in den vier Workbench-Farben.
 Auf Wunsch mit Klängen. Deutsch und Englisch.
 
 Varianten: Baker's Dozen, Beleaguered Castle, Canfield, Doppel-Klondike,
@@ -71,6 +75,8 @@ Versionsgeschichte
  - neu: ein gekacheltes Bild auf dem Tisch statt seiner Farbe (Projekt >
    Tischbild, Tooltype BACKDROP); Filz in drei Farben, Holz, Leinen,
    Schiefer und Marmor liegen bei
+ - neue Kartensätze HiRes4 und LoRes4 in den vier Workbench-Farben,
+   von selbst gewählt auf Bildschirmen mit 8 Farben oder weniger
  - neue Workbench-Icons von Martin "Mason" Merz; die klassischen
    Vierfarb-Icons liegen in Icons/Classic (Skript Icons/UseClassicIcons)
 

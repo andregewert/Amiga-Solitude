@@ -15,6 +15,9 @@ What spans several modules. Things that concern one module only are in its `@fil
   - the markers of row 4 are measured as rectangles of their opaque pixels (runs of a row,
     merged with equal runs below), and `cardset_draw_cell()` blits only those.
   - The original colours come from `PDTM_READPIXELARRAY` (RGB), independent of the remap.
+    Only whole rows are read (left 0, full width): reading the marker cells alone failed on
+    a native 8-colour screen (the markers were then blitted whole, with the transparent
+    colour dithered to the screen's pens).
 - Consequence: nothing of a card set depends on the table. The table is the table pen or a
   picture (`backdrop.c`, tool type `BACKDROP`), which `fill_table()` in `view.c` tiles from
   the top left corner of the buffer, so partial fills fit together. Code that draws a marker

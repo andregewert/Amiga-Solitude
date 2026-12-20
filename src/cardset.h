@@ -54,11 +54,9 @@ struct CardSet {
     WORD nbacks;                    /**< card backs: 1 + the filled cells of row 4 from column 5 on */
     UBYTE left[CS_MAXHEIGHT];       /**< transparent pixels at the left of each card row */
     UBYTE right[CS_MAXHEIGHT];      /**< transparent pixels at the right of each card row */
-    struct CsRect *rects;           /**< opaque rectangles of the markers (AllocVec()), or NULL */
-    LONG nrects;                    /**< rectangles in rects */
-    LONG maxrects;                  /**< room in rects */
-    LONG first[CS_MARKERS];         /**< first rectangle of each marker */
+    struct CsRect *rects[CS_MARKERS]; /**< opaque rectangles of each marker (AllocVec()), or NULL */
     LONG count[CS_MARKERS];         /**< rectangles of each marker */
+    LONG max[CS_MARKERS];           /**< room in rects[] of each marker */
     BOOL markers;                   /**< the markers were measured (else whole cells are blitted) */
 };
 
