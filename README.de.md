@@ -159,3 +159,8 @@ MIT, © 2026 André Gewert. Siehe `LICENSE`.
 
 Der Kartensatz Classic entsteht aus den gemeinfreien
 [Vector Playing Cards](https://github.com/notpeter/Vector-Playing-Cards) von Byron Knoll.
+
+Die Workbench-Icons stammen von [Martin „Mason“ Merz](http://masonicons.info/) und werden mit seiner
+freundlichen Genehmigung verwendet. Das Archiv enthält auch klassische Vierfarb-Icons: `Icons/UseClassicIcons`
+kopiert sie über die anderen (`UseMasonIcons` zurück); dabei wird auch das Programm-Icon ersetzt, darin
+gespeicherte Einstellungen gehen verloren.

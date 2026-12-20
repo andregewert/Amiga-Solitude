@@ -53,7 +53,7 @@ $(O)/Solitude: $(OBJS)
 	$(CC) $(CPU) -noixemul -Wl,-u,___stkinit -o $@.debug $(OBJS)
 	$(STRIP) -o $@ $@.debug
 
-$(O)/Solitude.info: tools/mkicon.py
+$(O)/Solitude.info: tools/mkicon.py masonicons/Solitude/Solitude.info
 	@mkdir -p $(O)
 	python3 tools/mkicon.py $(O)/Solitude
 

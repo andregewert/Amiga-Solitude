@@ -28,13 +28,18 @@ on OS 3.2.3 only.)
 
 History
 -------
+1.1
+ - new Workbench icons by Martin "Mason" Merz; the classic four-colour
+   icons are in Icons/Classic (script Icons/UseClassicIcons)
+
 1.0 (29.11.2026)
  - first release
 
 License
 -------
 MIT License, see LICENSE. The card set Classic is made from the public
-domain playing cards by Byron Knoll.
+domain playing cards by Byron Knoll. The icons are by Martin "Mason"
+Merz (http://masonicons.info/), used with his kind permission.
 
 Deutsch
 -------
@@ -59,5 +64,9 @@ getestet wurde bisher nur OS 3.2.3.)
 
 Versionsgeschichte
 ------------------
+1.1
+ - neue Workbench-Icons von Martin "Mason" Merz; die klassischen
+   Vierfarb-Icons liegen in Icons/Classic (Skript Icons/UseClassicIcons)
+
 1.0 (29.11.2026)
  - erste Veröffentlichung

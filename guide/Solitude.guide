@@ -419,6 +419,8 @@ Solitude © 2026 André Gewert, released under the MIT License (see the file LICEN
 
 The card set Classic is made from the public domain playing cards by Byron Knoll.
 
+The Workbench icons are by Martin "Mason" Merz (http://masonicons.info/), used with his kind permission. Classic four-colour icons are in the drawer Icons: the script UseClassicIcons copies them over the others, UseMasonIcons brings Mason's back. The program icon is replaced as well, so settings saved in it are lost.
+
 Built with bebbo's amiga-gcc and the NDK 3.2.
 @endnode
 
@@ -823,6 +825,8 @@ Jedes Spiel ist eine Textdatei in der Schublade Rules; eine neue Datei dort ist 
 Solitude © 2026 André Gewert, veröffentlicht unter der MIT-Lizenz (siehe die Datei LICENSE).
 
 Der Kartensatz Classic beruht auf den gemeinfreien Spielkarten von Byron Knoll.
+
+Die Workbench-Icons stammen von Martin "Mason" Merz (http://masonicons.info/) und werden mit seiner freundlichen Genehmigung verwendet. Klassische Vierfarb-Icons liegen in der Schublade Icons: Das Skript UseClassicIcons kopiert sie über die anderen, UseMasonIcons holt Masons Icons zurück. Dabei wird auch das Programm-Icon ersetzt, darin gespeicherte Einstellungen gehen verloren.
 
 Gebaut mit bebbos amiga-gcc und dem NDK 3.2.
 @endnode

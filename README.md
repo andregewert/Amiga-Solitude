@@ -158,3 +158,7 @@ MIT, © 2026 André Gewert. See `LICENSE`.
 
 The card set Classic is made from the public domain
 [vector playing cards](https://github.com/notpeter/Vector-Playing-Cards) by Byron Knoll.
+
+The Workbench icons are by [Martin "Mason" Merz](http://masonicons.info/), used with his kind
+permission. The archive also has a set of classic four-colour icons: `Icons/UseClassicIcons` copies it over
+(and `UseMasonIcons` back); the program icon is replaced too, settings saved in it are lost.
