@@ -1,0 +1,26 @@
+; Easthaven
+;
+; Seven piles of three cards, the top one face up. Build down in
+; alternating colours; a run moves as a whole, an empty pile takes any
+; card or run. A click on the stock deals one card face up to every
+; pile.
+
+[Game]
+Name = Easthaven
+Engine = Tableau
+
+[Stock]
+Position = 0,0
+Deal = rest
+Stack = 7
+
+[Foundation]
+Position = 3,0
+Count = 4
+
+[Tableau]
+Position = 0,1
+Count = 7
+Deal = 2 down, 1 up
+Base = Any
+

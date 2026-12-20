@@ -131,15 +131,19 @@ The card sets of the drawer Cards, then @{b}Card back@{ub} with the backs of the
    @{" Beleaguered Castle  " link en_BeleagueredCastle}
    @{" Canfield            " link en_Canfield}
    @{" Double Klondike     " link en_DoubleKlondike}
+   @{" Easthaven           " link en_Easthaven}
    @{" Eight Off           " link en_EightOff}
    @{" FreeCell            " link en_FreeCell}
    @{" Forty Thieves       " link en_FortyThieves}
+   @{" Fortress            " link en_Fortress}
    @{" Gaps                " link en_Gaps}
    @{" Golf                " link en_Golf}
+   @{" King Albert         " link en_KingAlbert}
    @{" Klondike            " link en_Klondike}
    @{" Pyramid             " link en_Pyramid}
    @{" Scorpion            " link en_Scorpion}
    @{" Seahaven Towers     " link en_SeahavenTowers}
+   @{" Simple Simon        " link en_SimpleSimon}
    @{" Spider              " link en_Spider}
    @{" Spiderette          " link en_Spiderette}
    @{" Streets and Alleys  " link en_StreetsAndAlleys}
@@ -183,6 +187,13 @@ Klondike with two decks: nine piles, the first with one card, the last with nine
   The same as in @{" Klondike " link en_Klondike}; Vegas scoring starts at minus 104.
 @endnode
 
+@node en_Easthaven "Easthaven"
+@toc en_main
+@{b}Easthaven@{ub}
+
+Seven piles of three cards, the top one face up. Build down in alternating colours; a run moves as a whole, an empty pile takes any card or run. A click on the stock deals one card face up to every pile, also to empty ones.
+@endnode
+
 @node en_EightOff "Eight Off"
 @toc en_main
 @{b}Eight Off@{ub}
@@ -213,6 +224,15 @@ Two decks. Ten piles of four cards, all face up. Build down in the same suit, on
   Move - single cards, or sequences in the build order as a whole (Josephine).
 @endnode
 
+@node en_Fortress "Fortress"
+@toc en_main
+@{b}Fortress@{ub}
+
+All cards are dealt face up to ten piles, the first two with six cards, the others with five. Build up or down in the same suit, one card at a time, also both ways on the same pile; an empty pile takes any card. There is no stock.
+
+The option @{b}Move@{ub} makes it easier: a run of one suit moves as a whole.
+@endnode
+
 @node en_Gaps "Gaps"
 @toc en_main
 @{b}Gaps@{ub} (also Montana)
@@ -236,6 +256,15 @@ Seven columns of five cards, all face up, and one card on the foundation. Move t
 @{b}Options@{ub}
   Kings - no ace on a king (and no king on an ace), or ace and king join.
   Scoring - one point for every card from the columns; or no points.
+@endnode
+
+@node en_KingAlbert "King Albert"
+@toc en_main
+@{b}King Albert@{ub}
+
+Nine piles of one to nine cards and a reserve of seven cards above them, all face up. Build down in alternating colours, one card at a time; an empty pile takes any card. The cards of the reserve can be played to the tableau or the foundations, but no card can go back into the reserve. There is no stock.
+
+With the option @{b}Variant@{ub} the game is @{b}Raglan@{ub}: the aces start on the foundations, the piles get one to seven cards (the last three seven) and the reserve six.
 @endnode
 
 @node en_Klondike "Klondike"
@@ -274,6 +303,13 @@ Seven piles of seven cards; in the first four the first three cards are face dow
 @{b}Seahaven Towers@{ub}
 
 Ten piles of five cards, all face up, and four free cells, two of them holding a card. Build down in the same suit. A sequence moves at once as long as the free cells could take it card by card; an empty pile takes a king only.
+@endnode
+
+@node en_SimpleSimon "Simple Simon"
+@toc en_main
+@{b}Simple Simon@{ub}
+
+All cards are dealt face up to ten piles: three of eight cards, then seven to one. Build down regardless of suit, but only a run of one suit moves as a whole; an empty pile takes any card or run. A run from king to ace in one suit goes to the foundations by itself, as in Spider. There is no stock.
 @endnode
 
 @node en_Spider "Spider"
@@ -385,6 +421,7 @@ Every game is a text file in the drawer Rules; a new file there is a new game in
   Count, Step - several piles in a row, distance dx,dy (default 1,0).
   Rows, Columns - pyramid: rows; grid: rows and columns.
   Deal - rest, up, down or a list like "0+1 down, 1 up" (one face-down card more per pile).
+  DealMax - most cards dealt to one pile of the section, face-up cards left out first (Raglan: 7).
   Fan, Show - None, Down, Right; with Right the number of cards spread.
   Stack - show the height of a pile that is not fanned down: a card edge per this many cards.
   Build - None, Down, Up, UpDown, Any.
@@ -550,14 +587,18 @@ Die Kartensätze der Schublade Cards, dann @{b}Rückseite@{ub} mit den Rückseiten 
    @{" Beleaguered Castle  " link de_BeleagueredCastle}
    @{" Canfield            " link de_Canfield}
    @{" Doppel-Klondike     " link de_DoubleKlondike}
+   @{" Easthaven           " link de_Easthaven}
    @{" Eight Off           " link de_EightOff}
+   @{" Festung             " link de_Fortress}
    @{" FreeCell            " link de_FreeCell}
    @{" Gaps                " link de_Gaps}
    @{" Golf                " link de_Golf}
    @{" Klondike            " link de_Klondike}
+   @{" König Albert        " link de_KingAlbert}
    @{" Pyramide            " link de_Pyramid}
    @{" Scorpion            " link de_Scorpion}
    @{" Seahaven Towers     " link de_SeahavenTowers}
+   @{" Simple Simon        " link de_SimpleSimon}
    @{" Spider              " link de_Spider}
    @{" Spiderette          " link de_Spiderette}
    @{" Streets and Alleys  " link de_StreetsAndAlleys}
@@ -602,6 +643,13 @@ Klondike mit zwei Kartenspielen: neun Stapel, der erste mit einer Karte, der let
   Dieselben wie bei @{" Klondike " link de_Klondike}; Vegas beginnt mit minus 104.
 @endnode
 
+@node de_Easthaven "Easthaven"
+@toc de_main
+@{b}Easthaven@{ub}
+
+Sieben Stapel zu drei Karten, die oberste aufgedeckt. Abwärts in wechselnden Farben bauen; eine Folge wird als Ganzes bewegt, ein leerer Stapel nimmt jede Karte oder Folge. Ein Klick auf den Talon gibt jedem Stapel eine Karte aufgedeckt, auch leeren.
+@endnode
+
 @node de_EightOff "Eight Off"
 @toc de_main
 @{b}Eight Off@{ub}
@@ -617,6 +665,15 @@ Alle Karten werden aufgedeckt auf acht Stapel gegeben. Abwärts in wechselnden Fa
 
 @{b}Optionen@{ub}
   Bauen - wechselnde Farben (FreeCell) oder gleiche Farbe (Baker's Game, schwerer).
+@endnode
+
+@node de_Fortress "Festung"
+@toc de_main
+@{b}Festung@{ub}
+
+Alle Karten werden aufgedeckt auf zehn Stapel gegeben, die ersten beiden mit sechs Karten, die anderen mit fünf. Auf- oder abwärts in derselben Farbe bauen, immer nur eine Karte, auf einem Stapel auch in beide Richtungen; ein leerer Stapel nimmt jede Karte. Es gibt keinen Talon.
+
+Die Option @{b}Bewegen@{ub} macht es leichter: Eine Folge in einer Farbe wird als Ganzes bewegt.
 @endnode
 
 @node de_Gaps "Gaps"
@@ -642,6 +699,15 @@ Sieben Spalten mit je fünf Karten, alle aufgedeckt, und eine Karte auf der Ablag
 @{b}Optionen@{ub}
   Könige - kein Ass auf einen König (und kein König auf ein Ass), oder Ass und König passen aneinander.
   Punkte - ein Punkt für jede Karte aus den Spalten; oder keine Punkte.
+@endnode
+
+@node de_KingAlbert "König Albert"
+@toc de_main
+@{b}König Albert@{ub}
+
+Neun Stapel mit einer bis neun Karten und darüber eine Reserve von sieben Karten, alle aufgedeckt. Abwärts in wechselnden Farben bauen, immer nur eine Karte; ein leerer Stapel nimmt jede Karte. Die Karten der Reserve dürfen auf das Tableau oder die Ablage, aber keine Karte kommt in die Reserve zurück. Es gibt keinen Talon.
+
+Mit der Option @{b}Variante@{ub} wird daraus @{b}Raglan@{ub}: Die Asse liegen zu Beginn auf der Ablage, die Stapel bekommen eine bis sieben Karten (die letzten drei sieben), die Reserve sechs.
 @endnode
 
 @node de_Klondike "Klondike"
@@ -680,6 +746,13 @@ Sieben Stapel mit je sieben Karten; in den ersten vier sind die ersten drei Kart
 @{b}Seahaven Towers@{ub}
 
 Zehn Stapel mit je fünf Karten, alle aufgedeckt, und vier freie Zellen, in zweien liegt eine Karte. Abwärts in gleicher Farbe bauen. Eine Folge bewegt sich auf einmal, solange die freien Zellen sie Karte für Karte aufnehmen könnten; ein leerer Stapel nimmt nur einen König.
+@endnode
+
+@node de_SimpleSimon "Simple Simon"
+@toc de_main
+@{b}Simple Simon@{ub}
+
+Alle Karten werden aufgedeckt auf zehn Stapel gegeben: drei mit acht Karten, dann sieben bis eine. Abwärts ohne Rücksicht auf die Farbe bauen, aber nur eine Folge in einer Farbe wird als Ganzes bewegt; ein leerer Stapel nimmt jede Karte oder Folge. Eine Folge vom König bis zum Ass in einer Farbe geht von selbst auf die Ablage, wie bei Spider. Es gibt keinen Talon.
 @endnode
 
 @node de_Spider "Spider"
@@ -804,6 +877,7 @@ Jedes Spiel ist eine Textdatei in der Schublade Rules; eine neue Datei dort ist 
   Count, Step - mehrere Stapel nebeneinander, Abstand dx,dy (Vorgabe 1,0).
   Rows, Columns - Pyramide: Reihen; Raster: Reihen und Spalten.
   Deal - rest, up, down oder eine Liste wie "0+1 down, 1 up" (je Stapel eine verdeckte Karte mehr).
+  DealMax - höchstens so viele Karten auf einen Stapel des Abschnitts, offene Karten fallen zuerst weg (Raglan: 7).
   Fan, Show - None, Down, Right; bei Right die Zahl der gefächerten Karten.
   Stack - Höhe eines nicht nach unten gefächerten Stapels andeuten: eine Kartenkante je so viele Karten.
   Build - None, Down, Up, UpDown, Any.

@@ -1,0 +1,43 @@
+; Fortress
+;
+; All cards are dealt face up to ten piles, the first two with six cards.
+; Build up or down in the same suit, one card at a time; an empty pile
+; takes any card. There is no stock.
+; With the option "Move" a run of one suit moves as a whole (with one
+; deck such a run always goes one way, up or down).
+
+[Game]
+Name = Fortress
+Name.deutsch = Festung
+Engine = Tableau
+
+[Foundation]
+Position = 3,0
+Count = 4
+
+[Tableau]
+Position = 0,1
+Count = 2
+Deal = 6 up
+Build = UpDown
+Suit = Same
+Move = Top
+Base = Any
+
+[Tableau]
+Position = 2,1
+Count = 8
+Deal = 5 up
+Build = UpDown
+Suit = Same
+Move = Top
+Base = Any
+
+[Option]
+Name = Move
+Name.deutsch = Bewegen
+Choice = Single cards
+Choice.deutsch = Einzelne Karten
+Choice = Runs
+Choice.deutsch = Folgen
+Set = Tableau.Move = Sequence

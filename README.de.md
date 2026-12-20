@@ -4,9 +4,9 @@ Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 
 ![Screenshot unter AmigaOS](screenshot.png)
 
-- 17 Spiele: Baker's Dozen, Beleaguered Castle, Canfield, Doppel-Klondike, Eight Off,
-  FreeCell (auch Baker's Game), Gaps (Montana), Golf, Klondike (eine oder drei Karten),
-  Pyramide, Scorpion, Seahaven Towers, Spider und Spiderette (eine, zwei oder vier Farben),
+- 21 Spiele: Baker's Dozen, Beleaguered Castle, Canfield, Doppel-Klondike, Easthaven, Eight Off,
+  Festung, FreeCell (auch Baker's Game), Gaps (Montana), Golf, Klondike (eine oder drei Karten),
+  König Albert (auch Raglan), Pyramide, Scorpion, Seahaven Towers, Simple Simon, Spider und Spiderette (eine, zwei oder vier Farben),
   Streets and Alleys, Vierzig Räuber (auch Streets und Josephine), Yukon (auch Russian Solitaire und Alaska)
 - Jede Variante ist eine kleine Textdatei in `Rules/`; neue Varianten brauchen keinen neuen Code
 - Spieloptionen aus der Regeldatei im Menü *Optionen* (Klondike: eine oder drei Karten, Neugeben, was ein leerer Stapel nimmt, Punkte)
@@ -118,6 +118,7 @@ erlaubt. Kommentare beginnen mit `;`. Beispiele in `Rules/`.
 | `Count`, `Step` | mehrere Stapel nebeneinander, Abstand `dx,dy` (Vorgabe `1,0`) |
 | `Rows`, `Columns` | Pyramide: Reihen; Raster: Reihen und Spalten |
 | `Deal` | `rest`, `up`, `down` oder Liste wie `0+1 down, 1 up` (je Stapel eine verdeckte Karte mehr) |
+| `DealMax` | höchstens so viele Karten auf einen Stapel des Abschnitts, offene Karten fallen zuerst weg (Raglan: `7`) |
 | `Fan`, `Show` | `None`, `Down`, `Right`; bei `Right` Zahl der gefächerten Karten |
 | `Stack` | Höhe eines nicht nach unten gefächerten Stapels andeuten: eine Kartenkante je so viele Karten (höchstens drei) |
 | `Build` | `None`, `Down`, `Up`, `UpDown`, `Any` |

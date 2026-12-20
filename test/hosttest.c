@@ -314,6 +314,34 @@ static void test_hints(const char *text, long len, int engine)
 }
 
 /**
+ * @brief A reserve (cells with "Base = None", King Albert): dealt one card
+ *        each, its cards play out, but no card goes into an empty cell.
+ * @param name Name of the variant.
+ * @param r The variant (with a reserve).
+ */
+static void test_reserve(const char *name, const struct Rules *r)
+{
+    struct Game g;
+    struct Hint h;
+    int i, t = -1, c = -1;
+    game_init(&g);
+    game_deal(&g, r, 11);
+    for (i = 0; i < r->npiles; i++) {
+        if (r->piles[i].type == PT_CELL) {
+            CHECK(g.p[i].n == 1 && (g.p[i].c[0] & CARD_UP), "one card face up in each cell");
+            if (c < 0) c = i;
+        }
+        if (r->piles[i].type == PT_TABLEAU && t < 0) t = i;
+    }
+    CHECK(game_can_drag(&g, c, 0), "a reserve card can be played");
+    g.p[c].n = 0;
+    CHECK(!game_can_drop(&g, t, g.p[t].n - 1, c), "no card into the reserve");
+    CHECK(!game_cell_move(&g, &h), "no cell move into the reserve");
+    printf("ok   %s: reserve\n", name);
+    game_free(&g);
+}
+
+/**
  * @brief Free cells: a card may go into an empty cell, not into a full one.
  * @param name Name of the variant.
  * @param r The variant (with cells).
@@ -848,6 +876,41 @@ static void test_choices(const char *text, long len, const struct Rules *def)
 }
 
 /**
+ * @brief King Albert with the choice Raglan: the aces on the foundations,
+ *        the piles 1 ... 7, 7, 7 (DealMax), a reserve of six.
+ * @param text The rule file of King Albert.
+ * @param len Its length.
+ */
+static void test_raglan(const char *text, long len)
+{
+    static struct Rules r;
+    const char *name = "King Albert / Raglan";
+    struct Game g;
+    unsigned char choice[MAXOPTIONS] = { 1 };
+    int i, t = 0, cells = 0, errline;
+    CHECK(rules_parse(text, len, &r, &errline, NULL, choice), "Raglan parses");
+    game_init(&g);
+    game_deal(&g, &r, 5);
+    for (i = 0; i < r.npiles; i++)
+        switch (r.piles[i].type) {
+        case PT_FOUNDATION:
+            CHECK(g.p[i].n == 1 && CARD_RANK(g.p[i].c[0]) == 1, "an ace on each foundation");
+            break;
+        case PT_TABLEAU:
+            t++;
+            CHECK(g.p[i].n == (t < 7 ? t : 7), "piles 1 ... 7, 7, 7");
+            break;
+        case PT_CELL:
+            cells++;
+            CHECK(g.p[i].n == 1, "a card in each cell");
+            break;
+        }
+    CHECK(t == 9 && cells == 6 && g.total == 52, "nine piles, six cells, all cards");
+    printf("ok   %s: deal\n", name);
+    game_free(&g);
+}
+
+/**
  * @brief Points of Klondike: standard, Vegas, none and draw three.
  * @param text The rule file of Klondike.
  * @param len Its length.
@@ -988,7 +1051,8 @@ int main(int argc, char **argv)
         else if (r.engine == ENG_GAPS) test_gaps(name, &r);
         for (k = 0; k < r.npiles; k++)
             if (r.piles[k].type == PT_CELL) break;
-        if (k < r.npiles) test_cells(name, &r);
+        if (k < r.npiles && r.piles[k].base == BASE_NONE) test_reserve(name, &r);
+        else if (k < r.npiles) test_cells(name, &r);
         random_games(name, &r);
         hint_games(name, &r);
         if (klondike || r.engine == ENG_GAPS) test_hints(text, len, r.engine);
@@ -996,6 +1060,7 @@ int main(int argc, char **argv)
         test_layout(name, &r, 40, 28);
         test_layout(name, &r, 64, 90);
         test_choices(text, len, &r);
+        if (is_file(argv[i], "KingAlbert")) test_raglan(text, len);
         if (klondike) test_score(text, len);
         free(text);
     }

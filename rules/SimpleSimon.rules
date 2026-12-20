@@ -1,0 +1,33 @@
+; Simple Simon
+;
+; All cards are dealt face up to ten piles: three of eight cards, then
+; seven to one. Build down regardless of suit, but only a run of one suit
+; moves as a whole; an empty pile takes any card or run. A run from king
+; to ace in one suit goes to the foundations by itself. There is no
+; stock.
+
+[Game]
+Name = Simple Simon
+Engine = Tableau
+
+[Foundation]
+Position = 3,0
+Count = 4
+Runs = yes
+
+[Tableau]
+Position = 0,1
+Count = 3
+Deal = 8 up
+Suit = Any
+MoveSuit = Same
+Base = Any
+
+[Tableau]
+Position = 9,1
+Count = 7
+Step = -1,0
+Deal = 1+1 up
+Suit = Any
+MoveSuit = Same
+Base = Any

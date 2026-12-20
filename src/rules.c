@@ -28,6 +28,7 @@ struct Section {
     int cols;               /**< Grid: columns */
     int down_inc;           /**< Deal: face-down cards more per pile */
     int up_inc;             /**< Deal: face-up cards more per pile */
+    int deal_max;           /**< DealMax: most cards dealt to one pile, 0 for no limit */
 };
 
 /** Section names, in the order of #PileType, ended by NULL; "Game", "Score" and "Option" are handled apart. */
@@ -295,6 +296,11 @@ static int section_store(struct Rules *r, struct Section *s)
         p->y2 = s->p.y2 + i * s->dy2;
         p->deal_down = s->p.deal_down + i * s->down_inc;
         p->deal_up = s->p.deal_up + i * s->up_inc;
+        /* DealMax: face-up cards are left out first (Raglan: 1 ... 7, 7, 7) */
+        if (s->deal_max && p->deal_down + p->deal_up > s->deal_max) {
+            if (p->deal_down > s->deal_max) p->deal_down = s->deal_max;
+            p->deal_up = s->deal_max - p->deal_down;
+        }
     }
     return 1;
 }
@@ -430,6 +436,9 @@ static int pile_key(struct Section *s, const char *key, const char *v)
     } else if (same(key, "Runs")) {
         if (!yesno(v, &n)) return 0;
         s->p.runs = n;
+    } else if (same(key, "DealMax")) {
+        if (!number(&t, &n, 0) || *t || n < 0 || n > 255) return 0;
+        s->deal_max = n;
     } else if (same(key, "Deal")) {
         s->p.deal_down = s->p.deal_up = s->p.deal_rest = 0;
         return deal(v, s);

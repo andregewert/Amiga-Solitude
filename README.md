@@ -4,10 +4,10 @@ Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
 
 ![Screenshot on AmigaOS](screenshot.png)
 
-- 17 games: Baker's Dozen, Beleaguered Castle, Canfield, Double Klondike, Eight Off,
-  FreeCell (also Baker's Game), Forty Thieves (also Streets and Josephine), Gaps (Montana),
-  Golf, Klondike (one or three cards), Pyramid, Scorpion, Seahaven Towers, Spider and
-  Spiderette (one, two or four suits), Streets and Alleys, Yukon (also Russian Solitaire and Alaska)
+- 21 games: Baker's Dozen, Beleaguered Castle, Canfield, Double Klondike, Easthaven, Eight Off,
+  FreeCell (also Baker's Game), Forty Thieves (also Streets and Josephine), Fortress, Gaps (Montana),
+  Golf, King Albert (also Raglan), Klondike (one or three cards), Pyramid, Scorpion, Seahaven Towers, Simple Simon,
+  Spider and Spiderette (one, two or four suits), Streets and Alleys, Yukon (also Russian Solitaire and Alaska)
 - Every variant is a small text file in `Rules/`; new variants need no new code
 - Game options from the rule file in the menu *Options* (Klondike: one or three cards, redeals, what an empty pile takes, scoring)
 - Card sets are single pictures in `Cards/`, loaded with datatypes and remapped to the
@@ -117,6 +117,7 @@ Comments start with `;`. See `Rules/` for examples.
 | `Count`, `Step` | several piles in a row, distance `dx,dy` (default `1,0`) |
 | `Rows`, `Columns` | pyramid: rows; grid: rows and columns |
 | `Deal` | `rest`, `up`, `down` or a list like `0+1 down, 1 up` (one face-down card more per pile) |
+| `DealMax` | most cards dealt to one pile of the section, face-up cards left out first (Raglan: `7`) |
 | `Fan`, `Show` | `None`, `Down`, `Right`; with `Right` the number of cards spread |
 | `Stack` | show the height of a pile that is not fanned down: a card edge per this many cards (at most three) |
 | `Build` | `None`, `Down`, `Up`, `UpDown`, `Any` |

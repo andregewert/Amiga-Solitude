@@ -15,9 +15,10 @@ Optional sound effects. English and German.
 
 Variants:
  - Baker's Dozen, Beleaguered Castle, Canfield, Double Klondike
- - Eight Off, FreeCell (also Baker's Game)
- - Forty Thieves (also Streets and Josephine), Gaps (Montana), Golf
- - Klondike (one or three cards), Pyramid, Scorpion, Seahaven Towers
+ - Easthaven, Eight Off, FreeCell (also Baker's Game)
+ - Forty Thieves (also Streets and Josephine), Fortress, Gaps (Montana)
+ - Golf, King Albert (also Raglan), Klondike (one or three cards)
+ - Pyramid, Scorpion, Seahaven Towers, Simple Simon
  - Spider and Spiderette (one, two or four suits), Streets and Alleys
  - Yukon (also Russian Solitaire and Alaska)
 
@@ -30,6 +31,8 @@ on OS 3.2.3 only.)
 History
 -------
 1.1
+ - four new games: Easthaven, Fortress (option: move runs), King Albert
+   (also Raglan), Simple Simon
  - new: a tiled picture on the table instead of its colour (Project >
    Table picture, tool type BACKDROP); felt in three colours, wood,
    linen, slate and marble come along
@@ -57,8 +60,9 @@ zwei davon in den vier Workbench-Farben.
 Auf Wunsch mit Klängen. Deutsch und Englisch.
 
 Varianten: Baker's Dozen, Beleaguered Castle, Canfield, Doppel-Klondike,
-Eight Off, FreeCell (auch Baker's Game), Gaps (Montana), Golf, Klondike
-(eine oder drei Karten), Pyramide, Scorpion, Seahaven Towers, Spider und
+Easthaven, Eight Off, Festung, FreeCell (auch Baker's Game), Gaps
+(Montana), Golf, Klondike (eine oder drei Karten), König Albert (auch
+Raglan), Pyramide, Scorpion, Seahaven Towers, Simple Simon, Spider und
 Spiderette (eine, zwei oder vier Farben), Streets and Alleys, Vierzig
 Räuber (auch Streets und Josephine), Yukon (auch Russian Solitaire und
 Alaska).
@@ -72,6 +76,8 @@ getestet wurde bisher nur OS 3.2.3.)
 Versionsgeschichte
 ------------------
 1.1
+ - vier neue Spiele: Easthaven, Festung (Option: Folgen bewegen), König
+   Albert (auch Raglan), Simple Simon
  - neu: ein gekacheltes Bild auf dem Tisch statt seiner Farbe (Projekt >
    Tischbild, Tooltype BACKDROP); Filz in drei Farben, Holz, Leinen,
    Schiefer und Marmor liegen bei

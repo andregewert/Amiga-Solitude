@@ -1,0 +1,43 @@
+; King Albert
+;
+; Nine piles of one to nine cards and a reserve of seven cards, all face
+; up. Build down in alternating colours, one card at a time; an empty
+; pile takes any card. The cards of the reserve can be played, but none
+; can go back. There is no stock.
+; The option "Variant" plays Raglan: the aces start on the foundations,
+; the piles get one to seven cards (the last three seven), the reserve
+; six.
+
+[Game]
+Name = King Albert
+Name.deutsch = König Albert
+Engine = Tableau
+
+[Cell]
+Position = 0,0
+Count = 7
+Deal = 1 up
+Base = None
+
+[Foundation]
+Position = 9.5,1
+Count = 4
+Step = 0,1
+
+[Tableau]
+Position = 0,1
+Count = 9
+Deal = 1+1 up
+Move = Top
+Base = Any
+
+[Option]
+Name = Variant
+Name.deutsch = Variante
+Choice = King Albert
+Choice.deutsch = König Albert
+Choice = Raglan (aces on foundations)
+Choice.deutsch = Raglan (Asse auf der Ablage)
+Set = Foundation.Start = A
+Set = Tableau.DealMax = 7
+Set = Cell.Count = 6
