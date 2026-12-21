@@ -18,12 +18,70 @@
 #include "rules.h"
 #include "game.h"
 #include "layout.h"
+#include "solver.h"
+#include "scores.h"
 
 /** Failures so far. */
 static int failures;
 
 /** Report a check. */
 #define CHECK(cond, what) do { if (!(cond)) { printf("FAIL %s: %s (line %d)\n", name, what, __LINE__); failures++; } } while (0)
+
+/**
+ * @brief High scores: order, full list, text form and broken lines.
+ */
+static void test_scores(void)
+{
+    const char *name = "scores";
+    static struct ScoreList l, m;
+    struct Score s;
+    char text[4096], line[SCORELINELEN], last[SCORENAMELEN];
+    int i;
+
+    memset(&l, 0, sizeof(l));
+    memset(&s, 0, sizeof(s));
+    for (i = 0; i < 12; i++) {      /* 0, 10 ... 110 points: the best ten stay */
+        s.score = 10 * i;
+        s.secs = 100;
+        s.moves = 50;
+        strcpy(s.name, "A, B=C");
+        CHECK(scores_insert(&l, &s, 1) == 0, "best goes first");
+    }
+    CHECK(l.n == MAXSCORES && l.e[0].score == 110 && l.e[9].score == 20, "ten best");
+    s.score = 20;
+    CHECK(scores_place(&l, &s, 1) == -1, "equal to the last: no place");
+    s.secs = 99;
+    CHECK(scores_place(&l, &s, 1) == 9, "faster: last place");
+    s.score = -5;
+    CHECK(scores_place(&l, &s, 1) == -1, "too few points");
+    CHECK(scores_place(&l, &s, 0) == 0, "without points the time counts");
+    s.secs = 100;
+    s.moves = 49;
+    CHECK(scores_place(&l, &s, 0) == 0, "then the moves");
+
+    l.e[9].score = -20;
+    l.e[9].number = 999999;
+    l.e[9].day = 17800;
+    strcpy(text, "; head\n@name=Andr\xe9\nGame:1=1,2\nGame:1=1,2,3,\nGame:1=x\nGame:11=1,2,3,4,5,other\n");
+    for (i = 0; i < l.n; i++) {
+        scores_line(line, "Game:1", &l.e[i]);
+        strcat(text, line);
+    }
+    scores_parse(text, "Game:1", 1, &m);
+    CHECK(m.n == l.n && !memcmp(m.e, l.e, sizeof(l.e)), "read back what was written");
+    scores_parse(text, "Game:11", 1, &m);
+    CHECK(m.n == 1 && m.e[0].day == 5 && !strcmp(m.e[0].name, "other"), "other key");
+    scores_parse(text, "Game", 1, &m);
+    CHECK(m.n == 0, "unknown key");
+    scores_lastname(text, last);
+    CHECK(!strcmp(last, "Andr\xe9"), "last name");
+    scores_parse("Game:1=1,2,3,4,5,a name that is much too long for the list", "Game:1", 1, &m);
+    CHECK(m.n == 1 && strlen(m.e[0].name) == SCORENAMELEN - 1, "long name cut, no newline at the end");
+    scores_parse("", "Game:1", 1, &m);
+    scores_lastname("", last);
+    CHECK(m.n == 0 && !last[0], "empty file");
+    printf("ok   %s\n", name);
+}
 
 /**
  * @brief Read a whole file.
@@ -911,6 +969,54 @@ static void test_raglan(const char *text, long len)
 }
 
 /**
+ * @brief The solver wins easy deals and leaves the game as it was.
+ * @param name Name of the variant (Eight Off: nearly every deal is won).
+ * @param r The variant.
+ */
+static void test_solver(const char *name, const struct Rules *r)
+{
+    static struct Pile before[MAXPILES];
+    struct Game g;
+    struct SolveStats st;
+    unsigned long seed;
+    int won = 0;
+    game_init(&g);
+    for (seed = 1; seed <= 3; seed++) {
+        game_deal(&g, r, seed);
+        memcpy(before, g.p, sizeof(before));
+        memset(&st, 0, sizeof(st));
+        st.maxnodes = 100000;
+        if (solve(&g, &st) == SOLVE_WON) won++;
+        CHECK(!memcmp(before, g.p, sizeof(before)) && g.nundo == 0, "game as before");
+    }
+    CHECK(won == 3, "three deals won");
+    printf("ok   %s: solver\n", name);
+    game_free(&g);
+}
+
+/**
+ * @brief Fingerprint of Klondike: the scoring keeps it, the draw does not.
+ * @param text The rule file of Klondike.
+ * @param len Its length.
+ */
+static void test_fingerprint(const char *text, long len)
+{
+    static struct Rules a, b;
+    const char *name = "Klondike";
+    unsigned char choice[MAXOPTIONS] = { 0 };
+    int errline;
+    CHECK(rules_parse(text, len, &a, &errline, NULL, choice), "default parses");
+    choice[3] = 1;      /* Scoring: Vegas */
+    CHECK(rules_parse(text, len, &b, &errline, NULL, choice), "Vegas parses");
+    CHECK(rules_fingerprint(&a) == rules_fingerprint(&b), "scoring keeps the fingerprint");
+    choice[3] = 0;
+    choice[0] = 1;      /* Draw: three cards */
+    CHECK(rules_parse(text, len, &b, &errline, NULL, choice), "draw three parses");
+    CHECK(rules_fingerprint(&a) != rules_fingerprint(&b), "the draw changes the fingerprint");
+    printf("ok   %s: fingerprint\n", name);
+}
+
+/**
  * @brief Points of Klondike: standard, Vegas, none and draw three.
  * @param text The rule file of Klondike.
  * @param len Its length.
@@ -1022,6 +1128,7 @@ int main(int argc, char **argv)
     static struct Rules r;
     const char *name = "rules";
 
+    test_scores();
     for (i = 1; i < argc; i++) {
         long len = 0;
         char *text = load(argv[i], &len);
@@ -1062,6 +1169,8 @@ int main(int argc, char **argv)
         test_choices(text, len, &r);
         if (is_file(argv[i], "KingAlbert")) test_raglan(text, len);
         if (klondike) test_score(text, len);
+        if (is_file(argv[i], "Klondike")) test_fingerprint(text, len);
+        if (is_file(argv[i], "EightOff")) test_solver(name, &r);
         free(text);
     }
     /* errors are found */

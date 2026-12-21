@@ -209,6 +209,13 @@ int game_undo(struct Game *g)
     return 1;
 }
 
+int game_takeback(struct Game *g)
+{
+    if (!g->nundo) return 0;
+    restore(g, &g->undo[--g->nundo]);
+    return 1;
+}
+
 int game_redo(struct Game *g)
 {
     if (!g->nredo || game_won(g)) return 0;
@@ -331,6 +338,11 @@ static int fits(const struct PileRule *pr, unsigned char below, unsigned char ca
     case SUIT_DIFFERENT: return CARD_SUIT(below) != CARD_SUIT(card);
     default:             return 1;
     }
+}
+
+int game_fits(const struct Rules *r, int pile, unsigned char below, unsigned char card)
+{
+    return fits(&r->piles[pile], below, card);
 }
 
 /**
@@ -605,12 +617,20 @@ static int all_on_foundations(const struct Game *g, int id)
  */
 static int safe_up(const struct Game *g, unsigned char card)
 {
-    int i, id;
+    int i, j, id;
     for (i = 0; i < g->r->npiles; i++) {
         const struct PileRule *pr = &g->r->piles[i];
         if (pr->type == PT_FOUNDATION || pr->type == PT_STOCK || pr->type == PT_WASTE ||
             pr->build == BUILD_NONE || pr->max == 1)
             continue;
+        /* a pile with the build rules of one checked before adds nothing */
+        for (j = 0; j < i; j++) {
+            const struct PileRule *q = &g->r->piles[j];
+            if (q->type != PT_FOUNDATION && q->type != PT_STOCK && q->type != PT_WASTE && q->max != 1 &&
+                q->build == pr->build && q->suit == pr->suit && q->wrap == pr->wrap)
+                break;
+        }
+        if (j < i) continue;
         for (id = 1; id <= 52; id++)
             if (fits(pr, card | CARD_UP, (unsigned char)(id | CARD_UP)) && !all_on_foundations(g, id))
                 return 0;
@@ -618,7 +638,7 @@ static int safe_up(const struct Game *g, unsigned char card)
     return 1;
 }
 
-int game_autoplay(struct Game *g)
+int game_safe_move(const struct Game *g, struct Hint *h)
 {
     int i, j, n;
     if (g->r->engine != ENG_TABLEAU || game_won(g)) return 0;
@@ -632,14 +652,25 @@ int game_autoplay(struct Game *g)
         for (j = 0; j < g->r->npiles; j++)
             if (g->r->piles[j].type == PT_FOUNDATION && g->r->piles[j].build == BUILD_UP &&
                 game_can_drop(g, i, n - 1, j)) {
-                transfer(g, i, n - 1, j, 0);
-                autoflip(g);
-                g->moves++;
-                if (game_won(g)) add_score(g, g->r->score.win);
+                h->kind = HINT_MOVE;
+                h->src = i;
+                h->index = n - 1;
+                h->dst = j;
                 return 1;
             }
     }
     return 0;
+}
+
+int game_autoplay(struct Game *g)
+{
+    struct Hint h;
+    if (!game_safe_move(g, &h)) return 0;
+    transfer(g, h.src, h.index, h.dst, 0);
+    autoflip(g);
+    g->moves++;
+    if (game_won(g)) add_score(g, g->r->score.win);
+    return 1;
 }
 
 int game_find_target(const struct Game *g, int src, int index, int foundations_only)

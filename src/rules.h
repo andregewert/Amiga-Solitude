@@ -243,6 +243,19 @@ void rules_choices_get(const char *list, const char *game, unsigned char *choice
 int rules_choices_put(char *list, int size, const char *game, const struct Rules *r);
 
 /**
+ * @brief Fingerprint of the rules that decide the deals and the moves.
+ *
+ * The lists of winnable game numbers (Solvable/, tools/mksolvable.c)
+ * hold for rules with the same fingerprint: options and rule changes
+ * that only affect the display or the points (Fan, Show, Stack,
+ * positions, [Score], AutoFill) keep it.
+ *
+ * @param r The variant.
+ * @return The fingerprint (32 bits).
+ */
+unsigned long rules_fingerprint(const struct Rules *r);
+
+/**
  * @brief Width and height of a variant's grid in half units.
  *
  * Covers the position of every pile plus one card; fans are not

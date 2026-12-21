@@ -282,3 +282,51 @@ Ikonifizieren
 MSG_MENU_SOUND
 Klänge
 ; Sound effects
+;
+MSG_MENU_SOLVABLE
+Nur lösbare Spiele
+; Solvable games only
+;
+MSG_MENU_SCORES
+Bestenliste...
+; High scores...
+;
+MSG_SCORES_TITLE
+Bestenliste
+; High scores
+;
+MSG_SCORES_PLACE
+Platz %ld in der Bestenliste!
+; Place %ld in the high scores!
+;
+MSG_SCORES_NAME
+Name
+; Name
+;
+MSG_SCORES_POINTS
+Punkte
+; Points
+;
+MSG_SCORES_TIME
+Zeit
+; Time
+;
+MSG_SCORES_MOVES
+Züge
+; Moves
+;
+MSG_SCORES_DATE
+Datum
+; Date
+;
+MSG_SCORES_NUMBER
+Spiel
+; Game
+;
+MSG_SCORES_NONE
+Noch kein Spiel gewonnen.
+; No game won yet.
+;
+MSG_SCORES_CLOSE
+Klick oder Taste
+; Click or press a key

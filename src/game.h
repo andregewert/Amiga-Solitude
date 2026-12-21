@@ -191,6 +191,39 @@ int game_dblclick(struct Game *g, int pile, int index);
 int game_autoplay(struct Game *g);
 
 /**
+ * @brief May a card lie on another on a pile, by its build rules?
+ * @param r The variant.
+ * @param pile The pile.
+ * @param below The card below.
+ * @param card The card on it.
+ * @return Non-zero if so.
+ */
+int game_fits(const struct Rules *r, int pile, unsigned char below, unsigned char card);
+
+/**
+ * @brief Take back the last step for the solver.
+ *
+ * Unlike game_undo() also in a won game, without points for the undo and
+ * without a redo step.
+ *
+ * @param g The game.
+ * @return Non-zero if there was a step.
+ */
+int game_takeback(struct Game *g);
+
+/**
+ * @brief Find the move game_autoplay() would make, without making it.
+ *
+ * A card that is safe on a foundation (see game_autoplay()). The solver
+ * makes such a move as the only one of its position.
+ *
+ * @param g The game.
+ * @param[out] h The move (HINT_MOVE), if there is one.
+ * @return Non-zero if there is one.
+ */
+int game_safe_move(const struct Game *g, struct Hint *h);
+
+/**
  * @brief Find a pile the top cards from index up may go to.
  *
  * Used for the automatic moves: foundations first.

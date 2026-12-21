@@ -37,6 +37,7 @@ struct Settings {
     BOOL animate;           /**< ANIMATION: cards bounce off the table when a game is won (YES/NO) */
     BOOL animmoves;         /**< ANIMATEMOVES: cards fly to their place when not dragged (YES/NO) */
     BOOL sound;             /**< SOUND: sound effects (YES/NO) */
+    BOOL solvable;          /**< SOLVABLE: new games only from the lists of winnable numbers (YES/NO) */
     WORD back;              /**< BACK: card back, 0 is the first (the tool type counts from 1) */
     char backdrop[PATHLEN]; /**< BACKDROP: table picture in Backdrops/ without extension, or a path; empty: the table colour */
 

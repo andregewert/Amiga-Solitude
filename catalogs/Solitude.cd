@@ -229,3 +229,40 @@ Iconify
 ;
 MSG_MENU_SOUND (//)
 Sound effects
+;
+MSG_MENU_SOLVABLE (//)
+Solvable games only
+;
+; high scores (menu "Project", name window and list)
+MSG_MENU_SCORES (//)
+High scores...
+;
+MSG_SCORES_TITLE (//)
+High scores
+;
+MSG_SCORES_PLACE (//)
+Place %ld in the high scores!
+;
+MSG_SCORES_NAME (//)
+Name
+;
+MSG_SCORES_POINTS (//)
+Points
+;
+MSG_SCORES_TIME (//)
+Time
+;
+MSG_SCORES_MOVES (//)
+Moves
+;
+MSG_SCORES_DATE (//)
+Date
+;
+MSG_SCORES_NUMBER (//)
+Game
+;
+MSG_SCORES_NONE (//)
+No game won yet.
+;
+MSG_SCORES_CLOSE (//)
+Click or press a key

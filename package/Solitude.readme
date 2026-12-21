@@ -33,6 +33,9 @@ History
 1.1
  - four new games: Easthaven, Fortress (option: move runs), King Albert
    (also Raglan), Simple Simon
+ - new: Options > Solvable games only (tool type SOLVABLE) deals only
+   games a solver found winnable; thousands per game and options
+ - new: high scores, the ten best wins per game and options
  - new: a tiled picture on the table instead of its colour (Project >
    Table picture, tool type BACKDROP); felt in three colours, wood,
    linen, slate and marble come along
@@ -78,6 +81,9 @@ Versionsgeschichte
 1.1
  - vier neue Spiele: Easthaven, Festung (Option: Folgen bewegen), König
    Albert (auch Raglan), Simple Simon
+ - neu: Optionen > Nur lösbare Spiele (Tooltype SOLVABLE) gibt nur
+   Spiele, die ein Löser gewonnen hat; Tausende je Spiel und Optionen
+ - neu: Bestenliste, die zehn besten Siege je Spiel und Optionen
  - neu: ein gekacheltes Bild auf dem Tisch statt seiner Farbe (Projekt >
    Tischbild, Tooltype BACKDROP); Filz in drei Farben, Holz, Leinen,
    Schiefer und Marmor liegen bei

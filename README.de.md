@@ -22,9 +22,11 @@ Patiencen für die Workbench von AmigaOS 3.2. ([English](README.md))
 - Ein gewonnenes Spiel endet mit einer von vier zufällig gewählten Animationen: springende Karten, Stern, Spirale, Fontäne (*Projekt → Gewinnanimation*, ein Klick bricht ab)
 - Auf Wunsch Klänge beim Aufnehmen, Ablegen, Geben und Mischen der Karten und für ein gewonnenes Spiel (*Projekt → Klänge*, anfangs aus); kurze 8SVX-Samples in `Sounds/`, die sich durch eigene ersetzen lassen (8 Bit, unkomprimiert)
 - Statistik je Spiel und Optionen: gespielt, gewonnen, Siege in Folge, beste Zeit und Punkte (*Projekt → Statistik…*, gespeichert in `ENVARC:Solitude.stats`)
+- Bestenliste: die zehn besten Siege je Spiel und Optionen mit Name, Punkten, Zeit, Zügen, Datum und Spielnummer (*Projekt → Bestenliste…*, gespeichert in `ENVARC:Solitude.scores`)
 - Talon und Abwurf deuten an, wie viele Karten sie enthalten
 - Punkte aus der Regeldatei: Klondike mit Standard- oder Vegas-Wertung, Pyramide, Gaps
 - Jedes Spiel hat eine Nummer von 1 bis 999999; *Projekt → Spielnummer…* gibt ein Spiel noch einmal oder eines, das jemand anders gespielt hat
+- *Optionen → Nur lösbare Spiele* gibt nur Spiele, die sich gewinnen lassen: Tausende Nummern je Spiel und Wahl der Optionen, vorab von einem Löser auf dem PC gefunden (Listen in `Solvable/`); jede Nummer einer Liste kommt einmal, bevor sich eine wiederholt
 - Statuszeile mit Spiel und Nummer, Zügen, verbleibendem Neugeben, Punkten und Spielzeit (pausiert, solange das Fenster inaktiv ist)
 - Ikonifizieren (Gadget in der Titelleiste oder *Projekt → Ikonifizieren*, Amiga+I): Das Fenster wird zum Icon auf der Workbench, ein Doppelklick holt das Spiel zurück
 - Anleitung als AmigaGuide auf Deutsch und Englisch (`Solitude.guide`): *Projekt → Hilfe…* oder die Help-Taste zeigen sie in MultiView
@@ -70,6 +72,7 @@ Solitude ist darauf ausgelegt, auf *echter* Hardware (nicht nur im Emulator) zu 
 | `ANIMATION=YES\|NO` | Gewinnanimation, Vorgabe `YES` |
 | `ANIMATEMOVES=YES\|NO` | Züge animieren, Vorgabe `YES` |
 | `SOUND=YES\|NO` | Klänge, Vorgabe `NO` |
+| `SOLVABLE=YES\|NO` | nur lösbare Spiele, Vorgabe `NO` |
 | `BACK=<n>` | Kartenrückseite, gezählt ab 1, Vorgabe `1` |
 | `PUBSCREEN=<Name>` | öffentlicher Bildschirm, Vorgabe der Standard-Bildschirm |
 | `LEFT=`, `TOP=` | Fensterposition |
@@ -78,7 +81,7 @@ Solitude ist darauf ausgelegt, auf *echter* Hardware (nicht nur im Emulator) zu 
 
 *Projekt → Tischfarbe…* und *Projekt → Rahmenfarbe…* wählen die Farben von Tisch und Auswahlrahmen mit Reglern, *Karten → Kartensatz laden…* einen
 Kartensatz auch außerhalb von `Cards/`. *Projekt → Tischbild* kachelt ein Bild aus `Backdrops/` oder, mit *Bild laden…*, ein beliebiges anderes auf den Tisch
-(*Keins* holt die Farbe zurück). *Projekt → Einstellungen speichern* schreibt Spiel, Kartensatz, Tischfarbe und -bild, Rahmenfarbe, automatisches Ablegen, Klänge, Spieloptionen, Fensterposition und -größe ins Icon.
+(*Keins* holt die Farbe zurück). *Projekt → Einstellungen speichern* schreibt Spiel, Kartensatz, Tischfarbe und -bild, Rahmenfarbe, automatisches Ablegen, Klänge, nur lösbare Spiele, Spieloptionen, Fensterposition und -größe ins Icon.
 Aus der Shell: `Solitude [GAME] [CARDS=<Name>] [PUBSCREEN=<Name>]`.
 
 ## Regeldateien

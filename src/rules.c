@@ -898,3 +898,66 @@ void rules_extent(const struct Rules *r, int *w2, int *h2)
     *w2 = w;
     *h2 = h;
 }
+
+/**
+ * @brief Add bytes to a 32-bit FNV-1a hash.
+ * @param h The hash so far.
+ * @param b The bytes.
+ * @param n Their number.
+ * @return The new hash.
+ */
+static unsigned long fnv(unsigned long h, const unsigned char *b, int n)
+{
+    int k;
+    for (k = 0; k < n; k++) h = ((h ^ b[k]) * 16777619UL) & 0xffffffffUL;
+    return h;
+}
+
+unsigned long rules_fingerprint(const struct Rules *r)
+{
+    unsigned char b[32];
+    unsigned long h = 2166136261UL;
+    int i, n;
+
+    n = 0;
+    b[n++] = r->engine;
+    b[n++] = r->win;
+    b[n++] = r->decks;
+    b[n++] = r->suits;
+    b[n++] = r->sum;
+    b[n++] = r->remove;
+    b[n++] = r->first;
+    b[n++] = r->gridcols;
+    b[n++] = r->gridrows;
+    b[n++] = (unsigned char)r->npiles;
+    h = fnv(h, b, n);
+    for (i = 0; i < r->npiles; i++) {
+        const struct PileRule *p = &r->piles[i];
+        n = 0;
+        b[n++] = p->type;
+        b[n++] = p->build;
+        b[n++] = p->suit;
+        b[n++] = (unsigned char)p->movesuit;
+        b[n++] = p->move;
+        b[n++] = p->autoflip;
+        b[n++] = (unsigned char)p->base;
+        b[n++] = p->wrap;
+        b[n++] = p->max;
+        b[n++] = p->deal_down;
+        b[n++] = p->deal_up;
+        b[n++] = p->deal_rest;
+        b[n++] = p->draw;
+        b[n++] = (unsigned char)p->redeals;
+        b[n++] = p->dealempty;
+        b[n++] = p->dealto;
+        b[n++] = p->start;
+        b[n++] = p->bottom;
+        b[n++] = p->runs;
+        b[n++] = (unsigned char)p->row;
+        b[n++] = (unsigned char)p->col;
+        b[n++] = (unsigned char)p->cover[0];
+        b[n++] = (unsigned char)p->cover[1];
+        h = fnv(h, b, n);
+    }
+    return h;
+}

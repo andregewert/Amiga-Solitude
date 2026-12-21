@@ -62,3 +62,31 @@ What spans several modules. Things that concern one module only are in its `@fil
 - The menu *Options* is built from the current rules, so `make_menu()` runs again on a
   change of game or choice (`rebuild_menu()`). After that the items of the menu selection
   being processed are freed; the loop over `NextSelect` stops (`menu_rebuilt`).
+
+## Solvable game numbers
+
+- The option *Solvable games only* takes new game numbers from lists made on the host:
+  `tools/mksolvable.c` runs the solver (`src/solver.c`, best-first search over the moves of
+  `game.c`) on the numbers 1, 2, 3 … of every rule file and every choice of options, until
+  `SOLVE_TARGET` winnable ones are found. The lists are generated files in git
+  (`solvable/<rules>.solvable`, format in the head of `mksolvable.c`); `make solvable`
+  continues them, so a higher target only adds numbers.
+- A list belongs to a `rules_fingerprint()`: the rule values that decide the deal and the
+  moves, not the display or the points. Choices that differ only in scoring share a list;
+  a changed rule file gets none (the menu item is ghosted) until `make solvable` runs again.
+- **The deals must never change**: `game_deal()` (shuffle, warm-up, order of dealing) and the
+  pile order of a rule file decide which cards a number gives. A change there makes every
+  list wrong without the fingerprint noticing; then delete `solvable/` and run
+  `make solvable` again (hours of CPU time).
+- "Winnable" is for a player who can see the face-down cards (Klondike and friends). Numbers
+  the solver left at its limit (`SOLVE_LIMIT` positions) count as not winnable, so the lists
+  lean a little towards the easier deals.
+- `mksolvable` stops a list after `SOLVE_TRIES` numbers per run, or when fewer than 1 % of
+  the first 1000 are winnable (the solver is too weak there: Spider with four suits). Such
+  a list is still written; Solitude ignores lists of fewer than 100 numbers (`MINCOUNT` in
+  `solvable.c`), so the menu item is ghosted for them.
+- `solvable.c` gives the numbers of a list in an order that visits each once before one
+  comes again (index + step mod count, step coprime to count); where it stands is kept per
+  fingerprint in `ENV:`/`ENVARC:Solitude.solvable`.
+- On the Amiga the solver would be far too slow (about 100 positions a second on a 68030 at
+  50 MHz, against 100,000 to 300,000 on a current PC), so it is not linked into Solitude.

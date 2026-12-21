@@ -103,6 +103,8 @@ The status bar shows the game and its number, the moves, redeals left, the point
 @{b}Win animation@{ub} - a won game ends with one of four animations; a click stops it.
 @{b}Sound effects@{ub} - short sounds when cards are taken, put down, dealt and shuffled, and for a won game; off at first. They are the files in the drawer Sounds (IFF 8SVX, 8 bit, uncompressed) and may be replaced by your own.
 @{b}Statistics...@{ub} - games played and won of the current game and options, see @{" Points and statistics " link en_stats}.
+
+@{b}High scores...@{ub} (Amiga-B) - the ten best wins of the current game and options, see @{" Points and statistics " link en_stats}.
 @{b}Table colour...@{ub} (Amiga-T), @{b}Selection colour...@{ub} - colours of the table and of the frame around the selected card.
 @{b}Table picture@{ub} - a picture tiled on the table instead of its colour: the pictures in the drawer Backdrops (felt in green, blue and red, wood, linen, slate and marble come along), @{b}Load picture...@{ub} for any other picture datatypes can read, @{b}None (table colour)@{ub} for the colour. On a screen with few colours the picture is shown with the nearest ones.
 @{b}Save settings@{ub} (Amiga-S) - writes game, options, card set, colours, table picture, switches and window into the tool types.
@@ -116,7 +118,9 @@ The games of the drawer Rules. Switching ends the game in progress.
 
 @{b}Options@{ub}
 
-The options of the current game, from its rule file, for example the cards drawn in Klondike or the suits in Spider. A change deals a new game.
+@{b}Solvable games only@{ub} - new games are dealt only from a list of game numbers that can be won. The lists in the drawer Solvable were made beforehand by a solver on the PC, for every game and choice of options; the item is ghosted where there is none. Each list holds a few thousand numbers, and each of them comes once before one comes again. The solver could see the face-down cards: in games with hidden cards a deal may still need luck or a good guess. Takes effect with the next new game; @{b}Game number...@{ub} still deals any number.
+
+Then the options of the current game, from its rule file, for example the cards drawn in Klondike or the suits in Spider. A change deals a new game.
 
 @{b}Cards@{ub}
 
@@ -365,6 +369,12 @@ Each game counts points by its own rules (see the pages of @{" the games " link 
 Project - Statistics... shows for the current game and its options: games played and won, wins in a row (current and best), the best time and the most points. A game counts once a move was made; a game left unfinished counts as lost. The button Reset clears the figures of this game.
 
 The statistics are kept in ENVARC:Solitude.stats (and ENV:), written after every game.
+
+@{b}High scores@{ub}
+
+Every game has a list of its ten best wins for each choice of options. The most points lead, then the shorter time, then fewer moves; games without points go by time. When a win is good enough, Solitude asks for your name; Cancel leaves the list as it is. Project - High scores... shows the list over the table, a click or a key closes it. A small window leaves out some columns. The number in the last column can be played again with Project - Game number...
+
+The lists are kept in ENVARC:Solitude.scores (and ENV:), a text file with one line per win. To remove a win, delete its line in both files.
 @endnode
 
 @node en_tooltypes "Tool types"
@@ -381,6 +391,7 @@ The statistics are kept in ENVARC:Solitude.stats (and ENV:), written after every
 @{b}ANIMATEMOVES=YES|NO@{ub} - animated moves, default YES.
 @{b}ANIMATION=YES|NO@{ub} - win animation, default YES.
 @{b}SOUND=YES|NO@{ub} - sound effects, default NO.
+@{b}SOLVABLE=YES|NO@{ub} - solvable games only, default NO.
 @{b}PUBSCREEN=<name>@{ub} - public screen, default the default one.
 @{b}LEFT=, TOP=@{ub} - window position.
 @{b}WIDTH=, HEIGHT=@{ub} - size of the table (inside of the window), within the limits of the game.
@@ -559,6 +570,8 @@ Die Statuszeile zeigt das Spiel und seine Nummer, die Züge, das verbleibende Neu
 @{b}Gewinnanimation@{ub} - ein gewonnenes Spiel endet mit einer von vier Animationen; ein Klick bricht ab.
 @{b}Klänge@{ub} - kurze Klänge beim Aufnehmen, Ablegen, Geben und Mischen der Karten und für ein gewonnenes Spiel; anfangs aus. Es sind die Dateien in der Schublade Sounds (IFF 8SVX, 8 Bit, unkomprimiert), die sich durch eigene ersetzen lassen.
 @{b}Statistik...@{ub} - gespielte und gewonnene Spiele des aktuellen Spiels und seiner Optionen, siehe @{" Punkte und Statistik " link de_stats}.
+
+@{b}Bestenliste...@{ub} (Amiga-B) - die zehn besten Siege des aktuellen Spiels und seiner Optionen, siehe @{" Punkte und Statistik " link de_stats}.
 @{b}Tischfarbe...@{ub} (Amiga-T), @{b}Rahmenfarbe...@{ub} - Farben des Tisches und des Rahmens um die gewählte Karte.
 @{b}Tischbild@{ub} - ein Bild, gekachelt auf dem Tisch statt seiner Farbe: die Bilder in der Schublade Backdrops (Filz in Grün, Blau und Rot, Holz, Leinen, Schiefer und Marmor liegen bei), @{b}Bild laden...@{ub} für jedes andere Bild, das die Datatypes lesen, @{b}Keins (Tischfarbe)@{ub} für die Farbe. Auf einem Bildschirm mit wenigen Farben erscheint das Bild in den nächstliegenden.
 @{b}Einstellungen speichern@{ub} (Amiga-S) - schreibt Spiel, Optionen, Kartensatz, Farben, Tischbild, Schalter und Fenster in die Tooltypes.
@@ -572,7 +585,9 @@ Die Spiele der Schublade Rules. Ein Wechsel beendet das laufende Spiel.
 
 @{b}Optionen@{ub}
 
-Die Optionen des aktuellen Spiels aus seiner Regeldatei, zum Beispiel die gezogenen Karten bei Klondike oder die Farben bei Spider. Eine Änderung gibt neu.
+@{b}Nur lösbare Spiele@{ub} - neue Spiele kommen nur aus einer Liste von Spielnummern, die sich gewinnen lassen. Die Listen in der Schublade Solvable hat vorab ein Löser auf dem PC erstellt, für jedes Spiel und jede Wahl der Optionen; wo es keine gibt, ist der Punkt gesperrt. Jede Liste enthält einige tausend Nummern, und jede kommt einmal, bevor sich eine wiederholt. Der Löser kannte die verdeckten Karten: Bei Spielen mit verdeckten Karten braucht ein Spiel trotzdem Glück oder einen guten Riecher. Gilt ab dem nächsten neuen Spiel; @{b}Spielnummer...@{ub} gibt weiterhin jede Nummer.
+
+Dann die Optionen des aktuellen Spiels aus seiner Regeldatei, zum Beispiel die gezogenen Karten bei Klondike oder die Farben bei Spider. Eine Änderung gibt neu.
 
 @{b}Karten@{ub}
 
@@ -821,6 +836,12 @@ Jedes Spiel zählt Punkte nach eigenen Regeln (siehe die Seiten der @{" Spiele " 
 Projekt - Statistik... zeigt für das aktuelle Spiel und seine Optionen: gespielte und gewonnene Spiele, Siege in Folge (aktuell und beste Serie), die beste Zeit und die meisten Punkte. Ein Spiel zählt, sobald ein Zug gemacht wurde; ein nicht beendetes Spiel zählt als verloren. Der Knopf Zurücksetzen löscht die Zahlen dieses Spiels.
 
 Die Statistik steht in ENVARC:Solitude.stats (und ENV:) und wird nach jedem Spiel geschrieben.
+
+@{b}Bestenliste@{ub}
+
+Jedes Spiel hat für jede Wahl der Optionen eine Liste seiner zehn besten Siege. Vorn stehen die meisten Punkte, dann die kürzere Zeit, dann weniger Züge; bei Spielen ohne Punkte zählt die Zeit. Reicht ein Sieg für die Liste, fragt Solitude nach dem Namen; Abbrechen lässt die Liste, wie sie ist. Projekt - Bestenliste... zeigt die Liste über dem Tisch, ein Klick oder eine Taste schließt sie. In einem kleinen Fenster fehlen einige Spalten. Die Nummer in der letzten Spalte lässt sich mit Projekt - Spielnummer... noch einmal spielen.
+
+Die Listen stehen in ENVARC:Solitude.scores (und ENV:), einer Textdatei mit einer Zeile je Sieg. Um einen Sieg zu entfernen, seine Zeile in beiden Dateien löschen.
 @endnode
 
 @node de_tooltypes "Tooltypes"
@@ -837,6 +858,7 @@ Die Statistik steht in ENVARC:Solitude.stats (und ENV:) und wird nach jedem Spie
 @{b}ANIMATEMOVES=YES|NO@{ub} - Züge animieren, Vorgabe YES.
 @{b}ANIMATION=YES|NO@{ub} - Gewinnanimation, Vorgabe YES.
 @{b}SOUND=YES|NO@{ub} - Klänge, Vorgabe NO.
+@{b}SOLVABLE=YES|NO@{ub} - nur lösbare Spiele, Vorgabe NO.
 @{b}PUBSCREEN=<Name>@{ub} - Public Screen, Vorgabe der Standard-Bildschirm.
 @{b}LEFT=, TOP=@{ub} - Fensterposition.
 @{b}WIDTH=, HEIGHT=@{ub} - Größe des Tisches (Innenseite des Fensters), in den Grenzen des Spiels.

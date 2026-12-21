@@ -73,7 +73,19 @@
 #define MSG_ERR_HELP                 68
 #define MSG_MENU_ICONIFY             69
 #define MSG_MENU_SOUND               70
-#define MSG_COUNT                    71
+#define MSG_MENU_SOLVABLE            71
+#define MSG_MENU_SCORES              72
+#define MSG_SCORES_TITLE             73
+#define MSG_SCORES_PLACE             74
+#define MSG_SCORES_NAME              75
+#define MSG_SCORES_POINTS            76
+#define MSG_SCORES_TIME              77
+#define MSG_SCORES_MOVES             78
+#define MSG_SCORES_DATE              79
+#define MSG_SCORES_NUMBER            80
+#define MSG_SCORES_NONE              81
+#define MSG_SCORES_CLOSE             82
+#define MSG_COUNT                    83
 
 /* the built-in (English) strings, defined where SOLITUDE_STRINGS is set */
 #ifdef SOLITUDE_STRINGS
@@ -149,6 +161,18 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "Cannot show the help: it needs Solitude.guide\nnext to the program and MultiView.",
     "Iconify",
     "Sound effects",
+    "Solvable games only",
+    "High scores...",
+    "High scores",
+    "Place %ld in the high scores!",
+    "Name",
+    "Points",
+    "Time",
+    "Moves",
+    "Date",
+    "Game",
+    "No game won yet.",
+    "Click or press a key",
 };
 #endif
 

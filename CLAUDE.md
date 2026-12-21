@@ -29,8 +29,14 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `src/help.c/.h` | Hilfe: startet `MultiView` abgekoppelt (`SystemTags()`, `SYS_Asynch`, Befehlspfad der Workbench per `NP_Path` wie in TinyDev) mit `Solitude.guide` neben dem Programm (Hauptseite, MultiView 3.2 kennt kein NODE); Menü *Hilfe…* und Help-Taste |
 | `guide/Solitude.guide` | zweisprachige AmigaGuide-Anleitung (ISO-8859-1, von Hand geschrieben), `make` kopiert sie nach `bin/`; je Spiel ein Knoten `en_<Regeldatei>`/`de_<Regeldatei>`. Neue Spiele, Optionen, Menüpunkte, Tooltypes und Regel-Schlüssel auch hier eintragen; `$VER` folgt dem Release |
 | `src/sound.c/.h` | Klänge (optional, Menü *Projekt → Klänge*, `SOUND`): 8SVX aus `PROGDIR:Sounds` ganz ins Chip-RAM, ein Paula-Kanal per `audio.device` mit niedriger Priorität (`ADIOF_NOWAIT`, gestohlen → beim nächsten Klang neu belegen), `BeginIO()` statt `SendIO()` (sonst fehlt `ADIOF_PERVOL`); welcher Klang zu einem Zug gehört, entscheidet `change_sound()` in `view.c` |
+| `src/solvable.c/.h` | Option *Optionen → Nur lösbare Spiele* (`SOLVABLE`): Liste lösbarer Spielnummern aus `PROGDIR:Solvable/<Regeldatei>.solvable` passend zu `rules_fingerprint()`, Reihenfolge ohne Wiederholung, Stand in `ENV:`/`ENVARC:Solitude.solvable` |
+| `src/solver.c/.h` | portabel, nur Host: Löser (Bestensuche über die Züge von `game.c`, kennt die verdeckten Karten); für das Amiga zu langsam (rund 100 Stellungen/s auf 68030/50) |
+| `tools/mksolvable.c`, `solvable/*.solvable` | Host-Werkzeug (Threads, fortsetzbar): `make solvable` sucht je Regeldatei und Fingerabdruck der Optionen bis `SOLVE_TARGET` lösbare Nummern; Listen **erzeugt** und eingecheckt, `make` kopiert sie nach `bin/Solvable/`; `make solvebench` misst den Löser (`test/solvebench.c`) |
 | `src/settings.c/.h` | Tooltypes des Programm-Icons lesen und schreiben |
 | `src/stats.c/.h` | Statistik je Spiel und Optionen (Schlüssel `Klondike:2,1,1,1`), Textdatei in `ENV:`/`ENVARC:Solitude.stats`, nach jedem gezählten Spiel geschrieben |
+| `src/scores.c/.h` | portabel: Bestenliste eines Spiels (10 Einträge: Punkte, Zeit, Züge), Einordnen, Textform der Datei |
+| `src/scorefile.c/.h` | Bestenlisten in `ENV:`/`ENVARC:Solitude.scores` (Schlüssel wie Statistik); Speichern übernimmt die Zeilen der anderen Spiele |
+| `src/scorewin.c/.h` | Fenster für den Namen (GadTools, gebaut wie `numberwin`) und die Liste als Tafel im Spielfenster (in `work` gezeichnet, Fläche als `v->overlay` vermerkt, eigene Nachrichtenschleife) |
 | `src/locale.c` | Kataloge, `S()`, `str_format()` (ohne stdio) |
 | `src/strings.h` | **erzeugt** aus `catalogs/Solitude.cd` (`catcomp.py`), eingecheckt |
 | `rules/*.rules` | die Spielvarianten; `make` kopiert sie nach `bin/Rules/` |
@@ -45,7 +51,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 
 ## Regeln
 
-- `rules.c`, `game.c`, `layout.c` bleiben reines ANSI-C ohne Amiga-Header (Host-Test).
+- `rules.c`, `game.c`, `layout.c`, `scores.c` bleiben reines ANSI-C ohne Amiga-Header (Host-Test).
   Neue Spiellogik dort und in `test/hosttest.c` prüfen.
 - Neue Regel-Schlüssel: Feld in `struct PileRule`/`struct Rules`, Vorgabe in
   `section_default()`, Auswertung in `pile_key()`/`game_key()`, Tabelle in beiden READMEs.
@@ -62,4 +68,5 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 `TECHNICAL.md` (englisch) hält, was mehrere Module betrifft; es wird nicht mit `@` geladen.
 Vor Änderungen am Zeichnen, an der Transparenz der Karten oder an der Fenstergröße
 „Drawing and transparency“ bzw. „Window size“ lesen, vor Änderungen an Optionen oder Menüs
-„Game options“.
+„Game options“, vor Änderungen an `game_deal()`, an der Reihenfolge der Stapel in
+Regeldateien oder am Löser „Solvable game numbers“ (die Listen lösbarer Nummern hängen davon ab).

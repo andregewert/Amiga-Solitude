@@ -38,6 +38,7 @@ TOOLTYPES = (
     "(ANIMATEMOVES=YES)",
     "(ANIMATION=YES)",
     "(SOUND=NO)",
+    "(SOLVABLE=NO)",
     "(BACK=1)",
     "(BACKDROP=Felt)",
     "(LEFT=0)",

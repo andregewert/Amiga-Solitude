@@ -49,6 +49,9 @@
 #include "colorwin.h"
 #include "numberwin.h"
 #include "stats.h"
+#include "scorefile.h"
+#include "scorewin.h"
+#include "solvable.h"
 #include "help.h"
 #include "sound.h"
 
@@ -84,7 +87,8 @@ struct Entry {
 enum {
     CMD_NEW = 1, CMD_RESTART, CMD_UNDO, CMD_SAVE, CMD_ABOUT, CMD_QUIT,
     CMD_TABLECOLOUR, CMD_LOADCARDS, CMD_HINT, CMD_SELCOLOUR, CMD_AUTOPLAY, CMD_STATS, CMD_ANIMATION,
-    CMD_NUMBER, CMD_REDO, CMD_ANIMMOVES, CMD_HELP, CMD_ICONIFY, CMD_SOUND, CMD_LOADBACKDROP,
+    CMD_NUMBER, CMD_REDO, CMD_ANIMMOVES, CMD_HELP, CMD_ICONIFY, CMD_SOUND, CMD_LOADBACKDROP, CMD_SOLVABLE,
+    CMD_SCORES,
     CMD_GAME = 0x100,       /**< + index of the game */
     CMD_CARDS = 0x200,      /**< + index of the card set */
     CMD_OPTION = 0x300,     /**< + 16 * option + choice */
@@ -324,12 +328,19 @@ static int default_cards(int *idx)
 #define MAXNUMBER 999999UL
 
 /**
- * @brief Random game number from the clock.
+ * @brief Game number for a new deal.
+ *
+ * With "Solvable games only" the next number of the list of winnable
+ * numbers for the current game and options (solvable_next()), if there
+ * is one; else a random number from the clock.
+ *
  * @return The number, 1 to #MAXNUMBER.
  */
 static ULONG new_seed(void)
 {
-    ULONG secs, micros;
+    ULONG secs, micros, n;
+    if (set.solvable && solvable_select((CONST_STRPTR)games[curgame].name, &rules) && (n = solvable_next()))
+        return n;
     CurrentTime(&secs, &micros);
     return (secs ^ (micros << 12) ^ (micros >> 4)) % MAXNUMBER + 1;
 }
@@ -574,7 +585,7 @@ static void check_item(int menunum, int count, int checked)
 static BOOL make_menu(void)
 {
     static char backname[CS_MAXBACKS][2];
-    static struct NewMenu nm[34 + CS_MAXBACKS + 3 * MAXENTRIES + MAXOPTIONS * (1 + MAXCHOICES)];
+    static struct NewMenu nm[37 + CS_MAXBACKS + 3 * MAXENTRIES + MAXOPTIONS * (1 + MAXCHOICES)];
     int k = 0, i, j;
 
     ITEM(NM_TITLE, S(MSG_MENU_PROJECT), NULL, 0, 0, 0);
@@ -589,6 +600,7 @@ static BOOL make_menu(void)
     ITEM(NM_ITEM, S(MSG_MENU_ANIMATION), NULL, CHECKIT | MENUTOGGLE | (set.animate ? CHECKED : 0), 0, CMD_ANIMATION);
     ITEM(NM_ITEM, S(MSG_MENU_SOUND), NULL, CHECKIT | MENUTOGGLE | (set.sound ? CHECKED : 0), 0, CMD_SOUND);
     ITEM(NM_ITEM, S(MSG_MENU_STATS), NULL, 0, 0, CMD_STATS);
+    ITEM(NM_ITEM, S(MSG_MENU_SCORES), "B", 0, 0, CMD_SCORES);
     ITEM(NM_ITEM, NM_BARLABEL, NULL, 0, 0, 0);
     ITEM(NM_ITEM, S(MSG_MENU_TABLECOLOUR), "T", 0, 0, CMD_TABLECOLOUR);
     ITEM(NM_ITEM, S(MSG_MENU_BACKDROP), NULL, 0, 0, 0);
@@ -609,6 +621,12 @@ static BOOL make_menu(void)
     for (i = 0; i < ngames; i++)
         ITEM(NM_ITEM, games[i].title, NULL, CHECKIT | (i == curgame ? CHECKED : 0), ~(1UL << i), CMD_GAME + i);
     ITEM(NM_TITLE, S(MSG_MENU_OPTIONS), NULL, 0, 0, 0);
+    /* ghosted when there is no list of winnable numbers for these rules */
+    ITEM(NM_ITEM, S(MSG_MENU_SOLVABLE), NULL,
+         CHECKIT | MENUTOGGLE | (set.solvable ? CHECKED : 0) |
+             (solvable_select((CONST_STRPTR)games[curgame].name, &rules) ? 0 : NM_ITEMDISABLED),
+         0, CMD_SOLVABLE);
+    ITEM(NM_ITEM, NM_BARLABEL, NULL, 0, 0, 0);
     if (!rules.noptions) ITEM(NM_ITEM, S(MSG_MENU_NOOPTIONS), NULL, NM_ITEMDISABLED, 0, 0);
     for (i = 0; i < rules.noptions; i++) {
         const struct OptionRule *o = &rules.options[i];
@@ -1029,6 +1047,70 @@ static void autoplay(void)
 }
 
 /**
+ * @brief The current game with its choices, "Klondike (One card, ...)".
+ * @param[out] title The text.
+ * @param size Its room.
+ */
+static void game_title(char *title, int size)
+{
+    int i, n;
+    strncpy(title, rules.name, size - 1);
+    title[size - 1] = 0;
+    for (i = 0; i < rules.noptions; i++) {
+        const struct OptionRule *o = &rules.options[i];
+        n = strlen(title);
+        if (n + (int)strlen(o->choices[o->choice]) + 4 >= size) break;
+        strcpy(title + n, i ? ", " : " (");
+        strcat(title, o->choices[o->choice]);
+    }
+    if (rules.noptions && (n = strlen(title)) + 2 < size) strcpy(title + n, ")");
+}
+
+/**
+ * @brief Show the high scores of the current game and choices.
+ */
+static void show_scores(void)
+{
+    static struct ScoreList l;
+    char key[STATKEYLEN], title[160];
+    stat_key(key);
+    game_title(title, sizeof(title));
+    scorefile_load(key, rules.score.on, &l, NULL);
+    scorewin_show(&view, &l, title, rules.score.on, -1);
+}
+
+/**
+ * @brief Enter the game just won into the high scores, if it is good
+ *        enough and the user gives a name, and show them.
+ * @return FALSE if the user has gone on to something else meanwhile (a
+ *         message for the event loop waits).
+ */
+static BOOL enter_score(void)
+{
+    static struct ScoreList l;
+    struct Score s;
+    struct DateStamp now;
+    char key[STATKEYLEN], title[160];
+    int place;
+
+    stat_key(key);
+    memset(&s, 0, sizeof(s));
+    scorefile_load(key, rules.score.on, &l, s.name);
+    DateStamp(&now);
+    s.score = rules.score.on ? game.score : 0;
+    s.secs = clock_secs;
+    s.moves = game.moves;
+    s.number = game.seed;
+    s.day = now.ds_Days;
+    if ((place = scores_place(&l, &s, rules.score.on)) < 0) return TRUE;
+    if (!scorewin_name(&view, visual, place + 1, s.name)) return TRUE;
+    scores_insert(&l, &s, rules.score.on);
+    if (!scorefile_save(key, &l, s.name)) DisplayBeep(screen);
+    game_title(title, sizeof(title));
+    return scorewin_show(&view, &l, title, rules.score.on, place);
+}
+
+/**
  * @brief Show the statistics of the current game and choices; the user
  *        may reset them.
  */
@@ -1038,24 +1120,13 @@ static void show_stats(void)
     struct StatEntry *e, none;
     char key[STATKEYLEN], title[160], best[12], points[12];
     LONG arg;
-    int i, n;
 
     stat_key(key);
     if (!(e = stats_get(key, FALSE))) {
         memset(&none, 0, sizeof(none));
         e = &none;
     }
-    /* "Klondike (One card, Unlimited, ...)" */
-    strncpy(title, rules.name, sizeof(title) - 1);
-    title[sizeof(title) - 1] = 0;
-    for (i = 0; i < rules.noptions; i++) {
-        const struct OptionRule *o = &rules.options[i];
-        n = strlen(title);
-        if (n + strlen(o->choices[o->choice]) + 4 >= sizeof(title)) break;
-        strcpy(title + n, i ? ", " : " (");
-        strcat(title, o->choices[o->choice]);
-    }
-    if (rules.noptions && (n = strlen(title)) + 2 < (int)sizeof(title)) strcpy(title + n, ")");
+    game_title(title, sizeof(title));
     if (e->besttime) time_text(e->besttime, best);
     else strcpy(best, "-");
     if (e->scored) {
@@ -1076,11 +1147,12 @@ static void show_stats(void)
 
 /**
  * @brief After a change of the game: start or stop the clock, status bar,
- *        and the requester when won or when no useful move is left.
+ *        high scores when won, and the requester when won or when no
+ *        useful move is left.
  */
 static void after_move(void)
 {
-    BOOL won, stuck = nomoves;
+    BOOL won, stuck = nomoves, first = FALSE;
     autoplay();
     won = game_won(&game);
     if (won) {
@@ -1090,7 +1162,7 @@ static void after_move(void)
             char key[STATKEYLEN];
             stat_key(key);
             stats_record(key, TRUE, clock_secs, rules.score.on, game.score);
-            game_counted = TRUE;
+            game_counted = first = TRUE;
         }
     } else if (game.moves > 0)
         clock_start();
@@ -1104,6 +1176,7 @@ static void after_move(void)
             view_redraw(&view);
         }
 
+        if (first && !enter_score()) return;
         clock_text(time);
         es.es_TextFormat = (UBYTE *)S(rules.score.on ? MSG_WON_POINTS : MSG_WON);
         es.es_GadgetFormat = (UBYTE *)S(MSG_WON_GADGETS);
@@ -1168,6 +1241,9 @@ static BOOL command(ULONG cmd)
     case CMD_HINT:
         hint();
         break;
+    case CMD_SOLVABLE:      /* from the next new game on */
+        set.solvable = !set.solvable;
+        break;
     case CMD_AUTOPLAY:
         set.autoplay = !set.autoplay;
         if (set.autoplay) after_move();
@@ -1181,6 +1257,9 @@ static BOOL command(ULONG cmd)
     case CMD_SOUND:
         set.sound = !set.sound;
         sound_enable(set.sound);
+        break;
+    case CMD_SCORES:
+        show_scores();
         break;
     case CMD_STATS:
         show_stats();
@@ -1522,6 +1601,7 @@ int main(void)
 
 out:
     sound_close();
+    solvable_free();
     view_close(&view);
     if (menu) FreeMenus(menu);
     if (visual) FreeVisualInfo(visual);

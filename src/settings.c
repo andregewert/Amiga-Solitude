@@ -28,7 +28,7 @@
 
 /** Our keys, also used to recognise our tool types when writing. */
 static const char *const keys[] = { "GAME", "CARDS", "PUBSCREEN", "TABLECOLOR", "SELECTCOLOR",
-                                     "AUTOPLAY", "ANIMATION", "ANIMATEMOVES", "SOUND", "BACK", "BACKDROP", "LEFT", "TOP", "WIDTH", "HEIGHT", "OPTIONS", NULL };
+                                     "AUTOPLAY", "ANIMATION", "ANIMATEMOVES", "SOUND", "SOLVABLE", "BACK", "BACKDROP", "LEFT", "TOP", "WIDTH", "HEIGHT", "OPTIONS", NULL };
 
 void settings_default(struct Settings *s)
 {
@@ -133,6 +133,8 @@ BOOL settings_load(struct Settings *s, CONST_STRPTR icon)
             s->animmoves = !MatchToolValue(v, (STRPTR)"NO") && !MatchToolValue(v, (STRPTR)"OFF");
         if ((v = FindToolType(tt, (STRPTR)"SOUND")))
             s->sound = MatchToolValue(v, (STRPTR)"YES") || MatchToolValue(v, (STRPTR)"ON");
+        if ((v = FindToolType(tt, (STRPTR)"SOLVABLE")))
+            s->solvable = MatchToolValue(v, (STRPTR)"YES") || MatchToolValue(v, (STRPTR)"ON");
         if ((v = FindToolType(tt, (STRPTR)"BACKDROP"))) copy_str(s->backdrop, sizeof(s->backdrop), v);
         if ((v = FindToolType(tt, (STRPTR)"BACK")) && StrToLong(v, &n) > 0 && n >= 1 && n <= 9) s->back = n - 1;
         if ((v = FindToolType(tt, (STRPTR)"LEFT")) && StrToLong(v, &n) > 0 && n >= 0) s->left = n;
@@ -176,7 +178,7 @@ static void entry(char *buf, const char *key, const char *value)
 
 BOOL settings_save(const struct Settings *s, CONST_STRPTR icon)
 {
-    enum { ENTRY = PATHLEN + 16, OWN = 15 };
+    enum { ENTRY = PATHLEN + 16, OWN = 16 };
     struct DiskObject *dob;
     STRPTR *old, *tt;
     char *mine, *opt;
@@ -211,6 +213,7 @@ BOOL settings_save(const struct Settings *s, CONST_STRPTR icon)
     entry(mine + k * ENTRY, "ANIMATION", s->animate ? "YES" : "NO"), tt[k] = (STRPTR)(mine + k * ENTRY), k++;
     entry(mine + k * ENTRY, "ANIMATEMOVES", s->animmoves ? "YES" : "NO"), tt[k] = (STRPTR)(mine + k * ENTRY), k++;
     entry(mine + k * ENTRY, "SOUND", s->sound ? "YES" : "NO"), tt[k] = (STRPTR)(mine + k * ENTRY), k++;
+    entry(mine + k * ENTRY, "SOLVABLE", s->solvable ? "YES" : "NO"), tt[k] = (STRPTR)(mine + k * ENTRY), k++;
     args[0] = s->back + 1;
     str_format(num, sizeof(num), "%ld", args);
     entry(mine + k * ENTRY, "BACK", num), tt[k] = (STRPTR)(mine + k * ENTRY), k++;

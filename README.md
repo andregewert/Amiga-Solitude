@@ -21,9 +21,11 @@ Solitaire games for the Workbench of AmigaOS 3.2. ([Deutsch](README.de.md))
 - A won game ends with one of four animations taken by chance: cards bouncing off the table, a star, a spiral, a fountain (*Project → Win animation*, a click stops it)
 - Optional sound effects when cards are taken, put down, dealt and shuffled, and for a won game (*Project → Sound effects*, off by default); short 8SVX samples in `Sounds/` that may be replaced by your own (8 bit, uncompressed)
 - Statistics per game and options: games played and won, wins in a row, best time and points (*Project → Statistics…*, kept in `ENVARC:Solitude.stats`)
+- High scores: the ten best wins per game and options with name, points, time, moves, date and game number (*Project → High scores…*, kept in `ENVARC:Solitude.scores`)
 - Stock and waste show roughly how many cards they hold
 - Points from the rule file: Klondike standard or Vegas scoring, Pyramid, Gaps
 - Every deal has a number from 1 to 999999; *Project → Game number…* deals a game again or one somebody else played
+- *Options → Solvable games only* deals only games that can be won: thousands of numbers per game and choice of options, found beforehand by a solver on the PC (lists in `Solvable/`); every number of a list comes once before one comes again
 - Status bar with game and number, moves, redeals left, points and time played (pauses while the window is inactive)
 - Iconify (gadget in the title bar or *Project → Iconify*, Amiga+I): the window becomes an icon on the Workbench, a double click brings the game back
 - Help as an AmigaGuide in English and German (`Solitude.guide`): *Project → Help…* or the Help key show it in MultiView
@@ -69,6 +71,7 @@ Solitude is made to run on *real* hardware, not only in an emulator. Tested conf
 | `ANIMATION=YES\|NO` | win animation, default `YES` |
 | `ANIMATEMOVES=YES\|NO` | animated moves, default `YES` |
 | `SOUND=YES\|NO` | sound effects, default `NO` |
+| `SOLVABLE=YES\|NO` | solvable games only, default `NO` |
 | `BACK=<n>` | card back, counted from 1, default `1` |
 | `PUBSCREEN=<name>` | public screen, default the default one |
 | `LEFT=`, `TOP=` | window position |
@@ -77,7 +80,7 @@ Solitude is made to run on *real* hardware, not only in an emulator. Tested conf
 
 *Project → Table colour…* and *Project → Selection colour…* pick the colours of the table and the selection frame with sliders, *Cards → Load card set…* a card
 set also outside `Cards/`. *Project → Table picture* tiles a picture of `Backdrops/` or, with *Load picture…*, any other on the table
-(*None* brings the colour back). *Project → Save settings* writes game, card set, table colour and picture, selection colour, auto-move, sound effects, game options, window position and size into the icon.
+(*None* brings the colour back). *Project → Save settings* writes game, card set, table colour and picture, selection colour, auto-move, sound effects, solvable games only, game options, window position and size into the icon.
 From the Shell: `Solitude [GAME] [CARDS=<name>] [PUBSCREEN=<name>]`.
 
 ## Rule files
