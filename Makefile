@@ -148,7 +148,7 @@ check: test/hosttest
 
 # documentation comments (Doxygen), fails on warnings
 include $(DEVKIT)/make/docs.mk
-$(eval $(call DOXYGEN_DOCS,docs,Solitude,1.0,src test,$(B)/docs))
+$(eval $(call DOXYGEN_DOCS,docs,Solitude,1.1,src test,$(B)/docs))
 
 # Aminet archive dist/Solitude.lha (tools/mkdist.py)
 dist: all

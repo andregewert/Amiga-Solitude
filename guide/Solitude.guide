@@ -1,11 +1,11 @@
 @database Solitude.guide
-@$VER: Solitude.guide 1.0 (29.11.2026)
+@$VER: Solitude.guide 1.1 (22.12.2026)
 @author André Gewert
 @(c) 2026 André Gewert
 @wordwrap
 @node MAIN "Solitude"
 
-@{b}Solitude 1.0@{ub}
+@{b}Solitude 1.1@{ub}
 
 Solitaire games for the Workbench of AmigaOS 3.2
 Patiencen für die Workbench von AmigaOS 3.2
@@ -19,7 +19,7 @@ Patiencen für die Workbench von AmigaOS 3.2
 
 @node en_main "Solitude"
 @toc en_main
-@{b}Solitude 1.0@{ub} - solitaire games for the Workbench of AmigaOS 3.2
+@{b}Solitude 1.1@{ub} - solitaire games for the Workbench of AmigaOS 3.2
 
    @{" Introduction             " link en_intro}
    @{" Requirements and start   " link en_start}
@@ -486,7 +486,7 @@ Built with bebbo's amiga-gcc and the NDK 3.2.
 
 @node de_main "Solitude"
 @toc de_main
-@{b}Solitude 1.0@{ub} - Patiencen für die Workbench von AmigaOS 3.2
+@{b}Solitude 1.1@{ub} - Patiencen für die Workbench von AmigaOS 3.2
 
    @{" Einführung               " link de_intro}
    @{" Voraussetzungen, Start   " link de_start}

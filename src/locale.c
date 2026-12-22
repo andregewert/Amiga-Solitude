@@ -20,7 +20,7 @@
 #include "solitude.h"
 
 /** Catalog version: raise it with the .ct files when strings are removed or reordered. */
-#define CATALOG_VERSION 3
+#define CATALOG_VERSION 4
 
 /** locale.library, opened by locale_open() (initialised: no auto-open). */
 struct LocaleBase *LocaleBase = NULL;

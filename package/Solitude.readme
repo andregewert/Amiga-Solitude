@@ -2,7 +2,7 @@ Short:        Solitaire card games for the Workbench
 Author:       André Gewert <agewert@ubergeek.de>
 Uploader:     André Gewert <agewert@ubergeek.de>
 Type:         game/wb
-Version:      1.0
+Version:      1.1
 Architecture: m68k-amigaos >= 3.2.0
 Requires:     AmigaOS 3.2
 Distribution: Aminet
@@ -30,7 +30,7 @@ on OS 3.2.3 only.)
 
 History
 -------
-1.1
+1.1 (22.12.2026)
  - four new games: Easthaven, Fortress (option: move runs), King Albert
    (also Raglan), Simple Simon
  - new: Options > Solvable games only (tool type SOLVABLE) deals only
@@ -78,7 +78,7 @@ getestet wurde bisher nur OS 3.2.3.)
 
 Versionsgeschichte
 ------------------
-1.1
+1.1 (22.12.2026)
  - vier neue Spiele: Easthaven, Festung (Option: Folgen bewegen), König
    Albert (auch Raglan), Simple Simon
  - neu: Optionen > Nur lösbare Spiele (Tooltype SOLVABLE) gibt nur
