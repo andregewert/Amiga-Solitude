@@ -260,7 +260,8 @@ void view_hint(struct GameView *v, int src, int index, int dst);
  * the middle, a fountain from the bottom.
  *
  * Runs until the last card is gone or the user presses the select
- * button (that press is used up). Refresh, timer and pointer messages
+ * button (that press is used up, and the call returns only once the
+ * button is released again, see anim_release()). Refresh, timer and pointer messages
  * are handled on the way; any other message (menu, close, new size)
  * also ends it and stays in the port for the event loop. The cards are
  * drawn into the work buffer only, so view_redraw() afterwards shows

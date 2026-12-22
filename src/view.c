@@ -1239,6 +1239,44 @@ static int frames_since(ULONG s0, ULONG m0)
 }
 
 /**
+ * @brief Wait until the select button that stopped the win animation is released.
+ *
+ * Whatever follows the animation (the name window of the high scores, the
+ * won requester) would otherwise open while the button is still held, and
+ * Intuition would activate it only on the release, after the window has
+ * drawn its contents. Once the name window showed its text line in the
+ * title bar; this could not be reproduced on purpose, but waiting for the
+ * release takes the timing out of play. Refresh messages are handled on
+ * the way; any other message ends the wait and stays in the port, as does
+ * a release that takes longer than about three seconds (counted in
+ * IDCMP_INTUITICKS, which the active window gets).
+ *
+ * @param v The view.
+ */
+static void anim_release(struct GameView *v)
+{
+    struct MsgPort *port = v->win->UserPort;
+    int ticks = 0;
+
+    for (;;) {
+        struct IntuiMessage *m;
+        while ((m = (struct IntuiMessage *)port->mp_MsgList.lh_Head)->ExecMessage.mn_Node.ln_Succ) {
+            ULONG class = m->Class;
+            UWORD code = m->Code;
+            if (class != IDCMP_INTUITICKS && class != IDCMP_MOUSEMOVE && class != IDCMP_REFRESHWINDOW &&
+                class != IDCMP_MOUSEBUTTONS)
+                return;     /* for the event loop */
+            GetMsg(port);
+            ReplyMsg((struct Message *)m);
+            if (class == IDCMP_REFRESHWINDOW) view_refresh(v);
+            else if (class == IDCMP_MOUSEBUTTONS && code == SELECTUP) return;
+            else if (class == IDCMP_INTUITICKS && ++ticks >= 30) return;
+        }
+        WaitPort(port);
+    }
+}
+
+/**
  * @brief Handle the messages that came in during the win animation.
  * @param v The view.
  * @return TRUE if the animation is to stop.
@@ -1257,7 +1295,10 @@ static BOOL anim_stop(struct GameView *v)
         GetMsg(port);
         ReplyMsg((struct Message *)m);
         if (class == IDCMP_REFRESHWINDOW) view_refresh(v);
-        else if (class == IDCMP_MOUSEBUTTONS) return TRUE;
+        else if (class == IDCMP_MOUSEBUTTONS) {
+            anim_release(v);
+            return TRUE;
+        }
     }
     return FALSE;
 }
